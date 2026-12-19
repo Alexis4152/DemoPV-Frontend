@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getCashCutCashiers, getCashCutMovements, getCashCutSummary, getCashCuts, downloadDayReportExcel, resendDayReport } from '../../api/cashCuts'
 import { getCashPeople } from '../../api/cashRegisters'
 import { useNotify } from '../../context/NotifyContext'
+import { useAuth } from '../../context/AuthContext'
 import ResolveArqueoModal, { ARQUEO_RESOLUTION_LABELS } from './ResolveArqueoModal'
 import IconButton from '../../components/IconButton'
 import { DownloadIcon, EyeIcon, SendIcon } from '../../components/icons'
@@ -16,20 +17,30 @@ const EMPTY_FILTERS = { from: '', to: '', status: '', userId: '', arqueoStatus: 
 // Un corte cerrado sin `closedBy` lo cerró el job automático del backend: "Sistema".
 const closedByLabel = (c) => c.status !== 'CLOSED' ? '—' : (c.closedBy?.name ?? 'Sistema')
 
-// Estado del correo del reporte de fin de día (ver CashDayReportService en el backend).
-const DAY_REPORT_BADGE = {
-  SENT: { label: 'Enviado', cls: 'bg-green-100 text-green-700' },
-  PENDING: { label: 'Reintentando', cls: 'bg-amber-100 text-amber-800' },
-  FAILED: { label: 'No se envió', cls: 'bg-red-100 text-red-700' },
-}
-
-function dayReportTitle(r) {
-  if (r.status === 'SENT') return `Enviado ${fmtDate(r.sentAt)}${r.sentTo ? ` a ${r.sentTo.split(',').join(', ')}` : ''}`
+/**
+ * Estado del correo del reporte de fin de día (ver CashDayReportService en el backend):
+ * - Enviado: salió al hacer la caja su "Corte de fin de día".
+ * - Enviado automático: la caja no hizo su fin de día y lo mandó el job nocturno.
+ * - Reenviado: alguien lo reenvió a mano desde este historial.
+ * - Reintentando / No enviado: el correo falló (reintenta cada 5 min hasta las 5 a. m.).
+ */
+function dayReportBadge(r) {
+  const to = r.sentTo ? ` a ${r.sentTo.split(',').join(', ')}` : ''
+  if (r.status === 'SENT') {
+    if (r.resentAt || r.reportTrigger === 'RESEND') {
+      return { label: 'Reenviado', cls: 'bg-purple-100 text-purple-700', title: `Reenviado desde el historial ${fmtDate(r.resentAt ?? r.sentAt)}${to}` }
+    }
+    if (r.reportTrigger === 'SCHEDULED') {
+      return { label: 'Enviado automático', cls: 'bg-sky-100 text-sky-700', title: `No se hizo el fin de día de la caja; el sistema lo envió solo ${fmtDate(r.sentAt)}${to}` }
+    }
+    return { label: 'Enviado', cls: 'bg-green-100 text-green-700', title: `Enviado al hacer el fin de día ${fmtDate(r.sentAt)}${to}` }
+  }
   const tries = `${r.attempts} intento(s)`
   const err = r.lastError ? ` · ${r.lastError}` : ''
-  return r.status === 'PENDING'
-    ? `${tries}; reintenta cada 5 min hasta ${fmtDate(r.retryUntil)}${err}`
-    : `${tries}; ya no se reintenta, reenvíalo a mano${err}`
+  if (r.status === 'PENDING') {
+    return { label: 'Reintentando', cls: 'bg-amber-100 text-amber-800', title: `${tries}; reintenta cada 5 min hasta ${fmtDate(r.retryUntil)}${err}` }
+  }
+  return { label: 'No enviado', cls: 'bg-red-100 text-red-700', title: `${tries}; ya no se reintenta, reenvíalo con el botón de enviar${err}` }
 }
 
 /** Mensaje de error de una descarga (con responseType blob el JSON del error llega como Blob). */
@@ -50,6 +61,9 @@ async function blobErrorMessage(err, fallback) {
  */
 export default function HistoryTab({ onChanged }) {
   const { notify, confirmDialog } = useNotify()
+  // Descargar el Excel de fin de día: solo SUPER_ADMIN/SUPERVISOR (trae los ingresos del
+  // día, dato sensible del dueño). El ADMIN solo puede reenviarlo a los destinatarios.
+  const { isPlatformActor: canDownloadDayReport } = useAuth()
   const [busyCutId, setBusyCutId] = useState(null)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(0)
@@ -210,12 +224,16 @@ export default function HistoryTab({ onChanged }) {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      {c.dayReport ? (
-                        <span title={dayReportTitle(c.dayReport)} className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${DAY_REPORT_BADGE[c.dayReport.status]?.cls ?? ''}`}>
-                          {DAY_REPORT_BADGE[c.dayReport.status]?.label ?? c.dayReport.status}
-                        </span>
-                      ) : c.dayReportAvailable ? (
-                        <span className="text-xs text-gray-500" title="Corte de antes de que se registrara el estado del correo">Sin registro</span>
+                      {c.dayReport ? (() => {
+                        const b = dayReportBadge(c.dayReport)
+                        return (
+                          <span title={b.title} className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${b.cls}`}>{b.label}</span>
+                        )
+                      })() : c.dayReportAvailable ? (
+                        // Corte de antes de que se guardara el envío: no se sabe si llegó.
+                        <span className="text-xs text-gray-400" title="Corte anterior al seguimiento de envíos: no se sabe si el correo llegó. Si hace falta, reenvíalo.">—</span>
+                      ) : c.status === 'CLOSED' ? (
+                        <span className="text-xs text-gray-500" title="Este corte todavía no entra en un fin de día de su caja">Pendiente</span>
                       ) : <span className="text-xs text-gray-400">—</span>}
                     </td>
                     <td className="px-4 py-3">
@@ -223,7 +241,9 @@ export default function HistoryTab({ onChanged }) {
                         <IconButton icon={EyeIcon} label="Ver" variant="primary" onClick={() => setDetail(c)} />
                         {c.dayReportAvailable && (
                           <>
-                            <IconButton icon={DownloadIcon} label="Descargar reporte de fin de día (Excel)" onClick={() => handleDownload(c)} disabled={busyCutId === c.id} />
+                            {canDownloadDayReport && (
+                              <IconButton icon={DownloadIcon} label="Descargar reporte de fin de día (Excel)" onClick={() => handleDownload(c)} disabled={busyCutId === c.id} />
+                            )}
                             <IconButton icon={SendIcon} label="Reenviar reporte de fin de día por correo" variant={c.dayReport?.status === 'FAILED' ? 'danger' : 'purple'} onClick={() => handleResend(c)} disabled={busyCutId === c.id} />
                           </>
                         )}
