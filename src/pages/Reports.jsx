@@ -8,6 +8,7 @@ import { useNotify } from '../context/NotifyContext'
 import { openOrDownloadBlob, downloadBlob } from '../utils/downloadBlob'
 import { toLocalDateStr, todayLocalDateStr } from '../utils/date'
 import { fmtValue } from '../utils/reportFormat'
+import { Pagination } from './cashcuts/common'
 import {
   ReceiptIcon, TagIcon, ClipboardListIcon, ClockHistoryIcon, BoxesIcon, AlertTriangleIcon,
   CoinsIcon, WalletIcon, UsersIcon, TrendingUpIcon, CalendarRangeIcon, LandmarkIcon,
@@ -84,6 +85,10 @@ export default function Reports() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [exporting, setExporting] = useState(null)
+  // Página de la tabla (los reportes de registros se paginan en el servidor). Va ligada a
+  // los filtros con los que se pidió: si cambian, se vuelve a la primera sin otra petición.
+  const [paging, setPaging] = useState({ key: '', page: 0 })
+  const [pageSize, setPageSize] = useState(50)
 
   const type = params.get('r') || catalog?.[0]?.type
   const info = catalog?.find((c) => c.type === type)
@@ -96,6 +101,8 @@ export default function Reports() {
     return q
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info, from, to, params])
+  const queryKey = `${info?.type}|${JSON.stringify(query)}|${pageSize}`
+  const page = paging.key === queryKey ? paging.page : 0
 
   useEffect(() => {
     getReportCatalog().then((r) => setCatalog(r.data.data)).catch(() => notify('No se pudo cargar el catálogo de reportes', 'error'))
@@ -107,13 +114,14 @@ export default function Reports() {
     let alive = true
     setLoading(true)
     setError(null)
-    getReportItem(info.type, query)
+    // page/size solo para la pantalla: la exportación (download) manda `query` y trae todo.
+    getReportItem(info.type, { ...query, page, size: pageSize })
       .then((r) => { if (alive) setReport(r.data.data) })
       .catch((e) => { if (alive) { setError(e?.response?.data?.message || 'No se pudo generar el reporte'); setReport(null) } })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [info, JSON.stringify(query)])
+  }, [queryKey, page])
 
   function update(changes) {
     const next = new URLSearchParams(params)
@@ -264,7 +272,9 @@ export default function Reports() {
             <div className={`space-y-6 transition-opacity ${loading ? 'opacity-60' : ''}`}>
               <Metrics metrics={report.metrics} currency={report.currency} />
               {report.charts.length > 0 && <Charts charts={report.charts} />}
-              <DataTable report={report} />
+              <DataTable report={report} loading={loading}
+                onPageChange={(p) => setPaging({ key: queryKey, page: p })}
+                onSizeChange={(s) => setPageSize(s)} />
               {report.notes.length > 0 && (
                 <ul className="space-y-1.5 rounded-xl bg-gray-100/70 p-4 text-xs text-gray-500">
                   {report.notes.map((n) => <li key={n}>· {n}</li>)}
@@ -360,9 +370,17 @@ function Charts({ charts }) {
   )
 }
 
-function DataTable({ report }) {
+/**
+ * Tabla de detalle. Si el reporte viene paginado (`pageSize` > 0), muestra una página y el
+ * pie con Anterior/Siguiente; ordenar por columna ordena solo la página visible, y el
+ * renglón de "Total" suma la página (los indicadores de arriba son los de todo el periodo).
+ */
+function DataTable({ report, loading, onPageChange, onSizeChange }) {
   const [sort, setSort] = useState(null)
-  useEffect(() => setSort(null), [report.type])
+  useEffect(() => setSort(null), [report.type, report.page])
+  const paginated = report.pageSize > 0
+  const totalPages = paginated ? Math.ceil(report.totalRows / report.pageSize) : 1
+  const multiPage = totalPages > 1
   const rows = useMemo(() => {
     if (!sort) return report.rows
     const col = report.columns.find((c) => c.key === sort.key)
@@ -388,7 +406,7 @@ function DataTable({ report }) {
           {report.truncated ? `Se muestran ${report.rows.length} de ${report.totalRows}: exporta para ver todos` : `${report.totalRows} registro(s)`}
         </p>
       </div>
-      {report.rows.length === 0 ? (
+      {report.rows.length === 0 && report.totalRows === 0 ? (
         <p className="p-10 text-center text-sm text-gray-500">Sin registros con estos filtros.</p>
       ) : (
         <div className="max-h-[560px] overflow-auto">
@@ -424,13 +442,20 @@ function DataTable({ report }) {
                 <tr>
                   {report.columns.map((c, i) => (
                     <td key={c.key} className={`whitespace-nowrap px-4 py-3 text-gray-800 ${right(c) ? 'text-right tabular-nums' : ''}`}>
-                      {i === 0 ? 'Total' : totals[i] !== null ? fmtValue(Math.round(totals[i] * 100) / 100, 'money', report.currency) : ''}
+                      {i === 0 ? (multiPage ? 'Total de la página' : 'Total') : totals[i] !== null ? fmtValue(Math.round(totals[i] * 100) / 100, 'money', report.currency) : ''}
                     </td>
                   ))}
                 </tr>
               </tfoot>
             )}
           </table>
+        </div>
+      )}
+      {paginated && report.totalRows > 0 && (
+        <div className={loading ? 'pointer-events-none opacity-60' : ''}>
+          <Pagination page={report.page} size={report.pageSize} totalElements={report.totalRows}
+            totalPages={totalPages} count={report.rows.length}
+            onPageChange={onPageChange} onSizeChange={onSizeChange} />
         </div>
       )}
     </div>
