@@ -68,3 +68,68 @@
     background-color: rgb(var(--brand-600) / 0.8);
   }
 }
+
+/* ── Login: ticket de caja con tema de temporada (Login.jsx, components/login/*) ── */
+.login-mono {
+  font-family: ui-monospace, 'JetBrains Mono', 'Cascadia Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+.login-ticket-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #0f172a;
+  background: #e9eef7;
+  outline: none;
+  transition: box-shadow .15s, background .15s;
+}
+.login-ticket-input:focus { background: #fff; box-shadow: 0 0 0 2px #1d63f0; }
+.login-ticket-input.has-error { box-shadow: 0 0 0 2px #ef4444; }
+/* Orilla de abajo rasgada en zigzag, como un ticket recién cortado. */
+.login-ticket-zigzag {
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+}
+.login-ticket-btn { transition: filter .15s; }
+.login-ticket-btn:hover:not(:disabled) { filter: brightness(1.12); }
+.login-ticket-btn:disabled { opacity: .7; cursor: not-allowed; }
+.login-print { animation: login-print .8s cubic-bezier(.2, .8, .2, 1); }
+@keyframes login-print {
+  from { transform: translateY(-30px); clip-path: inset(0 0 100% 0); }
+  to { transform: none; clip-path: inset(0 0 0 0); }
+}
+.login-fall { animation: login-fall linear infinite; }
+@keyframes login-fall {
+  from { transform: translate(0, -110vh); }
+  to { transform: translate(28px, 110vh); }
+}
+.login-swing { transform-origin: top center; animation: login-swing 5s ease-in-out infinite alternate; }
+@keyframes login-swing {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+.login-float { animation: login-float 6s ease-in-out infinite alternate; }
+@keyframes login-float {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(6px); }
+}
+/* Papel picado: picos abajo y perforado. */
+.login-flag {
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 90% 100%, 80% 84%, 70% 100%, 60% 84%, 50% 100%, 40% 84%, 30% 100%, 20% 84%, 10% 100%, 0 84%);
+  -webkit-mask: radial-gradient(circle, #0000 3px, #000 3.6px) 0 0 / 13px 13px;
+  mask: radial-gradient(circle, #0000 3px, #000 3.6px) 0 0 / 13px 13px;
+}
+/* La ilustración solo cabe junto al ticket en pantallas anchas; los adornos colgantes
+   taparían el ticket en un celular. */
+@media (max-width: 1100px) { .login-illustration { display: none; } }
+@media (max-width: 767px) { .login-hangers { display: none; } }
+/* Punto que parpadea en el aviso de mantenimiento "en curso". */
+.login-live { animation: login-live 1.6s ease-in-out infinite; }
+@keyframes login-live { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .login-print, .login-fall, .login-swing, .login-float, .login-live { animation: none; }
+}

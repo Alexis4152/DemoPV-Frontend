@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { forgotPassword } from '../api/auth'
 import { applyDefaultBrand } from '../utils/theme'
 import { useNotify } from '../context/NotifyContext'
-import logo from '../assets/logo.png'
+import { useSeasonalTheme, TicketPage, Ticket, TicketButton, TicketMessage } from '../components/login/TicketLayout'
 
 // Mismo patrón simple que el resto de la app para validar formato de correo del lado del
 // cliente — no reemplaza al @Email real del backend, solo adelanta el error más común.
@@ -12,7 +12,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /**
  * Pantalla pública "Olvidé mi contraseña": captura el correo del usuario y pide al
  * backend que envíe el link de recuperación. Igual que Login, no hay tienda conocida
- * todavía, así que siempre usa el azul Nexora fijo.
+ * todavía, así que siempre usa el azul Nexora fijo, con el mismo ticket y tema de
+ * temporada del mes (ver `components/login/TicketLayout.jsx`).
  *
  * El backend responde siempre el mismo mensaje genérico exista o no el correo (para no
  * revelar qué correos están registrados) — esta pantalla simplemente lo muestra tal cual,
@@ -20,6 +21,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  */
 export default function ForgotPassword() {
   const { notify } = useNotify()
+  const theme = useSeasonalTheme()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -52,57 +54,43 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#03050c] via-[#050b18] to-[#0d1b3d] flex items-center justify-center p-4 relative overflow-hidden">
-      <img
-        src={logo}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none select-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] max-w-none opacity-[0.05]"
-      />
-      <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full max-w-md p-6 sm:p-8 relative z-10">
-        <div className="text-center mb-8">
-          <img src={logo} alt="Nexora Systems" className="w-24 h-24 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-          <h1 className="text-2xl font-bold text-gray-900">Recuperar contraseña</h1>
-          <p className="text-gray-500 text-sm mt-1">Te enviaremos un enlace a tu correo</p>
-        </div>
-
+    <TicketPage theme={theme}>
+      <Ticket theme={theme} title="Recuperar contraseña" subtitle="TE ENVIAREMOS UN ENLACE A TU CORREO" item="Recuperar contraseña">
         {message ? (
-          <div className="space-y-4">
-            <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3">
-              {message}
-            </div>
-            <Link to="/login" className="btn-primary w-full py-3 block text-center">Volver a iniciar sesión</Link>
+          <div className="flex flex-col gap-3.5">
+            <TicketMessage kind="success">{message}</TicketMessage>
+            <Link to="/login" className="font-sans block text-center text-sm text-slate-600 hover:text-slate-900">
+              Volver a iniciar sesión
+            </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+              <label htmlFor="forgot-email" className="block text-xs font-bold text-slate-800 mb-1.5">CORREO ELECTRÓNICO</label>
               {/* Sin type="email"/required nativos a propósito (ver handleSubmit). */}
               <input
+                id="forgot-email"
                 type="text"
-                className="input"
+                className={`login-ticket-input font-sans ${emailError ? 'has-error' : ''}`}
                 placeholder="admin@boutique.com"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
-              {emailError && <p className="text-red-600 text-xs mt-1">{emailError}</p>}
+              {emailError
+                ? <p className="font-sans text-red-700 text-[13px] mt-1.5">{emailError}</p>
+                : <p className="font-sans text-xs text-slate-500 mt-1.5">El correo con el que entras al sistema</p>}
             </div>
 
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
-                {error}
-              </div>
-            )}
+            {error && <TicketMessage>{error}</TicketMessage>}
 
-            <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
-              {loading ? 'Enviando...' : 'Enviar enlace de recuperación'}
-            </button>
-            <Link to="/login" className="block text-center text-sm text-gray-500 hover:text-gray-700">
+            <TicketButton loading={loading} label="ENVIAR ENLACE" loadingLabel="ENVIANDO..." />
+            <Link to="/login" className="font-sans block text-center text-sm text-slate-600 hover:text-slate-900">
               Volver a iniciar sesión
             </Link>
           </form>
         )}
-      </div>
-    </div>
+      </Ticket>
+    </TicketPage>
   )
 }

@@ -3,11 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import PasswordInput from '../components/PasswordInput'
 import { applyDefaultBrand } from '../utils/theme'
-import PublicFooter from '../components/PublicFooter'
 import { getPublicMaintenanceWindow } from '../api/maintenance'
-import { scheduledMaintenanceMessage, activeMaintenanceMessage } from '../utils/maintenanceMessages'
-import logo from '../assets/logo.png'
 import MaintenanceScreen from '../components/MaintenanceScreen'
+import MaintenanceNotice from '../components/login/MaintenanceNotice'
+import { useSeasonalTheme, TicketPage, Ticket, TicketButton, TicketMessage } from '../components/login/TicketLayout'
 
 // Cada cuánto se revisa si hay una ventana de mantenimiento nueva/que cambió de fase
 // (programada -> en curso -> terminada) mientras alguien se queda parado en esta pantalla:
@@ -16,8 +15,15 @@ const MAINTENANCE_POLL_MS = 60000
 
 /**
  * Pantalla de login. Es la puerta de entrada a la app: no hay sesión ni tienda todavía,
- * por lo que siempre se muestra con el color de marca azul fijo "Nexora" (nunca el color
+ * por lo que siempre se muestra con la identidad azul fija "Nexora" (nunca el color
  * personalizado de ninguna tienda, ya que aún no se sabe a qué tienda pertenece el usuario).
+ *
+ * El formulario va impreso en un ticket de caja. Cada mes el Login se viste con el tema de
+ * temporada que toque según la hora de México (Reyes, Día de las Madres, Navidad, etc. —
+ * ver `utils/loginThemes.js`): adornos alrededor, una ilustración a la izquierda y un sello
+ * en el ticket. Cambia solo el día 1° de cada mes. El super admin puede apagar los temas
+ * desde Mantenimiento; apagados, se ve el ticket sin adornos. El fondo y el ticket son
+ * compartidos con Recuperar/Nueva contraseña (ver `components/login/TicketLayout.jsx`).
  *
  * Sirve a todos los roles por igual (`SUPER_ADMIN`, `ADMIN`, `CASHIER`, `SELLER`): tras
  * autenticarse, `AuthContext` decide a dónde redirigir y qué color de marca aplicar según
@@ -32,7 +38,9 @@ export default function Login() {
   // que Usuarios/Roles/Categorías (no en vivo, ver el análisis de todos los módulos).
   const [fieldErrors, setFieldErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const [capsLock, setCapsLock] = useState(false)
   const [maintenanceWindow, setMaintenanceWindow] = useState(null)
+  const theme = useSeasonalTheme()
   // Acceso del SUPER_ADMIN durante una ventana activa: /login?admin muestra el formulario
   // (el backend igual rechaza a cualquier otro rol, ver MaintenanceWindowService). Sin ese
   // parámetro, todos ven solo la pantalla de mantenimiento.
@@ -98,81 +106,70 @@ export default function Login() {
     }
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-[#03050c] via-[#050b18] to-[#0d1b3d] flex flex-col relative overflow-hidden">
-      <img
-        src={logo}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none select-none fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] max-w-none opacity-[0.05]"
-      />
-      <div className="flex-1 flex items-center justify-center p-4">
-      <div className="flex flex-col items-center w-full max-w-md relative z-10">
-        {maintenanceWindow && !showMaintenanceScreen && (
-          <div className={`w-full mb-4 rounded-xl px-4 py-3 text-sm text-center ${
-            maintenanceWindow.phase === 'ACTIVE'
-              ? 'bg-red-50 border border-red-200 text-red-700'
-              : 'bg-amber-50 border border-amber-200 text-amber-800'
-          }`}>
-            {maintenanceActive
-              ? `Acceso de administrador: ${activeMaintenanceMessage(maintenanceWindow.endAt)} Solo el super admin puede entrar.`
-              : scheduledMaintenanceMessage(maintenanceWindow.startAt, maintenanceWindow.endAt)}
-          </div>
-        )}
-        {showMaintenanceScreen ? <MaintenanceScreen endAt={maintenanceWindow.endAt} /> : (
-        <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full p-6 sm:p-8">
-          <div className="text-center mb-8">
-            <img src={logo} alt="Nexora Systems" className="w-24 h-24 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-            <h1 className="text-2xl font-bold text-gray-900">Punto de Venta</h1>
-            <p className="text-gray-500 text-sm mt-1">Sistema de Punto de Venta</p>
-          </div>
+  // Pista junto a la etiqueta: si lo escrito parece correo o teléfono (solo informativa,
+  // el backend es quien decide).
+  const typed = form.email.trim()
+  const kindTag = typed.includes('@')
+    ? 'EMAIL'
+    : typed && /^[\d\s()+-]+$/.test(typed) ? `TEL ${typed.replace(/\D/g, '').length}/10` : ''
 
+  const checkCaps = (e) => setCapsLock(!!e.getModifierState?.('CapsLock'))
+
+  return (
+    <TicketPage theme={theme}>
+      {maintenanceWindow && !showMaintenanceScreen && (
+        <MaintenanceNotice maintenance={maintenanceWindow} active={maintenanceActive} theme={theme} />
+      )}
+
+      {showMaintenanceScreen ? <MaintenanceScreen endAt={maintenanceWindow.endAt} /> : (
+        <Ticket theme={theme} title="Punto de Venta" subtitle="SISTEMA DE PUNTO DE VENTA" item="Inicio de sesión">
           {/* Sin type="email" ni required nativos a propósito (ver handleSubmit): el globo
               del navegador se disparaba antes de que este formulario alcanzara a correr. */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div>
-              <label htmlFor="login-id" className="block text-sm font-medium text-gray-700 mb-1">Correo o teléfono</label>
+              <div className="flex justify-between items-baseline mb-1.5">
+                <label htmlFor="login-id" className="text-xs font-bold text-slate-800">CORREO O TELÉFONO</label>
+                <span className="text-xs" style={{ color: theme.ink }}>{kindTag}</span>
+              </div>
               <input
                 id="login-id"
                 type="text"
-                className="input"
+                className={`login-ticket-input font-sans ${fieldErrors.email ? 'has-error' : ''}`}
                 placeholder="admin@boutique.com o 5512345678"
                 autoComplete="username"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
-              <p className="text-xs text-gray-400 mt-1">Ej. cliente@gmail.com, o tu teléfono de 10 dígitos</p>
-              {fieldErrors.email && <p className="text-red-600 text-xs mt-1">{fieldErrors.email}</p>}
+              {fieldErrors.email
+                ? <p className="font-sans text-red-700 text-[13px] mt-1.5">{fieldErrors.email}</p>
+                : <p className="font-sans text-xs text-slate-500 mt-1.5">Ej. cliente@gmail.com, o tu teléfono de 10 dígitos</p>}
             </div>
+
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+              <label htmlFor="login-password" className="block text-xs font-bold text-slate-800 mb-1.5">CONTRASEÑA</label>
               <PasswordInput
-                className="input"
+                id="login-password"
+                className={`login-ticket-input font-sans ${fieldErrors.password ? 'has-error' : ''}`}
                 placeholder="••••••••"
+                autoComplete="current-password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
+                onKeyUp={checkCaps}
+                onKeyDown={checkCaps}
               />
-              {fieldErrors.password && <p className="text-red-600 text-xs mt-1">{fieldErrors.password}</p>}
+              {fieldErrors.password && <p className="font-sans text-red-700 text-[13px] mt-1.5">{fieldErrors.password}</p>}
+              {capsLock && <p className="font-sans text-amber-700 text-[13px] mt-1.5">Bloq Mayús está activado</p>}
             </div>
 
-            {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
-                {error}
-              </div>
-            )}
+            {error && <TicketMessage>{error}</TicketMessage>}
 
-            <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
-              {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
-            </button>
-            <Link to="/forgot-password" className="block text-center text-sm text-gray-500 hover:text-gray-700">
+            <TicketButton loading={loading} label="INICIAR SESIÓN" loadingLabel="INICIANDO SESIÓN..." />
+            <Link to="/forgot-password" className="font-sans block text-center text-sm text-slate-600 hover:text-slate-900">
               ¿Olvidaste tu contraseña?
             </Link>
           </form>
-        </div>
-        )}
-      </div>
-      </div>
-      <PublicFooter dark />
-    </div>
+        </Ticket>
+      )}
+    </TicketPage>
   )
 }
