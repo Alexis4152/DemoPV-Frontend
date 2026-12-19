@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { getCashCutCashiers, getCashCutMovements, getCashCutSummary, getCashCuts } from '../../api/cashCuts'
+import { getCashCutCashiers, getCashCutMovements, getCashCutSummary, getCashCuts, downloadDayReportExcel, resendDayReport } from '../../api/cashCuts'
 import { getCashPeople } from '../../api/cashRegisters'
+import { useNotify } from '../../context/NotifyContext'
 import ResolveArqueoModal, { ARQUEO_RESOLUTION_LABELS } from './ResolveArqueoModal'
 import IconButton from '../../components/IconButton'
-import { EyeIcon } from '../../components/icons'
+import { DownloadIcon, EyeIcon, SendIcon } from '../../components/icons'
 import { resolveMediaUrl } from '../../utils/media'
 import { CountBadge, Modal, Pagination, SummaryRow, fmt, fmtDate } from './common'
 import CutMovementsTable from './CutMovementsTable'
@@ -15,6 +16,32 @@ const EMPTY_FILTERS = { from: '', to: '', status: '', userId: '', arqueoStatus: 
 // Un corte cerrado sin `closedBy` lo cerró el job automático del backend: "Sistema".
 const closedByLabel = (c) => c.status !== 'CLOSED' ? '—' : (c.closedBy?.name ?? 'Sistema')
 
+// Estado del correo del reporte de fin de día (ver CashDayReportService en el backend).
+const DAY_REPORT_BADGE = {
+  SENT: { label: 'Enviado', cls: 'bg-green-100 text-green-700' },
+  PENDING: { label: 'Reintentando', cls: 'bg-amber-100 text-amber-800' },
+  FAILED: { label: 'No se envió', cls: 'bg-red-100 text-red-700' },
+}
+
+function dayReportTitle(r) {
+  if (r.status === 'SENT') return `Enviado ${fmtDate(r.sentAt)}${r.sentTo ? ` a ${r.sentTo.split(',').join(', ')}` : ''}`
+  const tries = `${r.attempts} intento(s)`
+  const err = r.lastError ? ` · ${r.lastError}` : ''
+  return r.status === 'PENDING'
+    ? `${tries}; reintenta cada 5 min hasta ${fmtDate(r.retryUntil)}${err}`
+    : `${tries}; ya no se reintenta, reenvíalo a mano${err}`
+}
+
+/** Mensaje de error de una descarga (con responseType blob el JSON del error llega como Blob). */
+async function blobErrorMessage(err, fallback) {
+  try {
+    const text = await err.response?.data?.text?.()
+    return (text && JSON.parse(text).message) || fallback
+  } catch {
+    return fallback
+  }
+}
+
 /**
  * Pestaña "Historial" (admin/supervisor): todos los cortes de la tienda con filtros y
  * paginación server-side. Los filtros aplican solos al cambiar (son fechas/selects, sin
@@ -22,6 +49,8 @@ const closedByLabel = (c) => c.status !== 'CLOSED' ? '—' : (c.closedBy?.name ?
  * el admin tenga la sección Usuarios.
  */
 export default function HistoryTab({ onChanged }) {
+  const { notify, confirmDialog } = useNotify()
+  const [busyCutId, setBusyCutId] = useState(null)
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [page, setPage] = useState(0)
   // Orden de la tabla por encabezado (se aplica en el servidor; ver useTableSort).
@@ -54,6 +83,35 @@ export default function HistoryTab({ onChanged }) {
     getCashCutCashiers().then((r) => setCashiers(r.data.data ?? [])).catch(() => setCashiers([]))
     getCashPeople().then((r) => setPeople(r.data.data ?? [])).catch(() => setPeople([]))
   }, [])
+
+  async function handleDownload(c) {
+    setBusyCutId(c.id)
+    try {
+      await downloadDayReportExcel(c.id)
+    } catch (err) {
+      notify(await blobErrorMessage(err, 'No se pudo descargar el reporte'), 'error')
+    } finally {
+      setBusyCutId(null)
+    }
+  }
+
+  async function handleResend(c) {
+    const where = c.cashRegister?.name ? ` de ${c.cashRegister.name}` : ''
+    if (!(await confirmDialog(
+      `¿Reenviar por correo el reporte de fin de día${where} a todos los destinatarios de la tienda? Les llegará aunque ya lo hubieran recibido.`,
+      { confirmText: 'Reenviar' }
+    ))) return
+    setBusyCutId(c.id)
+    try {
+      const r = await resendDayReport(c.id)
+      notify(r.data.message, r.data.data?.status === 'SENT' ? 'success' : 'error')
+      setReloadKey((k) => k + 1)
+    } catch (err) {
+      notify(err.response?.data?.message || 'No se pudo reenviar el reporte', 'error')
+    } finally {
+      setBusyCutId(null)
+    }
+  }
 
   function setFilter(patch) {
     setFilters((prev) => ({ ...prev, ...patch }))
@@ -118,6 +176,7 @@ export default function HistoryTab({ onChanged }) {
                 <SortableTh label="Ventas" sortKey="sales" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
                 <th className="text-left px-4 py-3 font-medium text-gray-600">Arqueo</th>
                 <SortableTh label="Estado" sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <th className="text-left px-4 py-3 font-medium text-gray-600">Fin de día</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600"></th>
               </tr>
             </thead>
@@ -151,13 +210,30 @@ export default function HistoryTab({ onChanged }) {
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <IconButton icon={EyeIcon} label="Ver" variant="primary" onClick={() => setDetail(c)} />
+                      {c.dayReport ? (
+                        <span title={dayReportTitle(c.dayReport)} className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${DAY_REPORT_BADGE[c.dayReport.status]?.cls ?? ''}`}>
+                          {DAY_REPORT_BADGE[c.dayReport.status]?.label ?? c.dayReport.status}
+                        </span>
+                      ) : c.dayReportAvailable ? (
+                        <span className="text-xs text-gray-500" title="Corte de antes de que se registrara el estado del correo">Sin registro</span>
+                      ) : <span className="text-xs text-gray-400">—</span>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1.5">
+                        <IconButton icon={EyeIcon} label="Ver" variant="primary" onClick={() => setDetail(c)} />
+                        {c.dayReportAvailable && (
+                          <>
+                            <IconButton icon={DownloadIcon} label="Descargar reporte de fin de día (Excel)" onClick={() => handleDownload(c)} disabled={busyCutId === c.id} />
+                            <IconButton icon={SendIcon} label="Reenviar reporte de fin de día por correo" variant={c.dayReport?.status === 'FAILED' ? 'danger' : 'purple'} onClick={() => handleResend(c)} disabled={busyCutId === c.id} />
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 )
               })}
               {cuts.length === 0 && (
-                <tr><td colSpan={10} className="px-4 py-8 text-center text-gray-400">Sin cortes</td></tr>
+                <tr><td colSpan={11} className="px-4 py-8 text-center text-gray-400">Sin cortes</td></tr>
               )}
             </tbody>
           </table>

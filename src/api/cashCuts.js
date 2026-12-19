@@ -16,6 +16,32 @@ export const getCashCuts = (params) => api.get('/cash-cuts', { params })
 export const getCashCutCashiers = () => api.get('/cash-cuts/cashiers')
 
 /**
+ * Descarga el Excel del reporte de fin de día en el que va un corte (el mismo del correo).
+ * Va por axios para que viaje el token de sesión.
+ * @param {number} cutId
+ */
+export function downloadDayReportExcel(cutId) {
+  return api.get(`/cash-cuts/${cutId}/day-report.xlsx`, { responseType: 'blob' }).then((res) => {
+    const disposition = res.headers['content-disposition'] ?? ''
+    const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `fin-de-dia-corte-${cutId}.xlsx`
+    const url = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = fileName
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  })
+}
+
+/**
+ * Reenvía por correo el reporte de fin de día en el que va un corte, a todos los
+ * destinatarios de la tienda.
+ * @param {number} cutId
+ * @returns {Promise} Respuesta con el reporte (`status`: SENT | PENDING | FAILED) y un mensaje.
+ */
+export const resendDayReport = (cutId) => api.post(`/cash-cuts/${cutId}/day-report/resend`)
+
+/**
  * Obtiene el corte de caja abierto actualmente (puede haber varios cajeros con
  * corte abierto a la vez en la misma tienda; este endpoint resuelve el del contexto actual).
  * @returns {Promise} Respuesta de axios con el corte abierto.

@@ -19,6 +19,21 @@ export const PencilIcon = (props) => (
   </svg>
 )
 
+export const DownloadIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M12 3v12" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M5 21h14" />
+  </svg>
+)
+
+export const SendIcon = (props) => (
+  <svg {...base} {...props}>
+    <path d="M22 2 11 13" />
+    <path d="M22 2 15 22l-4-9-9-4Z" />
+  </svg>
+)
+
 export const SlidersIcon = (props) => (
   <svg {...base} {...props}>
     <path d="M4 21V14" /><path d="M4 10V3" />
