@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { getTiendaInfo, updateTiendaInfo, uploadTiendaLogo, removeTiendaLogo, getApartadosPromoPdf, getApartadosQrPng } from '../api/tiendas'
+import { getTiendaInfo, updateTiendaInfo, updateTiendaCashClose, uploadTiendaLogo, removeTiendaLogo, getApartadosPromoPdf, getApartadosQrPng } from '../api/tiendas'
 import { useNotify } from '../context/NotifyContext'
 import { resolveMediaUrl } from '../utils/media'
 import { openOrDownloadBlob } from '../utils/downloadBlob'
@@ -79,7 +79,7 @@ const TABS = [
  * para reflejar el cambio de inmediato en el sidebar sin recargar la página.
  */
 export default function StoreInfo() {
-  const { user, patchTienda } = useAuth()
+  const { user, patchTienda, isSuperAdmin } = useAuth()
   const { notify, confirmDialog } = useNotify()
   const tiendaId = user?.tienda?.id
 
@@ -94,6 +94,10 @@ export default function StoreInfo() {
   const [downloadingPromo, setDownloadingPromo] = useState(false)
   const [downloadingQr, setDownloadingQr] = useState(false)
   const [activeTab, setActiveTab] = useState('general')
+  // Cierre automático de caja: tiene su propio guardado (solo SUPER_ADMIN), aparte del formulario.
+  const [cashClose, setCashClose] = useState('')
+  const [cashCloseSaved, setCashCloseSaved] = useState('')
+  const [savingCashClose, setSavingCashClose] = useState(false)
 
   // Carga los datos fiscales/de contacto actuales de la tienda para precargar el formulario.
   useEffect(() => {
@@ -130,6 +134,8 @@ export default function StoreInfo() {
         pollingIntervalSeconds: info.tienda?.pollingIntervalSeconds ?? 20,
         blindCashCount: info.tienda?.blindCashCount ?? false,
       })
+      setCashClose(info.tienda?.cashCloseTime || '')
+      setCashCloseSaved(info.tienda?.cashCloseTime || '')
     }).finally(() => setLoading(false))
   }, [tiendaId])
 
@@ -267,6 +273,30 @@ export default function StoreInfo() {
     }
   }
 
+  // Guarda la hora del cierre automático de caja de esta tienda (vacía = sin cierre automático).
+  async function handleSaveCashClose() {
+    const value = cashClose || null
+    const ok = await confirmDialog(
+      value
+        ? `¿Cambiar el cierre automático de caja de esta tienda a las ${value}? El siguiente cierre será la próxima vez que llegue esa hora.`
+        : '¿Quitar el cierre automático de caja de esta tienda? Los cortes abiertos ya no se cerrarán solos ni saldrá el reporte de fin de día de las cajas que no lo hagan.',
+      { confirmText: value ? 'Guardar hora' : 'Quitar cierre automático', danger: !value }
+    )
+    if (!ok) return
+    setSavingCashClose(true)
+    try {
+      const res = await updateTiendaCashClose(tiendaId, value)
+      const saved = res.data.data?.cashCloseTime || ''
+      setCashClose(saved)
+      setCashCloseSaved(saved)
+      notify(value ? 'Hora de cierre automático guardada' : 'Se quitó el cierre automático de esta tienda', 'success')
+    } catch (err) {
+      notify(err.response?.data?.message || 'No se pudo guardar la hora de cierre', 'error')
+    } finally {
+      setSavingCashClose(false)
+    }
+  }
+
   // Quita el logo personalizado de la tienda; a partir de aquí se vuelve a usar el logo
   // por default (de Nexora) tanto en el sidebar como en el ticket.
   async function handleRemoveLogo() {
@@ -363,6 +393,36 @@ export default function StoreInfo() {
         </div>
         <p className="text-xs text-gray-400 mt-3">PNG, JPG o WEBP, máximo {MAX_LOGO_MB} MB. Si no subes uno, se usa el logo de Nexora.</p>
       </div>
+
+      {isSuperAdmin && (
+        <div className="card mb-6">
+          <p className="text-sm font-semibold text-gray-800">Cierre automático de caja</p>
+          <p className="text-xs text-gray-500 mb-3">
+            A esta hora se cierran los cortes de esta tienda que sigan abiertos y sale el reporte de fin de día de las cajas
+            que no lo hicieron. Cada tienda tiene su propia hora y solo la ve el super admin. Déjala vacía para que esta tienda
+            no tenga cierre automático.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="cash-close-time" className="block text-sm font-medium text-gray-700 mb-1">Hora de cierre</label>
+              <input id="cash-close-time" type="time" className="input" value={cashClose} onChange={(e) => setCashClose(e.target.value)} />
+            </div>
+            {cashClose && (
+              <button type="button" className="text-xs text-red-600 hover:underline mb-3" onClick={() => setCashClose('')} disabled={savingCashClose}>
+                Sin cierre automático
+              </button>
+            )}
+            <button type="button" className="btn-primary" onClick={handleSaveCashClose} disabled={savingCashClose || cashClose === cashCloseSaved}>
+              {savingCashClose ? 'Guardando...' : 'Guardar hora'}
+            </button>
+          </div>
+          <p className="text-xs text-gray-400 mt-3">
+            {cashCloseSaved ? `Se cierra todos los días a las ${cashCloseSaved}.` : 'Esta tienda no tiene cierre automático.'} Si el servidor
+            estaba apagado a esa hora, se cierra al volver (hasta 2 horas después). Lo que pasa antes de las 4:00 a. m. cuenta
+            para el día anterior.
+          </p>
+        </div>
+      )}
 
       <div className="border-b border-gray-200 mb-6 flex gap-6 flex-wrap">
         {TABS.map((t) => (

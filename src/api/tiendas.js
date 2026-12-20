@@ -66,6 +66,14 @@ export const getTiendaInfo = (id) => api.get(`/tiendas/${id}/info`)
 export const updateTiendaInfo = (id, data) => api.put(`/tiendas/${id}/info`, data)
 
 /**
+ * Hora del cierre automático de caja de una tienda (solo SUPER_ADMIN).
+ * @param {number|string} id Id de la tienda.
+ * @param {string|null} time Hora "HH:mm", o null para quitar el cierre automático.
+ * @returns {Promise} Respuesta de axios con la tienda actualizada.
+ */
+export const updateTiendaCashClose = (id, time) => api.put(`/tiendas/${id}/cash-close`, { time })
+
+/**
  * Descarga el PDF promocional de apartados: nombre de la tienda y un QR (con la URL
  * también en texto) que apunta a su vitrina pública. `url` es la URL pública completa ya
  * armada por el caller (`origin` + `/apartar/` + slug) — el backend no conoce su propio
