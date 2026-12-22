@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import logo from '../assets/logo.png'
 import PublicFooter from '../components/PublicFooter'
+import { tx } from '../i18n'
 
 /**
  * "Cómo cuidamos tu privacidad" (`/privacidad`) — página pública explicativa, en lenguaje
@@ -18,10 +19,10 @@ export default function PrivacyHub() {
       />
       <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full max-w-2xl p-6 sm:p-10 relative z-10 my-8">
         <div className="text-center mb-8">
-          <img src={logo} alt="Nexora Systems" className="w-16 h-16 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-          <h1 className="text-2xl font-bold text-gray-900">Cómo cuidamos tu privacidad</h1>
+          <img src={logo} alt={tx('Nexora Systems')} className="w-16 h-16 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
+          <h1 className="text-2xl font-bold text-gray-900">{tx('Cómo cuidamos tu privacidad')}</h1>
           <p className="text-gray-500 text-sm mt-2 max-w-md mx-auto">
-            Tus datos personales son tuyos. Aquí te explicamos qué puedes hacer con ellos y cómo pedírnoslo.
+            {tx('Tus datos personales son tuyos. Aquí te explicamos qué puedes hacer con ellos y cómo pedírnoslo.')}
           </p>
         </div>
 
@@ -31,12 +32,11 @@ export default function PrivacyHub() {
             className="block rounded-xl border-2 border-gray-200 hover:border-purple-400 hover:bg-purple-50/40 transition-colors p-5"
           >
             <p className="text-2xl mb-2">🛡️</p>
-            <p className="font-semibold text-gray-900 mb-1">Ejerce tus derechos</p>
+            <p className="font-semibold text-gray-900 mb-1">{tx('Ejerce tus derechos')}</p>
             <p className="text-sm text-gray-500">
-              Pide saber qué datos tenemos de ti, corregirlos, cancelarlos, oponerte a un uso, revocar un
-              consentimiento o limitar su uso.
+              {tx('Pide saber qué datos tenemos de ti, corregirlos, cancelarlos, oponerte a un uso, revocar un consentimiento o limitar su uso.')}
             </p>
-            <p className="text-sm text-purple-600 font-medium mt-2">Hacer una solicitud →</p>
+            <p className="text-sm text-purple-600 font-medium mt-2">{tx('Hacer una solicitud →')}</p>
           </Link>
 
           <Link
@@ -44,11 +44,11 @@ export default function PrivacyHub() {
             className="block rounded-xl border-2 border-gray-200 hover:border-red-400 hover:bg-red-50/40 transition-colors p-5"
           >
             <p className="text-2xl mb-2">🗑️</p>
-            <p className="font-semibold text-gray-900 mb-1">Eliminar tu información</p>
+            <p className="font-semibold text-gray-900 mb-1">{tx('Eliminar tu información')}</p>
             <p className="text-sm text-gray-500">
-              Si ya no quieres que conservemos tus datos, puedes pedir que se elimine tu cuenta directamente.
+              {tx('Si ya no quieres que conservemos tus datos, puedes pedir que se elimine tu cuenta directamente.')}
             </p>
-            <p className="text-sm text-red-600 font-medium mt-2">Eliminar mi cuenta →</p>
+            <p className="text-sm text-red-600 font-medium mt-2">{tx('Eliminar mi cuenta →')}</p>
           </Link>
 
           <Link
@@ -56,11 +56,11 @@ export default function PrivacyHub() {
             className="block rounded-xl border-2 border-gray-200 hover:border-blue-400 hover:bg-blue-50/40 transition-colors p-5"
           >
             <p className="text-2xl mb-2">📄</p>
-            <p className="font-semibold text-gray-900 mb-1">Aviso de privacidad</p>
+            <p className="font-semibold text-gray-900 mb-1">{tx('Aviso de privacidad')}</p>
             <p className="text-sm text-gray-500">
-              Lee con detalle qué datos tratamos, para qué los usamos y cuánto tiempo los conservamos.
+              {tx('Lee con detalle qué datos tratamos, para qué los usamos y cuánto tiempo los conservamos.')}
             </p>
-            <p className="text-sm text-blue-600 font-medium mt-2">Leer el aviso completo →</p>
+            <p className="text-sm text-blue-600 font-medium mt-2">{tx('Leer el aviso completo →')}</p>
           </Link>
 
           <Link
@@ -68,14 +68,14 @@ export default function PrivacyHub() {
             className="block rounded-xl border-2 border-gray-200 hover:border-gray-400 hover:bg-gray-50 transition-colors p-5"
           >
             <p className="text-2xl mb-2">📋</p>
-            <p className="font-semibold text-gray-900 mb-1">Términos y condiciones</p>
-            <p className="text-sm text-gray-500">Reglas generales de uso de la vitrina de apartados y el sistema.</p>
-            <p className="text-sm text-gray-600 font-medium mt-2">Ver términos →</p>
+            <p className="font-semibold text-gray-900 mb-1">{tx('Términos y condiciones')}</p>
+            <p className="text-sm text-gray-500">{tx('Reglas generales de uso de la vitrina de apartados y el sistema.')}</p>
+            <p className="text-sm text-gray-600 font-medium mt-2">{tx('Ver términos →')}</p>
           </Link>
         </div>
 
         <div className="text-center mt-8">
-          <Link to="/login" className="text-sm text-gray-500 hover:text-gray-700">← Volver al inicio de sesión</Link>
+          <Link to="/login" className="text-sm text-gray-500 hover:text-gray-700">{tx('← Volver al inicio de sesión')}</Link>
         </div>
       </div>
 

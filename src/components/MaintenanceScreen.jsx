@@ -1,3 +1,5 @@
+import { tx, LOCALE } from '../i18n'
+
 /**
  * Pantalla que se muestra en el Login mientras hay una ventana de mantenimiento ACTIVA: en
  * lugar del formulario, un aviso con ilustración (engranes, dibujados aquí en SVG — sin
@@ -9,24 +11,24 @@
 export default function MaintenanceScreen({ endAt }) {
   const end = new Date(endAt)
   const sameDay = end.toDateString() === new Date().toDateString()
-  const time = end.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
-  const day = end.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = end.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
+  const day = end.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full p-6 sm:p-8 text-center">
       <Gears />
-      <h1 className="text-2xl font-bold text-gray-900 mt-4">Estamos mejorando el sistema</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mt-4">{tx('Estamos mejorando el sistema')}</h1>
       <p className="text-gray-600 mt-2">
-        Realizamos un mantenimiento programado para que todo funcione mejor.
+       {tx('Realizamos un mantenimiento programado para que todo funcione mejor.')}
       </p>
       <div className="mt-5 rounded-xl bg-blue-50 border border-blue-100 px-4 py-3">
-        <p className="text-xs uppercase tracking-wide text-blue-700 font-semibold">Regresamos aproximadamente</p>
+        <p className="text-xs uppercase tracking-wide text-blue-700 font-semibold">{tx('Regresamos aproximadamente')}</p>
         <p className="text-lg font-bold text-gray-900 mt-0.5">
-          {sameDay ? `a las ${time} hrs` : `el ${day} a las ${time} hrs`}
+          {sameDay ? tx('a las {0} hrs', time) : tx('el {0} a las {1} hrs', day, time)}
         </p>
       </div>
-      <p className="text-sm text-gray-500 mt-5">🔒 Tu información está segura. No necesitas hacer nada.</p>
-      <p className="text-xs text-gray-400 mt-2">Esta página se actualiza sola cuando el sistema vuelva a estar disponible.</p>
+      <p className="text-sm text-gray-500 mt-5">{tx('🔒 Tu información está segura. No necesitas hacer nada.')}</p>
+      <p className="text-xs text-gray-400 mt-2">{tx('Esta página se actualiza sola cuando el sistema vuelva a estar disponible.')}</p>
     </div>
   )
 }
@@ -34,7 +36,7 @@ export default function MaintenanceScreen({ endAt }) {
 /** Dos engranes entrelazados que giran en sentidos opuestos (quietos con "reducir movimiento"). */
 function Gears() {
   return (
-    <svg viewBox="0 0 200 140" className="w-48 h-auto mx-auto" role="img" aria-label="Engranes en mantenimiento">
+    <svg viewBox="0 0 200 140" className="w-48 h-auto mx-auto" role="img" aria-label={tx('Engranes en mantenimiento')}>
       <g className="motion-safe:animate-[spin_8s_linear_infinite]" style={{ transformOrigin: '78px 70px' }}>
         <Gear cx={78} cy={70} r={34} teeth={10} color="#155dea" />
       </g>

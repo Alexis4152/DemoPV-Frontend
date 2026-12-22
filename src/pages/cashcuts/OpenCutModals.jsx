@@ -3,6 +3,7 @@ import { openCashCut } from '../../api/cashCuts'
 import { useAuth } from '../../context/AuthContext'
 import { useNotify } from '../../context/NotifyContext'
 import { ClosedMovementModal } from './RegisterModals'
+import { tx } from '../../i18n'
 import {
   AmountField, CountBadge, LargeDifferenceConfirm, Modal, PendingBreakdown, fmt, fmtTime, isLargeDifference, isUnreasonableCount, toAmount, MAX_AMOUNT,
 } from './common'
@@ -23,10 +24,10 @@ export function ChooseRegisterModal({ registers, isAdmin = false, onClose, onCon
   const selected = active.find((r) => r.id === selectedId)
 
   return (
-    <Modal title="Abrir corte de caja" subtitle="Elige la caja en la que vas a cobrar." onClose={onClose} wide>
+    <Modal title={tx('Abrir corte de caja')} subtitle={tx('Elige la caja en la que vas a cobrar.')} onClose={onClose} wide>
       <fieldset className="space-y-2">
-        <legend className="sr-only">Caja</legend>
-        {active.length === 0 && <p className="text-sm text-gray-500">No hay cajas activas. Pide a un administrador que dé de alta una.</p>}
+        <legend className="sr-only">{tx('Caja')}</legend>
+        {active.length === 0 && <p className="text-sm text-gray-500">{tx('No hay cajas activas. Pide a un administrador que dé de alta una.')}</p>}
         {active.map((r) => {
           // En uso, o ya hizo su corte de fin de día (se reabre con el cierre programado o mañana).
           // Tras su fin de día, solo admin/supervisor la puede volver a abrir hoy.
@@ -48,18 +49,18 @@ export function ChooseRegisterModal({ registers, isAdmin = false, onClose, onCon
                 {r.dayClosed && !r.openCut ? (
                   <span className={`block text-sm ${isAdmin ? 'text-amber-800' : 'text-gray-500'}`}>
                     {isAdmin
-                      ? 'Ya hizo su corte de fin de día. Como administrador puedes volver a abrirla.'
-                      : 'Ya hizo su corte de fin de día. Solo un administrador o supervisor puede volver a abrirla hoy.'}
+                      ? tx('Ya hizo su corte de fin de día. Como administrador puedes volver a abrirla.')
+                      : tx('Ya hizo su corte de fin de día. Solo un administrador o supervisor puede volver a abrirla hoy.')}
                   </span>
                 ) : busy ? (
-                  <span className="block text-sm text-gray-500">En uso por {r.openCut.userName} desde las {fmtTime(r.openCut.openedAt)}</span>
+                  <span className="block text-sm text-gray-500">{tx('En uso por')}{' '}{r.openCut.userName}{' '}{tx('desde las')}{' '}{fmtTime(r.openCut.openedAt)}</span>
                 ) : p?.amount != null ? (
                   <>
                     <PendingBreakdown pending={p} compact />
                     <CountBadge method={p.countMethod} name={p.countedByName} />
                   </>
                 ) : (
-                  <span className="block text-sm text-gray-500">Sin entrega previa: capturarás el fondo con el que empiezas.</span>
+                  <span className="block text-sm text-gray-500">{tx('Sin entrega previa: capturarás el fondo con el que empiezas.')}</span>
                 )}
               </span>
             </label>
@@ -67,20 +68,20 @@ export function ChooseRegisterModal({ registers, isAdmin = false, onClose, onCon
         })}
       </fieldset>
       <p className="text-xs text-gray-500 bg-gray-50 rounded-lg p-3 mt-4">
-        El fondo inicial no se escribe: es lo que dejó el turno anterior, más o menos lo que el administrador movió con la caja cerrada. En el siguiente paso lo cuentas y confirmas.
+       {tx('El fondo inicial no se escribe: es lo que dejó el turno anterior, más o menos lo que el administrador movió con la caja cerrada. En el siguiente paso lo cuentas y confirmas.')}
       </p>
       <div className="flex gap-2 justify-end pt-4">
-        <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
+        <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
         <button
           type="button" className="btn-primary"
           disabled={!selected || !!selected.openCut || (selected.dayClosed && !isAdmin)}
           onClick={async () => {
             if (selected.dayClosed && !(await confirmDialog(
-              `${selected.name} ya hizo su corte de fin de día. ¿Volver a abrirla hoy?`, { confirmText: 'Sí, abrirla', danger: false },
+              tx('{0} ya hizo su corte de fin de día. ¿Volver a abrirla hoy?', selected.name), { confirmText: tx('Sí, abrirla'), danger: false },
             ))) return
             onContinue(selected)
           }}
-        >Continuar</button>
+        >{tx('Continuar')}</button>
       </div>
     </Modal>
   )
@@ -134,25 +135,25 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (countedNum == null) errs.counted = 'Captura cuánto efectivo contaste'
+    if (countedNum == null) errs.counted = tx('Captura cuánto efectivo contaste')
     if (countedNum != null && countedNum > MAX_AMOUNT) errs.counted = ' '
     if (unreasonable) errs.counted = ' '
-    if (!settled) errs.noMore = 'Registra el excedente o confirma que ya no vas a registrar más'
-    if (myMovements.length > 0 && !amountsSure) errs.amountsSure = 'Confirma que las cantidades que registraste son correctas'
-    if (large && !confirmed) errs.confirm = 'Vuelve a escribir el monto para confirmarlo'
-    if (hasDiff && !note.trim()) errs.note = 'La nota es obligatoria si lo que contaste no coincide'
-    if (note.length > 200) errs.note = 'La nota no puede tener más de 200 caracteres'
-    if (!agreed) errs.agreed = 'Confirma que contaste el efectivo y estás de acuerdo'
+    if (!settled) errs.noMore = tx('Registra el excedente o confirma que ya no vas a registrar más')
+    if (myMovements.length > 0 && !amountsSure) errs.amountsSure = tx('Confirma que las cantidades que registraste son correctas')
+    if (large && !confirmed) errs.confirm = tx('Vuelve a escribir el monto para confirmarlo')
+    if (hasDiff && !note.trim()) errs.note = tx('La nota es obligatoria si lo que contaste no coincide')
+    if (note.length > 200) errs.note = tx('La nota no puede tener más de 200 caracteres')
+    if (!agreed) errs.agreed = tx('Confirma que contaste el efectivo y estás de acuerdo')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    if (!(await confirmDialog(`¿Recibir ${register.name} con ${fmt(countedNum)} y abrir tu corte?`, { confirmText: 'Abrir corte', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Recibir {0} con {1} y abrir tu corte?', register.name, fmt(countedNum)), { confirmText: tx('Abrir corte'), danger: false }))) return
     setLoading(true)
     try {
       await openCashCut({ cashRegisterId: register.id, countedAmount: countedNum, note: note.trim() || null, agreed, largeDifferenceConfirmed: large && confirmed })
-      notify('Corte de caja abierto correctamente', 'success')
+      notify(tx('Corte de caja abierto correctamente'), 'success')
       onOpened()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo abrir el corte', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo abrir el corte'), 'error')
     } finally {
       setLoading(false)
     }
@@ -174,36 +175,36 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
   }
 
   return (
-    <Modal title={`Recibir ${register.name}`} subtitle="Cuenta el efectivo antes de empezar a cobrar." onClose={onClose} wide>
+    <Modal title={tx('Recibir {0}', register.name)} subtitle={tx('Cuenta el efectivo antes de empezar a cobrar.')} onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         {expected != null ? (
           <div className="bg-gray-50 rounded-lg p-3 space-y-2">
-            <p className="text-xs font-semibold text-gray-600">Por qué recibes esta cantidad</p>
+            <p className="text-xs font-semibold text-gray-600">{tx('Por qué recibes esta cantidad')}</p>
             <PendingBreakdown pending={pending} />
             <div className="flex justify-between border-t border-gray-200 pt-2 font-bold">
-              <span>Te entregan</span><span>{fmt(expected)}</span>
+              <span>{tx('Te entregan')}</span><span>{fmt(expected)}</span>
             </div>
             <CountBadge method={pending.countMethod} name={pending.countedByName} />
           </div>
         ) : (
-          <p className="text-sm text-gray-600 bg-gray-50 rounded-lg p-3">Esta caja no tiene entrega previa. Captura el efectivo con el que empiezas.</p>
+          <p className="text-sm text-gray-600 bg-gray-50 rounded-lg p-3">{tx('Esta caja no tiene entrega previa. Captura el efectivo con el que empiezas.')}</p>
         )}
 
         <AmountField
-          id="receive-counted" label={expected != null ? '¿Con cuánto abres? Cuenta tu fondo ($)' : 'Fondo inicial ($)'}
+          id="receive-counted" label={expected != null ? tx('¿Con cuánto abres? Cuenta tu fondo ($)') : tx('Fondo inicial ($)')}
           value={counted} onChange={(v) => { setCounted(v); setConfirmValue(''); setNoMore(false) }} error={errors.counted?.trim()} autoFocus
         />
 
         {excess > 0 && (
           <div className="border border-amber-300 bg-amber-50 rounded-xl p-3 space-y-3">
             <div className="flex justify-between font-semibold text-amber-900">
-              <span>Excedente</span><span>{fmt(excess)}</span>
+              <span>{tx('Excedente')}</span><span>{fmt(excess)}</span>
             </div>
-            <p className="text-sm text-amber-900">Es lo que quedó y no forma parte de tu fondo. Si se usó o se lo llevaron, regístralo:</p>
-            <button type="button" className="btn-secondary" onClick={() => setRegistering(true)}>Registrar gasto o retiro</button>
+            <p className="text-sm text-amber-900">{tx('Es lo que quedó y no forma parte de tu fondo. Si se usó o se lo llevaron, regístralo:')}</p>
+            <button type="button" className="btn-secondary" onClick={() => setRegistering(true)}>{tx('Registrar gasto o retiro')}</button>
             <label className="flex gap-3 items-start cursor-pointer">
               <input type="checkbox" className="mt-0.5 w-4 h-4" checked={noMore} onChange={(e) => { setNoMore(e.target.checked); clearError('noMore') }} />
-              <span className="text-sm">Ya no voy a registrar más gastos ni retiros. Lo que falta queda como diferencia.</span>
+              <span className="text-sm">{tx('Ya no voy a registrar más gastos ni retiros. Lo que falta queda como diferencia.')}</span>
             </label>
             {errors.noMore && <p className="text-red-600 text-xs">{errors.noMore}</p>}
           </div>
@@ -211,15 +212,15 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
 
         {unreasonable && (
           <p className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg p-3">
-            <strong>Este monto no es razonable</strong> para lo que te entregan ({fmt(expected)}). Revisa que no sobren dígitos.
+            <strong>{tx('Este monto no es razonable')}</strong>{' '}{tx('para lo que te entregan (')}{fmt(expected)}{tx('). Revisa que no sobren dígitos.')}
           </p>
         )}
         {large && (
           <LargeDifferenceConfirm
             id="receive-confirm"
             message={emptyHandover
-              ? `La caja se entrega vacía. Confirma el fondo con el que empiezas: ${fmt(countedNum)}.`
-              : `La diferencia es muy grande (${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}). ¿Seguro que contaste ${fmt(countedNum)}?`}
+              ? tx('La caja se entrega vacía. Confirma el fondo con el que empiezas: {0}.', fmt(countedNum))
+              : tx('La diferencia es muy grande ({0}{1}). ¿Seguro que contaste {2}?', diff > 0 ? '+' : '−', fmt(Math.abs(diff)), fmt(countedNum))}
             amount={countedNum} confirmValue={confirmValue} onChange={setConfirmValue} error={errors.confirm}
           />
         )}
@@ -227,16 +228,16 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
         {hasDiff && !unreasonable && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-900 space-y-1">
             <div className="flex justify-between font-semibold">
-              <span>No coincide con la entrega</span>
+              <span>{tx('No coincide con la entrega')}</span>
               <span className="text-red-700">{diff > 0 ? '+' : '−'}{fmt(Math.abs(diff))}</span>
             </div>
-            <p>Tu fondo inicial será lo que contaste ({fmt(countedNum)}). La diferencia queda registrada en esta entrega y se le avisa al administrador para que la resuelva.</p>
+            <p>{tx('Tu fondo inicial será lo que contaste (')}{fmt(countedNum)}{tx('). La diferencia queda registrada en esta entrega y se le avisa al administrador para que la resuelva.')}</p>
           </div>
         )}
 
         <div>
           <label htmlFor="receive-note" className="text-xs font-medium text-gray-600 block mb-1">
-            Nota {hasDiff ? <span className="text-red-500">*</span> : '(opcional)'}
+           {tx('Nota')}{' '}{hasDiff ? <span className="text-red-500">*</span> : tx('(opcional)')}
           </label>
           <textarea id="receive-note" className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           {errors.note && <p className="text-red-600 text-xs mt-1">{errors.note}</p>}
@@ -246,7 +247,7 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
           <>
             <label className="flex gap-3 items-start p-3 border border-gray-200 rounded-lg cursor-pointer">
               <input type="checkbox" className="mt-0.5 w-4 h-4" checked={amountsSure} onChange={(e) => { setAmountsSure(e.target.checked); clearError('amountsSure') }} />
-              <span className="text-sm">Revisé las cantidades que registré como gastos y retiros, y son correctas.</span>
+              <span className="text-sm">{tx('Revisé las cantidades que registré como gastos y retiros, y son correctas.')}</span>
             </label>
             {errors.amountsSure && <p className="text-red-600 text-xs -mt-2">{errors.amountsSure}</p>}
           </>
@@ -254,13 +255,13 @@ export function ReceiveModal({ register, people, onRefresh, onBack, onClose, onO
 
         <label className="flex gap-3 items-start p-3 border border-gray-200 rounded-lg cursor-pointer">
           <input type="checkbox" className="mt-0.5 w-4 h-4" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); clearError('agreed') }} />
-          <span className="text-sm">Conté el efectivo y recibo la caja con <strong>{countedNum != null ? fmt(countedNum) : '—'}</strong>. Estoy de acuerdo.</span>
+          <span className="text-sm">{tx('Conté el efectivo y recibo la caja con')}{' '}<strong>{countedNum != null ? fmt(countedNum) : '—'}</strong>{tx('. Estoy de acuerdo.')}</span>
         </label>
         {errors.agreed && <p className="text-red-600 text-xs -mt-2">{errors.agreed}</p>}
 
         <div className="flex gap-2 justify-end pt-1">
-          <button type="button" className="btn-secondary" onClick={onBack}>Atrás</button>
-          <button type="submit" className="btn-primary disabled:opacity-50" disabled={loading || unreasonable}>{loading ? '...' : 'Recibir caja y abrir corte'}</button>
+          <button type="button" className="btn-secondary" onClick={onBack}>{tx('Atrás')}</button>
+          <button type="submit" className="btn-primary disabled:opacity-50" disabled={loading || unreasonable}>{loading ? '...' : tx('Recibir caja y abrir corte')}</button>
         </div>
       </form>
     </Modal>

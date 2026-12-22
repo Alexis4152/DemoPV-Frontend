@@ -5,6 +5,7 @@ import { applyDefaultBrand } from '../utils/theme'
 import { useNotify } from '../context/NotifyContext'
 import PasswordInput from '../components/PasswordInput'
 import { useSeasonalTheme, TicketPage, Ticket, TicketButton, TicketMessage } from '../components/login/TicketLayout'
+import { tx } from '../i18n'
 
 /**
  * Pantalla pública "Restablecer contraseña": el destino del link que manda el correo de
@@ -40,15 +41,15 @@ export default function ResetPassword() {
     // único que valida antes de mandar la solicitud. Mismo límite que ResetPasswordRequest
     // en el backend (6-72 caracteres, 72 por el truncado silencioso de BCrypt).
     const errors = {}
-    if (!newPassword) errors.newPassword = 'La contraseña es obligatoria'
-    else if (newPassword.length < 6) errors.newPassword = 'La contraseña debe tener al menos 6 caracteres'
-    else if (newPassword.length > 72) errors.newPassword = 'La contraseña no puede tener más de 72 caracteres'
-    if (!confirmPassword) errors.confirmPassword = 'Confirma la contraseña'
-    else if (newPassword && confirmPassword !== newPassword) errors.confirmPassword = 'Las contraseñas no coinciden'
+    if (!newPassword) errors.newPassword = tx('La contraseña es obligatoria')
+    else if (newPassword.length < 6) errors.newPassword = tx('La contraseña debe tener al menos 6 caracteres')
+    else if (newPassword.length > 72) errors.newPassword = tx('La contraseña no puede tener más de 72 caracteres')
+    if (!confirmPassword) errors.confirmPassword = tx('Confirma la contraseña')
+    else if (newPassword && confirmPassword !== newPassword) errors.confirmPassword = tx('Las contraseñas no coinciden')
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     setFieldErrors({})
@@ -59,7 +60,7 @@ export default function ResetPassword() {
       setSuccess(true)
       setTimeout(() => navigate('/login'), 2000)
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo restablecer la contraseña')
+      setError(err.response?.data?.message || tx('No se pudo restablecer la contraseña'))
     } finally {
       setLoading(false)
     }
@@ -67,20 +68,20 @@ export default function ResetPassword() {
 
   return (
     <TicketPage theme={theme}>
-      <Ticket theme={theme} title="Nueva contraseña" subtitle="ELIGE TU NUEVA CONTRASEÑA" item="Nueva contraseña">
+      <Ticket theme={theme} title={tx('Nueva contraseña')} subtitle={tx('ELIGE TU NUEVA CONTRASEÑA')} item={tx('Nueva contraseña')}>
         {!token ? (
           <div className="flex flex-col gap-3.5">
-            <TicketMessage>Este enlace no es válido. Solicita uno nuevo.</TicketMessage>
+            <TicketMessage>{tx('Este enlace no es válido. Solicita uno nuevo.')}</TicketMessage>
             <Link to="/forgot-password" className="font-sans block text-center text-sm font-semibold text-blue-700 hover:text-blue-900">
-              Solicitar nuevo enlace
+             {tx('Solicitar nuevo enlace')}
             </Link>
           </div>
         ) : success ? (
-          <TicketMessage kind="success">Contraseña actualizada. Te llevamos a iniciar sesión...</TicketMessage>
+          <TicketMessage kind="success">{tx('Contraseña actualizada. Te llevamos a iniciar sesión...')}</TicketMessage>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div>
-              <label htmlFor="reset-new" className="block text-xs font-bold text-slate-800 mb-1.5">NUEVA CONTRASEÑA</label>
+              <label htmlFor="reset-new" className="block text-xs font-bold text-slate-800 mb-1.5">{tx('NUEVA CONTRASEÑA')}</label>
               {/* Sin minLength/required nativos a propósito (ver handleSubmit). */}
               <PasswordInput
                 id="reset-new"
@@ -92,10 +93,10 @@ export default function ResetPassword() {
               />
               {fieldErrors.newPassword
                 ? <p className="font-sans text-red-700 text-[13px] mt-1.5">{fieldErrors.newPassword}</p>
-                : <p className="font-sans text-xs text-slate-500 mt-1.5">Mínimo 6 caracteres</p>}
+                : <p className="font-sans text-xs text-slate-500 mt-1.5">{tx('Mínimo 6 caracteres')}</p>}
             </div>
             <div>
-              <label htmlFor="reset-confirm" className="block text-xs font-bold text-slate-800 mb-1.5">CONFIRMAR CONTRASEÑA</label>
+              <label htmlFor="reset-confirm" className="block text-xs font-bold text-slate-800 mb-1.5">{tx('CONFIRMAR CONTRASEÑA')}</label>
               <PasswordInput
                 id="reset-confirm"
                 className={`login-ticket-input font-sans ${fieldErrors.confirmPassword ? 'has-error' : ''}`}
@@ -109,9 +110,9 @@ export default function ResetPassword() {
 
             {error && <TicketMessage>{error}</TicketMessage>}
 
-            <TicketButton loading={loading} label="GUARDAR CONTRASEÑA" loadingLabel="GUARDANDO..." />
+            <TicketButton loading={loading} label={tx('GUARDAR CONTRASEÑA')} loadingLabel={tx('GUARDANDO...')} />
             <Link to="/login" className="font-sans block text-center text-sm text-slate-600 hover:text-slate-900">
-              Volver a iniciar sesión
+             {tx('Volver a iniciar sesión')}
             </Link>
           </form>
         )}

@@ -7,14 +7,15 @@ import { ClosedMovementModal, ForceCloseModal, RegisterFormModal, ResolveHandove
 import { CountBadge, Pagination, PendingBreakdown, fmt, fmtDate, fmtTime } from './common'
 import useTableSort from '../../hooks/useTableSort'
 import SortableTh from '../../components/SortableTh'
+import { tx } from '../../i18n'
 
 
 const STATUS_BADGE = {
-  OK: ['De acuerdo', 'bg-green-100 text-green-800'],
+  OK: [tx('De acuerdo'), 'bg-green-100 text-green-800'],
   DIFFERENCE: ['Diferencia', 'bg-red-100 text-red-800'],
   RESOLVED: ['Resuelta', 'bg-gray-100 text-gray-700'],
 }
-const RESOLUTION_LABELS = { UNREGISTERED_WITHDRAWAL: 'Retiro no registrado', SHORTAGE: 'Diferencia confirmada', COUNT_ERROR: 'Error de conteo' }
+const RESOLUTION_LABELS = { UNREGISTERED_WITHDRAWAL: tx('Retiro no registrado'), SHORTAGE: tx('Diferencia confirmada'), COUNT_ERROR: tx('Error de conteo') }
 
 /**
  * Pestaña "Cajas" (admin/supervisor): una tarjeta por caja con su estado — en uso (cajero,
@@ -42,14 +43,14 @@ export default function RegistersTab({ onChanged }) {
       const r = await getCashCut(cutId)
       setViewCut(r.data.data)
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo cargar el turno', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo cargar el turno'), 'error')
     }
   }
 
   function loadRegisters() {
     getCashRegisters()
       .then((r) => setRegisters(r.data.data ?? []))
-      .catch((err) => notify(err.response?.data?.message ?? 'No se pudieron cargar las cajas', 'error'))
+      .catch((err) => notify(err.response?.data?.message ?? tx('No se pudieron cargar las cajas'), 'error'))
   }
   function loadHandovers() {
     getHandovers({ ...tableSort.params, page, size })
@@ -62,13 +63,13 @@ export default function RegistersTab({ onChanged }) {
   useEffect(() => { getCashPeople().then((r) => setPeople(r.data.data ?? [])).catch(() => setPeople([])) }, [])
 
   async function reopenDay(r) {
-    if (!(await confirmDialog(`¿Reabrir ${r.name}? Ya hizo su corte de fin de día; al reabrirla, cualquiera podrá volver a abrir corte en ella hoy.`, { confirmText: 'Reabrir caja', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Reabrir {0}? Ya hizo su corte de fin de día; al reabrirla, cualquiera podrá volver a abrir corte en ella hoy.', r.name), { confirmText: tx('Reabrir caja'), danger: false }))) return
     try {
       await reopenCashRegisterDay(r.id)
       notify(`${r.name} reabierta`, 'success')
       afterSave()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo reabrir la caja', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo reabrir la caja'), 'error')
     }
   }
 
@@ -83,9 +84,9 @@ export default function RegistersTab({ onChanged }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-gray-500 max-w-2xl">
-          Cada caja es un cajón físico. Lo que queda al cerrar, más o menos lo que muevas con la caja cerrada, lo recibe el siguiente turno de esa caja.
+         {tx('Cada caja es un cajón físico. Lo que queda al cerrar, más o menos lo que muevas con la caja cerrada, lo recibe el siguiente turno de esa caja.')}
         </p>
-        <button className="btn-primary" onClick={() => setModal({ kind: 'form' })}>+ Nueva caja</button>
+        <button className="btn-primary" onClick={() => setModal({ kind: 'form' })}>{tx('+ Nueva caja')}</button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
@@ -97,24 +98,24 @@ export default function RegistersTab({ onChanged }) {
                 <span className="text-lg font-bold text-gray-900">{r.name}</span>
                 <span className="flex items-center gap-2">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${!r.isActive ? 'bg-gray-200 text-gray-700' : r.openCut ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700'}`}>
-                    {!r.isActive ? 'Desactivada' : r.openCut ? 'En uso' : r.dayClosed ? 'Fin de día' : 'Cerrada'}
+                    {!r.isActive ? tx('Desactivada') : r.openCut ? tx('En uso') : r.dayClosed ? tx('Fin de día') : tx('Cerrada')}
                   </span>
-                  <button type="button" className="text-xs text-purple-700 hover:underline" onClick={() => setModal({ kind: 'form', register: r })}>Editar</button>
+                  <button type="button" className="text-xs text-purple-700 hover:underline" onClick={() => setModal({ kind: 'form', register: r })}>{tx('Editar')}</button>
                 </span>
               </div>
 
               {r.openCut ? (
                 <>
                   <div className="space-y-1 text-sm">
-                    <div className="flex justify-between"><span className="text-gray-500">Cajero</span><span className="font-medium">{r.openCut.userName}</span></div>
-                    <div className="flex justify-between"><span className="text-gray-500">Corte</span><span>#{r.openCut.id} · desde {fmtTime(r.openCut.openedAt)}</span></div>
-                    <div className="flex justify-between"><span className="text-gray-500">Efectivo esperado</span><span className="font-bold">{fmt(r.openCut.expectedCash)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-500">{tx('Cajero')}</span><span className="font-medium">{r.openCut.userName}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-500">{tx('Corte')}</span><span>#{r.openCut.id}{' '}{tx('· desde')}{' '}{fmtTime(r.openCut.openedAt)}</span></div>
+                    <div className="flex justify-between"><span className="text-gray-500">{tx('Efectivo esperado')}</span><span className="font-bold">{fmt(r.openCut.expectedCash)}</span></div>
                   </div>
                   <button className="w-full min-h-[44px] rounded-lg border border-purple-600 text-purple-700 font-semibold hover:bg-purple-50" onClick={() => openCutDetail(r.openCut.id)}>
-                    Ver movimientos del turno
+                   {tx('Ver movimientos del turno')}
                   </button>
                   <button className="w-full min-h-[44px] rounded-lg border border-red-600 text-red-700 font-semibold hover:bg-red-50" onClick={() => setModal({ kind: 'force', register: r })}>
-                    Forzar cierre
+                   {tx('Forzar cierre')}
                   </button>
                 </>
               ) : (
@@ -122,21 +123,21 @@ export default function RegistersTab({ onChanged }) {
                   {p?.amount != null ? (
                     <div className="space-y-2">
                       <PendingBreakdown pending={p} compact />
-                      <div className="flex justify-between border-t border-gray-100 pt-2 font-bold text-sm"><span>Queda para recibir</span><span>{fmt(p.amount)}</span></div>
+                      <div className="flex justify-between border-t border-gray-100 pt-2 font-bold text-sm"><span>{tx('Queda para recibir')}</span><span>{fmt(p.amount)}</span></div>
                       <CountBadge method={p.countMethod} name={p.countedByName} />
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-500">Sin entrega pendiente.</p>
+                    <p className="text-sm text-gray-500">{tx('Sin entrega pendiente.')}</p>
                   )}
                   {r.isActive && r.dayClosed && (
                     <button className="w-full min-h-[44px] rounded-lg border border-purple-600 text-purple-700 font-semibold hover:bg-purple-50" onClick={() => reopenDay(r)}>
-                      Reabrir caja
+                     {tx('Reabrir caja')}
                     </button>
                   )}
                   {r.isActive && (
                     <div className="grid grid-cols-2 gap-2">
-                      <button className="btn-secondary text-red-700" onClick={() => setModal({ kind: 'closed', register: r, type: 'WITHDRAWAL' })} disabled={!p?.amount}>Retirar</button>
-                      <button className="btn-secondary text-green-700" onClick={() => setModal({ kind: 'closed', register: r, type: 'FLOAT' })}>Agregar efectivo</button>
+                      <button className="btn-secondary text-red-700" onClick={() => setModal({ kind: 'closed', register: r, type: 'WITHDRAWAL' })} disabled={!p?.amount}>{tx('Retirar')}</button>
+                      <button className="btn-secondary text-green-700" onClick={() => setModal({ kind: 'closed', register: r, type: 'FLOAT' })}>{tx('Agregar efectivo')}</button>
                     </div>
                   )}
                 </>
@@ -148,18 +149,18 @@ export default function RegistersTab({ onChanged }) {
 
       <div className="card p-0 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-100">
-          <h3 className="font-semibold text-gray-900">Últimas entregas de caja</h3>
+          <h3 className="font-semibold text-gray-900">{tx('Últimas entregas de caja')}</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[860px]">
             <thead className="bg-gray-50">
               <tr>
-                <SortableTh label="Caja" sortKey="register" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-                <SortableTh label="Entregó" sortKey="from" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-                <SortableTh label="Recibió" sortKey="to" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-                <SortableTh label="Debía recibir" sortKey="expected" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
-                <th className="px-4 py-2 font-medium text-gray-600 text-right">Recibió</th>
-                <SortableTh label="Estado" sortKey="status" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+                <SortableTh label={tx('Caja')} sortKey="register" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+                <SortableTh label={tx('Entregó')} sortKey="from" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+                <SortableTh label={tx('Recibió')} sortKey="to" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+                <SortableTh label={tx('Debía recibir')} sortKey="expected" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
+                <th className="px-4 py-2 font-medium text-gray-600 text-right">{tx('Recibió')}</th>
+                <SortableTh label={tx('Estado')} sortKey="status" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
@@ -179,13 +180,13 @@ export default function RegistersTab({ onChanged }) {
                           {label}{diff !== 0 ? ` ${diff < 0 ? '−' : '+'}${fmt(Math.abs(diff))}` : ''}
                         </span>
                         {h.status === 'DIFFERENCE' && (
-                          <button className="btn-secondary !py-1 !px-3 text-xs" onClick={() => setModal({ kind: 'resolve', handover: h })}>Resolver</button>
+                          <button className="btn-secondary !py-1 !px-3 text-xs" onClick={() => setModal({ kind: 'resolve', handover: h })}>{tx('Resolver')}</button>
                         )}
                       </div>
                       {h.status === 'RESOLVED' && (
                         <div className="text-xs text-gray-500 mt-1">
                           {RESOLUTION_LABELS[h.resolution]} · {h.resolvedByName}{h.resolutionNote ? ` · «${h.resolutionNote}»` : ''}
-                          {h.shortageId && <span className="block font-semibold text-red-700">Faltante a cargo de {h.shortagePersonName}</span>}
+                          {h.shortageId && <span className="block font-semibold text-red-700">{tx('Faltante a cargo de')}{' '}{h.shortagePersonName}</span>}
                         </div>
                       )}
                       {h.receiveNote && h.status !== 'RESOLVED' && <div className="text-xs text-gray-500 mt-1">«{h.receiveNote}»</div>}
@@ -194,7 +195,7 @@ export default function RegistersTab({ onChanged }) {
                 )
               })}
               {handovers.content.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-400">Todavía no hay entregas entre turnos</td></tr>
+                <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-400">{tx('Todavía no hay entregas entre turnos')}</td></tr>
               )}
             </tbody>
           </table>

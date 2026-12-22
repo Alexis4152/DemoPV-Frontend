@@ -1,3 +1,5 @@
+import { tx } from '../i18n'
+
 /**
  * Encabezado de tabla ordenable (ver `useTableSort`). Muestra ▲/▼ en la columna activa y
  * ↕ tenue en las demás ordenables, para que se note que se puede dar clic.
@@ -15,7 +17,7 @@ export default function SortableTh({ label, sortKey, sort, onSort, className = '
         type="button"
         onClick={() => onSort(sortKey)}
         className={`inline-flex items-center gap-1 w-full ${justify} select-none hover:text-gray-900 ${active ? 'text-gray-900' : ''}`}
-        title="Ordenar"
+        title={tx('Ordenar')}
       >
         {label}
         <span className={`text-[10px] ${active ? 'text-purple-600' : 'text-gray-300'}`}>{arrow}</span>

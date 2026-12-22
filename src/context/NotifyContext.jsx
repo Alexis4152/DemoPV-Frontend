@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState } from 'react'
 import useEscapeClose from '../hooks/useEscapeClose'
 import ModalCloseButton from '../components/ModalCloseButton'
+import { tx } from '../i18n'
 
 const NotifyContext = createContext(null)
 
@@ -115,13 +116,13 @@ export function NotifyProvider({ children }) {
             <p className={`text-sm text-gray-700 mb-6 [overflow-wrap:anywhere] ${confirmState.opts.title ? '' : 'pr-8'}`}>{confirmState.message}</p>
             <div className="flex gap-2 justify-end">
               <button className="btn-secondary" onClick={() => handleConfirm(false)}>
-                {confirmState.opts.cancelText ?? 'Cancelar'}
+                {confirmState.opts.cancelText ?? tx('Cancelar')}
               </button>
               <button
                 className={confirmState.opts.danger === false ? 'btn-primary' : 'btn-danger'}
                 onClick={() => handleConfirm(true)}
               >
-                {confirmState.opts.confirmText ?? 'Confirmar'}
+                {confirmState.opts.confirmText ?? tx('Confirmar')}
               </button>
             </div>
           </div>

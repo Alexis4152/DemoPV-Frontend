@@ -7,6 +7,7 @@ import { getApartadosPendingCount } from '../api/apartados'
 import { useAuth } from '../context/AuthContext'
 import { todayLocalDateStr } from '../utils/date'
 import usePolling from '../hooks/usePolling'
+import { tx, LOCALE } from '../i18n'
 
 /**
  * Tarjeta de indicador (KPI) reutilizada por el Dashboard para mostrar un valor
@@ -32,7 +33,7 @@ function StatCard({ label, value, sub, color, to }) {
 
 // Formatea un número como moneda MXN para mostrarlo en las tarjetas de indicadores.
 function fmt(n) {
-  return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+  return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 }
 
 /**
@@ -49,18 +50,18 @@ function DailySalesCard({ total, net, refunds, goal, to }) {
   const barColor = pct >= 100 ? 'bg-green-600' : pct >= 50 ? 'bg-amber-500' : 'bg-purple-600'
   return (
     <Link to={to} className="card hover:shadow-md transition-shadow block">
-      <p className="text-sm text-gray-500">Venta diaria</p>
+      <p className="text-sm text-gray-500">{tx('Venta diaria')}</p>
       <p className="text-2xl font-bold mt-1 text-purple-700">{fmt(total)}</p>
-      {Number(refunds) > 0 && <p className="text-xs text-gray-500 mt-0.5">Neto después de devoluciones: <span className={Number(net) < 0 ? 'text-red-600 font-medium' : 'font-medium'}>{fmt(net)}</span></p>}
+      {Number(refunds) > 0 && <p className="text-xs text-gray-500 mt-0.5">{tx('Neto después de devoluciones:')}{' '}<span className={Number(net) < 0 ? 'text-red-600 font-medium' : 'font-medium'}>{fmt(net)}</span></p>}
       {hasGoal ? (
         <>
-          <p className="text-xs text-gray-400 mt-1">Meta: {fmt(goal)} · {pct}%</p>
+          <p className="text-xs text-gray-400 mt-1">{tx('Meta:')}{' '}{fmt(goal)} · {pct}%</p>
           <div className="h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">
             <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
           </div>
         </>
       ) : (
-        <p className="text-xs text-gray-400 mt-1">Sin meta definida</p>
+        <p className="text-xs text-gray-400 mt-1">{tx('Sin meta definida')}</p>
       )}
     </Link>
   )
@@ -166,7 +167,7 @@ export default function Dashboard() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Inicio</h2>
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Inicio')}</h2>
         {/* Acceso directo al escaparate público, igual que el botón "Abrir tienda en línea"
             de Apartados.jsx/StoreInfo.jsx — arriba a la derecha de la página. */}
         {user?.tienda?.apartadosEnabled && user?.tienda?.publicSlug && (
@@ -174,7 +175,7 @@ export default function Dashboard() {
             href={`/apartar/${user.tienda.publicSlug}`} target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-sm text-purple-600 hover:text-purple-800 font-medium"
           >
-            🌐 Tienda en línea ↗
+           {tx('🌐 Tienda en línea ↗')}
           </a>
         )}
       </div>
@@ -183,9 +184,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
         {canSales && (<>
         <StatCard
-          label="Ventas del mes"
+          label={tx('Ventas del mes')}
           value={fmt(summary?.grossSales ?? summary?.totalSales)}
-          sub={`${summary?.totalTransactions ?? 0} transacciones${Number(summary?.refundsTotal) > 0 ? ` · neto ${fmt(summary.totalSales)}` : ''}`}
+          sub={`${summary?.totalTransactions ?? 0} transacciones${Number(summary?.refundsTotal) > 0 ? tx(' · neto {0}', fmt(summary.totalSales)) : ''}`}
           color="text-purple-700"
           to={`/sales?from=${firstOfMonth}&to=${today}`}
         />
@@ -200,32 +201,32 @@ export default function Dashboard() {
             diaria (ahí solo se ve el neto como dato aparte). Enlaza a Ventas filtrando "Devuelta", sin fecha: la venta devuelta
             hoy pudo ser de días anteriores. */}
         <StatCard
-          label="Devoluciones de hoy"
+          label={tx('Devoluciones de hoy')}
           value={fmt(todaySummary?.refundsTotal)}
-          sub={`${todaySummary?.refundsCount ?? 0} ${todaySummary?.refundsCount === 1 ? 'venta devuelta' : 'ventas devueltas'}`}
+          sub={`${todaySummary?.refundsCount ?? 0} ${todaySummary?.refundsCount === 1 ? tx('venta devuelta') : tx('ventas devueltas')}`}
           color={Number(todaySummary?.refundsTotal) > 0 ? 'text-red-600' : 'text-gray-400'}
           to="/sales?status=REFUNDED"
         />
         <StatCard
-          label="Ticket promedio"
+          label={tx('Ticket promedio')}
           value={fmt(summary?.grossAverageTicket ?? summary?.averageTicket)}
           color="text-blue-600"
         />
         </>)}
         {canCashCuts && (
         <StatCard
-          label="Corte de caja"
+          label={tx('Corte de caja')}
           value={cashCut ? 'Abierto' : 'Cerrado'}
-          sub={cashCut ? `Desde ${new Date(cashCut.openedAt).toLocaleString('es-MX')}` : ''}
+          sub={cashCut ? tx('Desde {0}', new Date(cashCut.openedAt).toLocaleString(LOCALE)) : ''}
           color={cashCut ? 'text-green-600' : 'text-gray-400'}
           to="/cash-cuts"
         />
         )}
         {canInventory && (
         <StatCard
-          label="Stock bajo"
+          label={tx('Stock bajo')}
           value={lowStock}
-          sub={lowStock > 0 ? 'Ver en inventario →' : 'productos con bajo inventario'}
+          sub={lowStock > 0 ? tx('Ver en inventario →') : tx('productos con bajo inventario')}
           color={lowStock > 0 ? 'text-red-600' : 'text-green-600'}
           to={lowStock > 0 ? '/inventory?availability=lowStock' : undefined}
         />
@@ -238,8 +239,8 @@ export default function Dashboard() {
         <Link to="/pos" className="card hover:shadow-md transition-shadow flex items-center gap-4 cursor-pointer">
           <span className="text-3xl">🛒</span>
           <div>
-            <p className="font-semibold text-gray-900">Nueva Venta</p>
-            <p className="text-sm text-gray-500">Ir al punto de venta</p>
+            <p className="font-semibold text-gray-900">{tx('Nueva Venta')}</p>
+            <p className="text-sm text-gray-500">{tx('Ir al punto de venta')}</p>
           </div>
         </Link>
         )}
@@ -247,8 +248,8 @@ export default function Dashboard() {
         <Link to="/inventory" className="card hover:shadow-md transition-shadow flex items-center gap-4 cursor-pointer">
           <span className="text-3xl">📦</span>
           <div>
-            <p className="font-semibold text-gray-900">Inventario</p>
-            <p className="text-sm text-gray-500">Gestionar productos</p>
+            <p className="font-semibold text-gray-900">{tx('Inventario')}</p>
+            <p className="text-sm text-gray-500">{tx('Gestionar productos')}</p>
           </div>
         </Link>
         )}
@@ -264,9 +265,9 @@ export default function Dashboard() {
               )}
             </span>
             <div>
-              <p className="font-semibold text-gray-900">Apartados</p>
+              <p className="font-semibold text-gray-900">{tx('Apartados')}</p>
               <p className={`text-sm ${pendingApartados > 0 ? 'text-red-600 font-medium' : 'text-gray-500'}`}>
-                {pendingApartados} pendiente{pendingApartados === 1 ? '' : 's'}
+                {pendingApartados}{' '}{pendingApartados === 1 ? tx('pendiente') : tx('pendientes')}
               </p>
             </div>
           </Link>
@@ -276,8 +277,8 @@ export default function Dashboard() {
         <Link to="/reports" className="card hover:shadow-md transition-shadow flex items-center gap-4 cursor-pointer">
           <span className="text-3xl">📈</span>
           <div>
-            <p className="font-semibold text-gray-900">Reportes</p>
-            <p className="text-sm text-gray-500">Ver estadísticas</p>
+            <p className="font-semibold text-gray-900">{tx('Reportes')}</p>
+            <p className="text-sm text-gray-500">{tx('Ver estadísticas')}</p>
           </div>
         </Link>
         )}

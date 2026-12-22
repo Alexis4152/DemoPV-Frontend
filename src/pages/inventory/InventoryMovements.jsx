@@ -4,45 +4,46 @@ import { toLocalDateStr, todayLocalDateStr } from '../../utils/date'
 import useTableSort from '../../hooks/useTableSort'
 import SortableTh from '../../components/SortableTh'
 import { Pagination } from '../cashcuts/common'
+import { tx, LOCALE } from '../../i18n'
 
 // Acciones que se pueden filtrar, agrupadas como se muestran en el selector. Las de
 // "Stock" son el origen de un movimiento (MovementSource en el backend); las de
 // "Acciones" son la bitácora (InventoryAuditAction).
 const ACTION_GROUPS = [
   {
-    label: 'Movimientos de stock',
+    label: tx('Movimientos de stock'),
     options: [
-      ['SALE', 'Venta'],
-      ['SALE_CANCEL', 'Cancelación de venta'],
-      ['SALE_REFUND', 'Devolución de venta'],
-      ['SALE_REFUND_NO_PRODUCT', 'Producto no regresó'],
-      ['APARTADO', 'Apartado'],
-      ['APARTADO_RETURN', 'Apartado devuelto'],
-      ['INITIAL_STOCK', 'Stock inicial'],
-      ['MANUAL_IN', 'Entrada manual'],
-      ['MERMA', 'Merma'],
-      ['COUNT_DIFFERENCE', 'Diferencia de conteo'],
-      ['RETURN_TO_SUPPLIER', 'Devolución a proveedor'],
-      ['INTERNAL_USE', 'Uso interno'],
-      ['MANUAL_OUT', 'Salida manual'],
-      ['STOCK_IMPORT', 'Actualización de existencias'],
-      ['RAW_MATERIAL', 'Desde materia prima'],
-      ['APARTADO_DELIVERED', 'Apartado entregado'],
-      ['APARTADO_INSTALLMENT', 'Abono'],
+      ['SALE', tx('Venta')],
+      ['SALE_CANCEL', tx('Cancelación de venta')],
+      ['SALE_REFUND', tx('Devolución de venta')],
+      ['SALE_REFUND_NO_PRODUCT', tx('Producto no regresó')],
+      ['APARTADO', tx('Apartado')],
+      ['APARTADO_RETURN', tx('Apartado devuelto')],
+      ['INITIAL_STOCK', tx('Stock inicial')],
+      ['MANUAL_IN', tx('Entrada manual')],
+      ['MERMA', tx('Merma')],
+      ['COUNT_DIFFERENCE', tx('Diferencia de conteo')],
+      ['RETURN_TO_SUPPLIER', tx('Devolución a proveedor')],
+      ['INTERNAL_USE', tx('Uso interno')],
+      ['MANUAL_OUT', tx('Salida manual')],
+      ['STOCK_IMPORT', tx('Actualización de existencias')],
+      ['RAW_MATERIAL', tx('Desde materia prima')],
+      ['APARTADO_DELIVERED', tx('Apartado entregado')],
+      ['APARTADO_INSTALLMENT', tx('Abono')],
     ],
   },
   {
-    label: 'Acciones',
+    label: tx('Acciones'),
     options: [
-      ['PRODUCT_CREATED', 'Alta de producto'],
-      ['PRODUCT_UPDATED', 'Edición de producto'],
-      ['PRODUCT_DEACTIVATED', 'Baja de producto'],
-      ['PRODUCT_REACTIVATED', 'Reactivación de producto'],
-      ['BULK_IMPORT', 'Carga masiva'],
-      ['STOCK_IMPORT_FILE', 'Archivo de existencias'],
-      ['BARCODES_GENERATED', 'Generó códigos'],
-      ['LABELS_PRINTED', 'Imprimió etiquetas'],
-      ['EXPORT', 'Descarga'],
+      ['PRODUCT_CREATED', tx('Alta de producto')],
+      ['PRODUCT_UPDATED', tx('Edición de producto')],
+      ['PRODUCT_DEACTIVATED', tx('Baja de producto')],
+      ['PRODUCT_REACTIVATED', tx('Reactivación de producto')],
+      ['BULK_IMPORT', tx('Carga masiva')],
+      ['STOCK_IMPORT_FILE', tx('Archivo de existencias')],
+      ['BARCODES_GENERATED', tx('Generó códigos')],
+      ['LABELS_PRINTED', tx('Imprimió etiquetas')],
+      ['EXPORT', tx('Descarga')],
     ],
   },
 ]
@@ -71,7 +72,7 @@ function daysAgo(n) {
 }
 
 function fmtDateTime(iso) {
-  return new Date(iso).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 /**
@@ -129,7 +130,7 @@ export default function InventoryMovements({ categories }) {
       action: action || undefined,
     })
       .then((r) => setData(r.data.data ?? { content: [], totalElements: 0, totalPages: 0 }))
-      .catch((err) => setError(err.response?.data?.message ?? 'No se pudieron cargar los movimientos'))
+      .catch((err) => setError(err.response?.data?.message ?? tx('No se pudieron cargar los movimientos')))
       .finally(() => setLoading(false))
   }, [from, to, q, categoryId, userId, action, page, size, tableSort.sort])
 
@@ -147,35 +148,35 @@ export default function InventoryMovements({ categories }) {
     <div>
       <div className="card mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <div>
-          <label className="text-xs font-medium text-gray-600">Desde</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Desde')}</label>
           <input type="date" className="input" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
         </div>
         <div>
-          <label className="text-xs font-medium text-gray-600">Hasta</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Hasta')}</label>
           <input type="date" className="input" value={to} min={from} max={todayLocalDateStr()} onChange={(e) => setTo(e.target.value)} />
         </div>
         <div className="lg:col-span-2">
-          <label className="text-xs font-medium text-gray-600">Producto</label>
-          <input className="input" placeholder="Nombre o código…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <label className="text-xs font-medium text-gray-600">{tx('Producto')}</label>
+          <input className="input" placeholder={tx('Nombre o código…')} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div>
-          <label className="text-xs font-medium text-gray-600">Categoría</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Categoría')}</label>
           <select className="input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">Todas</option>
+            <option value="">{tx('Todas')}</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div>
-          <label className="text-xs font-medium text-gray-600">Usuario</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Usuario')}</label>
           <select className="input" value={userId} onChange={(e) => setUserId(e.target.value)}>
-            <option value="">Todos</option>
+            <option value="">{tx('Todos')}</option>
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         </div>
         <div className="lg:col-span-2">
-          <label className="text-xs font-medium text-gray-600">Acción</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Acción')}</label>
           <select className="input" value={action} onChange={(e) => setAction(e.target.value)}>
-            <option value="">Todas</option>
+            <option value="">{tx('Todas')}</option>
             {ACTION_GROUPS.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {g.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -185,7 +186,7 @@ export default function InventoryMovements({ categories }) {
         </div>
         {hasFilters && (
           <div className="flex items-end">
-            <button type="button" className="text-sm text-purple-600 hover:underline pb-2" onClick={clearFilters}>Limpiar filtros</button>
+            <button type="button" className="text-sm text-purple-600 hover:underline pb-2" onClick={clearFilters}>{tx('Limpiar filtros')}</button>
           </div>
         )}
       </div>
@@ -197,13 +198,13 @@ export default function InventoryMovements({ categories }) {
         <table className="w-full text-sm min-w-[860px]">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              <SortableTh label="Fecha" sortKey="date" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Usuario" sortKey="user" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Acción" sortKey="action" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Producto" sortKey="product" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Cantidad</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Stock</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Detalle</th>
+              <SortableTh label={tx('Fecha')} sortKey="date" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Usuario')} sortKey="user" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Acción')} sortKey="action" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Producto')} sortKey="product" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Cantidad')}</th>
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Stock')}</th>
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Detalle')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -227,7 +228,7 @@ export default function InventoryMovements({ categories }) {
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap font-semibold">
                   {r.quantity == null ? <span className="text-gray-300">—</span>
-                    : r.action === 'SALE_REFUND_NO_PRODUCT' ? <span className="text-amber-600 font-medium text-xs">No regresó</span>
+                    : r.action === 'SALE_REFUND_NO_PRODUCT' ? <span className="text-amber-600 font-medium text-xs">{tx('No regresó')}</span>
                     : <span className={r.quantity < 0 ? 'text-red-600' : r.quantity > 0 ? 'text-green-600' : 'text-gray-400'}>{r.quantity > 0 ? `+${r.quantity}` : r.quantity}</span>}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap text-gray-600">
@@ -237,7 +238,7 @@ export default function InventoryMovements({ categories }) {
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">{loading ? 'Cargando...' : 'Sin movimientos en este periodo'}</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">{loading ? tx('Cargando...') : tx('Sin movimientos en este periodo')}</td></tr>
             )}
           </tbody>
         </table>

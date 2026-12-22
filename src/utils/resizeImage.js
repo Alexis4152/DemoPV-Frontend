@@ -1,3 +1,5 @@
+import { tx } from '../i18n'
+
 // Reduce una foto antes de subirla. Las fotos de celular (sobre todo iPhone) pesan 2–5 MB
 // y miden ~4000 px, mucho más de lo que se muestra en el inventario o la tienda pública —
 // y un cuerpo así de grande puede rebotar en el proxy antes de llegar al backend. Aquí se
@@ -13,7 +15,7 @@ function loadImage(file) {
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => { URL.revokeObjectURL(url); resolve(img) }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen')) }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(tx('No se pudo leer la imagen'))) }
     img.src = url
   })
 }

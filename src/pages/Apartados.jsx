@@ -20,9 +20,10 @@ import ReturnReasonPicker, { retainedAmount } from '../components/ReturnReasonPi
 import { isManagement } from '../utils/roleLabels'
 import useTableSort from '../hooks/useTableSort'
 import SortableTh from '../components/SortableTh'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
-const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 
 // Fecha de entrega de un anticipo ("2026-10-27", sin hora). Se arma como fecha LOCAL: con
 // new Date("2026-10-27") el navegador la toma en UTC y en México se vería un día antes.
@@ -32,7 +33,7 @@ function parseLocalDate(isoDate) {
 }
 
 function fmtDeliveryDate(isoDate) {
-  return parseLocalDate(isoDate).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  return parseLocalDate(isoDate).toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /** Días que faltan para la entrega (0 = hoy, negativo = ya pasó). */
@@ -50,7 +51,7 @@ function deliveryBadge(isoDate) {
   const days = daysUntil(isoDate)
   const [label, cls] = days < 0 ? ['⚠️ Atrasado', 'bg-red-100 text-red-700']
     : days === 0 ? ['📦 Entrega hoy', 'bg-orange-100 text-orange-700']
-    : days === 1 ? ['⏰ Próximo a entregar', 'bg-amber-100 text-amber-800']
+    : days === 1 ? [tx('⏰ Próximo a entregar'), 'bg-amber-100 text-amber-800']
     : [null, null]
   if (!label) return null
   return <span className={`block w-fit mt-1 px-2 py-0.5 rounded-full text-xs font-semibold ${cls}`}>{label}</span>
@@ -67,14 +68,14 @@ const stockItemsOf = (a) => a?.status !== 'ACTIVE' ? []
   : (a.items ?? []).filter((i) => i.product && !i.product.isMadeToOrder && !i.onOrder).map((i) => ({ id: i.id, name: i.productName, quantity: i.quantity }))
 
 const STATUS_LABELS = {
-  PENDING: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800' },
-  ACTIVE: { label: 'Activo', color: 'bg-blue-100 text-blue-800' },
-  COMPLETED: { label: 'Completado', color: 'bg-green-100 text-green-800' },
-  CANCELLED: { label: 'Cancelado', color: 'bg-gray-100 text-gray-600' },
-  EXPIRED: { label: 'Vencido', color: 'bg-red-100 text-red-700' },
+  PENDING: { label: tx('Pendiente'), color: 'bg-yellow-100 text-yellow-800' },
+  ACTIVE: { label: tx('Activo'), color: 'bg-blue-100 text-blue-800' },
+  COMPLETED: { label: tx('Completado'), color: 'bg-green-100 text-green-800' },
+  CANCELLED: { label: tx('Cancelado'), color: 'bg-gray-100 text-gray-600' },
+  EXPIRED: { label: tx('Vencido'), color: 'bg-red-100 text-red-700' },
 }
 // Pagado completo en el primer pago y todavía sin recoger (ver ApartadoService#deliver).
-const PENDING_DELIVERY = { label: 'Pagado · por entregar', color: 'bg-teal-100 text-teal-800' }
+const PENDING_DELIVERY = { label: tx('Pagado · por entregar'), color: 'bg-teal-100 text-teal-800' }
 const PAGE_SIZES = [10, 20, 50]
 
 /**
@@ -87,7 +88,7 @@ function OnOrderDeductList({ items, selected, onChange, hint, online }) {
   const hasOnOrder = list.some((i) => i.onOrder)
   return (
     <div>
-      <p className="text-xs font-medium text-gray-600 mb-1">Productos que se entregan</p>
+      <p className="text-xs font-medium text-gray-600 mb-1">{tx('Productos que se entregan')}</p>
       <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
         {list.map((i) => {
           if (!i.onOrder) {
@@ -95,12 +96,12 @@ function OnOrderDeductList({ items, selected, onChange, hint, online }) {
               <div key={i.id} className="flex gap-3 items-start p-2 border border-gray-100 bg-gray-50 rounded-lg">
                 <span className="mt-0.5 text-green-600" aria-hidden="true">✓</span>
                 <span className="text-sm text-gray-600 [overflow-wrap:anywhere]">
-                  {i.productName} · {Number(i.quantity)} pza.
+                  {i.productName} · {Number(i.quantity)}{' '}{tx('pza.')}
                   <span className="block text-xs text-gray-500">
-                    {!i.product ? 'Sin inventario'
-                      : i.product.isMadeToOrder ? 'Por pedido: no maneja inventario'
-                      : online ? 'Ya salió del inventario al confirmar'
-                      : 'Ya salió del inventario al registrar el anticipo'}
+                    {!i.product ? tx('Sin inventario')
+                      : i.product.isMadeToOrder ? tx('Por pedido: no maneja inventario')
+                      : online ? tx('Ya salió del inventario al confirmar')
+                      : tx('Ya salió del inventario al registrar el anticipo')}
                   </span>
                 </span>
               </div>
@@ -115,9 +116,9 @@ function OnOrderDeductList({ items, selected, onChange, hint, online }) {
                 onChange={(e) => onChange((prev) => (e.target.checked ? [...prev, i.id] : prev.filter((x) => x !== i.id)))}
               />
               <span className="text-sm [overflow-wrap:anywhere]">
-                {i.productName} · {Number(i.quantity)} pza.
+                {i.productName} · {Number(i.quantity)}{' '}{tx('pza.')}
                 <span className="block text-xs text-gray-500">
-                  Sobre pedido · {short ? `sin piezas suficientes para descontar (hay ${stock})` : `marca para descontar del inventario (hay ${stock})`}
+                 {tx('Sobre pedido ·')}{' '}{short ? tx('sin piezas suficientes para descontar (hay {0})', stock) : tx('marca para descontar del inventario (hay {0})', stock)}
                 </span>
               </span>
             </label>
@@ -339,7 +340,7 @@ export default function Apartados() {
    * cancelar el apartado completo.
    */
   async function handleRemoveItem(item) {
-    if (!(await confirmDialog(`¿Quitar "${item.productName}" de este apartado?`, { confirmText: 'Quitar producto', danger: true }))) return
+    if (!(await confirmDialog(tx('¿Quitar "{0}" de este apartado?', item.productName), { confirmText: tx('Quitar producto'), danger: true }))) return
     try {
       const res = await removeApartadoItem(confirmModal.id, item.id)
       setConfirmModal(res.data.data)
@@ -350,7 +351,7 @@ export default function Apartados() {
       })
       load() // el renglón de la lista muestra los productos/total del apartado, ya cambiaron
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo quitar el producto', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo quitar el producto'), 'error')
     }
   }
 
@@ -363,28 +364,28 @@ export default function Apartados() {
     // el mensaje de un campo ya corregido no se quede pegado si otro falla en el intento.
     const errors = {}
     const hours = Number(confirmHours) || 0
-    if (hours < 1) errors.durationHours = 'Las horas de vigencia deben ser al menos 1'
-    else if (hours > 8760) errors.durationHours = 'Las horas de vigencia no pueden ser mayores a 8,760 (1 año)'
+    if (hours < 1) errors.durationHours = tx('Las horas de vigencia deben ser al menos 1')
+    else if (hours > 8760) errors.durationHours = tx('Las horas de vigencia no pueden ser mayores a 8,760 (1 año)')
     for (const item of confirmModal.items) {
       const discount = Number(confirmDiscounts[item.id]) || 0
-      if (discount < 0) errors[item.id] = 'El descuento no puede ser negativo'
-      else if (discount > resolveCap(item)) errors[item.id] = `El descuento no puede ser mayor a ${fmt(resolveCap(item))}`
+      if (discount < 0) errors[item.id] = tx('El descuento no puede ser negativo')
+      else if (discount > resolveCap(item)) errors[item.id] = tx('El descuento no puede ser mayor a {0}', fmt(resolveCap(item)))
     }
     if (Object.keys(errors).length > 0) {
       setConfirmFieldErrors(errors)
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     setConfirmFieldErrors({})
-    if (!(await confirmDialog(`¿Confirmar el apartado de "${confirmModal.customerName}"? Se descontará el stock.`, { confirmText: 'Confirmar apartado', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Confirmar el apartado de "{0}"? Se descontará el stock.', confirmModal.customerName), { confirmText: tx('Confirmar apartado'), danger: false }))) return
     try {
       const items = confirmModal.items.map((i) => ({ itemId: i.id, discount: Number(confirmDiscounts[i.id]) || 0 }))
       await confirmApartado(confirmModal.id, { durationHours: hours, items })
-      notify('Apartado confirmado', 'success')
+      notify(tx('Apartado confirmado'), 'success')
       setConfirmModal(null)
       load()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo confirmar', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo confirmar'), 'error')
     }
   }
 
@@ -409,7 +410,7 @@ export default function Apartados() {
     try {
       await printSaleTicket(saleId)
     } catch (err) {
-      notify(err.message ?? 'No se pudo imprimir el ticket', 'error')
+      notify(err.message ?? tx('No se pudo imprimir el ticket'), 'error')
     } finally {
       setPrinting(false)
     }
@@ -425,7 +426,7 @@ export default function Apartados() {
     try {
       await openCashDrawer(saleId)
     } catch (err) {
-      notify(err.message ?? 'No se pudo abrir el cajón', 'error')
+      notify(err.message ?? tx('No se pudo abrir el cajón'), 'error')
     }
   }
 
@@ -436,7 +437,7 @@ export default function Apartados() {
       if (tickets.length === 1) printTicket(tickets[0].saleId)
       else setTicketModal({ apartado, mode: 'print' })
     } catch {
-      notify('No se pudieron cargar los tickets', 'error')
+      notify(tx('No se pudieron cargar los tickets'), 'error')
     }
   }
 
@@ -444,17 +445,17 @@ export default function Apartados() {
   function moreActions(a) {
     const items = []
     if (a.status === 'PENDING' && hasAction('APARTADOS', 'EDIT')) {
-      items.push({ key: 'confirm', label: 'Confirmar', icon: CheckCircleIcon, onClick: () => openConfirm(a), tone: 'warning' })
+      items.push({ key: 'confirm', label: tx('Confirmar'), icon: CheckCircleIcon, onClick: () => openConfirm(a), tone: 'warning' })
     }
     if (a.stockReviewPending && hasAction('APARTADOS', 'EDIT')) {
-      items.push({ key: 'review', label: 'Revisar inventario', icon: ClipboardListIcon, onClick: () => setReviewModal(a), tone: 'warning' })
+      items.push({ key: 'review', label: tx('Revisar inventario'), icon: ClipboardListIcon, onClick: () => setReviewModal(a), tone: 'warning' })
     }
     if (a.status === 'COMPLETED' && a.pendingDelivery && !a.refundedAt && hasAction('APARTADOS', 'EDIT')) {
-      items.push({ key: 'deliver', label: 'Entregar', icon: CheckIcon, onClick: () => openDeliver(a), tone: 'warning' })
+      items.push({ key: 'deliver', label: tx('Entregar'), icon: CheckIcon, onClick: () => openDeliver(a), tone: 'warning' })
     }
     if (a.depositSaleId || a.saleId) {
-      items.push({ key: 'print', label: printing ? 'Imprimiendo…' : 'Reimprimir ticket', icon: PrinterIcon, onClick: () => reprint(a) })
-      items.push({ key: 'view', label: 'Ver ticket digital', icon: EyeIcon, onClick: () => setTicketModal({ apartado: a, mode: 'view' }) })
+      items.push({ key: 'print', label: printing ? tx('Imprimiendo…') : tx('Reimprimir ticket'), icon: PrinterIcon, onClick: () => reprint(a) })
+      items.push({ key: 'view', label: tx('Ver ticket digital'), icon: EyeIcon, onClick: () => setTicketModal({ apartado: a, mode: 'view' }) })
     }
     return items
   }
@@ -471,11 +472,11 @@ export default function Apartados() {
     try {
       await deliverApartado(deliverModal.id, { itemIds: deliverNow, deductItemIds: deliverIds.filter((id) => deliverNow.includes(id)) })
       const left = (deliverModal.items ?? []).filter((i) => !i.deliveredAt && !deliverNow.includes(i.id)).length
-      notify(left > 0 ? `Entrega registrada; faltan ${left} producto(s) por entregar` : `Entrega del apartado #${deliverModal.folio} registrada`, 'success')
+      notify(left > 0 ? tx('Entrega registrada; faltan {0} producto(s) por entregar', left) : tx('Entrega del apartado #{0} registrada', deliverModal.folio), 'success')
       setDeliverModal(null)
       load()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo registrar la entrega', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo registrar la entrega'), 'error')
     } finally {
       setDelivering(false)
     }
@@ -485,7 +486,7 @@ export default function Apartados() {
     e.preventDefault()
     if (!canComplete) return
     if (isInstallment) return handleInstallment()
-    if (!(await confirmDialog(`¿Registrar el cobro de "${completeModal.customerName}" por ${fmt(completeTotal)}?`, { confirmText: 'Completar', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Registrar el cobro de "{0}" por {1}?', completeModal.customerName, fmt(completeTotal)), { confirmText: tx('Completar'), danger: false }))) return
     try {
       const res = await completeApartado(completeModal.id, {
         paymentMethod,
@@ -497,20 +498,20 @@ export default function Apartados() {
       setCompleteModal(null)
       load()
       if (ticketType === 'digital') {
-        notify(`Apartado completado — ticket enviado a ${completeEmail.trim()}`, 'success')
+        notify(tx('Apartado completado — ticket enviado a {0}', completeEmail.trim()), 'success')
         // El pulso del cajón normalmente viaja pegado al ticket físico — en Digital ese
         // ticket nunca se imprime, así que si fue en efectivo se pide aparte (en
         // silencio, sin bloquear nada si falla), igual que en POS.jsx.
         if (saleId && paymentMethod === 'CASH') openDrawerSilently(saleId)
       } else {
-        notify('Apartado completado, se generó la venta', 'success')
+        notify(tx('Apartado completado, se generó la venta'), 'success')
         // Igual que en POS.jsx: se imprime "al vuelo" SOLO en modo físico, y si falla
         // (impresora apagada, QZ Tray no instalado) solo se avisa — el "Venta #N" de la
         // tabla siempre trae su propio "🖨️ Reimprimir" por si hace falta reintentar.
         if (saleId) printTicket(saleId)
       }
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo completar', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo completar'), 'error')
     }
   }
 
@@ -531,32 +532,32 @@ export default function Apartados() {
     // al dar clic, mismo patrón que Notas en CashCuts.jsx (no en vivo).
     const withDeposit = hasPaidDeposit(cancelModal)
     const defective = withDeposit && depositAction === 'DEFECTIVE'
-    const reasonErr = cancelReason.length > 500 ? 'El motivo no puede tener más de 500 caracteres'
-      : defective && !cancelReason.trim() ? 'Escribe el motivo: qué defecto tiene el producto' : ''
+    const reasonErr = cancelReason.length > 500 ? tx('El motivo no puede tener más de 500 caracteres')
+      : defective && !cancelReason.trim() ? tx('Escribe el motivo: qué defecto tiene el producto') : ''
     const stockItems = stockItemsOf(cancelModal)
     const note = stockNote.trim()
     const noteErr = anyNotRestocked(stockItems, cancelOutcomes) && !note
-      ? 'Escribe el motivo: hay productos que no regresan al inventario'
-      : note.length > 300 ? 'La nota no puede tener más de 300 caracteres' : ''
+      ? tx('Escribe el motivo: hay productos que no regresan al inventario')
+      : note.length > 300 ? tx('La nota no puede tener más de 300 caracteres') : ''
     setCancelReasonError(reasonErr)
     setDepositActionError('')
     setStockNoteError(noteErr)
     if (reasonErr || noteErr) {
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     const count = (o) => stockItems.filter((i) => (cancelOutcomes[i.id] ?? 'RESTOCK') === o).length
     const warn = stockItems.length === 0 ? ''
       : [
-          count('RESTOCK') > 0 && ` ${count('RESTOCK')} producto(s) regresan al inventario.`,
-          count('WASTE') > 0 && ` ${count('WASTE')} se registran como merma.`,
-          count('NOT_RETURNED') > 0 && ` ${count('NOT_RETURNED')} no regresaron.`,
+          count('RESTOCK') > 0 && tx(' {0} producto(s) regresan al inventario.', count('RESTOCK')),
+          count('WASTE') > 0 && tx(' {0} se registran como merma.', count('WASTE')),
+          count('NOT_RETURNED') > 0 && tx(' {0} no regresaron.', count('NOT_RETURNED')),
         ].filter(Boolean).join('')
     const paidOnAccount = Number(cancelModal.depositAmount ?? 0)
     const retained = withDeposit ? retainedAmount(cancelModal, { paid: paidOnAccount, paidOnAccount, defective }) : 0
     const depositWarn = !withDeposit ? ''
-      : ` Se le devuelven ${fmt(paidOnAccount - retained)} al cliente${retained > 0 ? ` y la tienda retiene ${fmt(retained)}` : ''}.`
-    if (!(await confirmDialog(`¿Cancelar el apartado de "${cancelModal.customerName}"?${warn}${depositWarn}`, { confirmText: 'Cancelar apartado', danger: true }))) return
+      : tx(' Se le devuelven {0} al cliente{1}.', fmt(paidOnAccount - retained), retained > 0 ? tx(' y la tienda retiene {0}', fmt(retained)) : '')
+    if (!(await confirmDialog(tx('¿Cancelar el apartado de "{0}"?{1}{2}', cancelModal.customerName, warn, depositWarn), { confirmText: tx('Cancelar apartado'), danger: true }))) return
     try {
       await cancelApartado(cancelModal.id, {
         reason: cancelReason.trim() || undefined,
@@ -564,7 +565,7 @@ export default function Apartados() {
         items: stockItems.length > 0 ? outcomesPayload(stockItems, cancelOutcomes) : undefined,
         stockNote: note || undefined,
       })
-      notify('Apartado cancelado', 'success')
+      notify(tx('Apartado cancelado'), 'success')
       setCancelModal(null)
       load()
     } catch (err) {
@@ -572,12 +573,12 @@ export default function Apartados() {
       if (fields.depositAction) setDepositActionError(fields.depositAction)
       if (fields.reason) setCancelReasonError(fields.reason)
       if (fields.stockNote) setStockNoteError(fields.stockNote)
-      notify(fields.depositAction ?? fields.reason ?? fields.stockNote ?? err.response?.data?.message ?? 'No se pudo cancelar', 'error')
+      notify(fields.depositAction ?? fields.reason ?? fields.stockNote ?? err.response?.data?.message ?? tx('No se pudo cancelar'), 'error')
     }
   }
 
   async function handleInstallment() {
-    if (!(await confirmDialog(`¿Registrar un abono de ${fmt(chargeAmount)} al apartado #${completeModal.folio}? Quedará un saldo de ${fmt(pendingBalance - chargeAmount)}.`, { confirmText: 'Registrar abono', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Registrar un abono de {0} al apartado #{1}? Quedará un saldo de {2}.', fmt(chargeAmount), completeModal.folio, fmt(pendingBalance - chargeAmount)), { confirmText: tx('Registrar abono'), danger: false }))) return
     try {
       const res = await addApartadoInstallment(completeModal.id, {
         amount: chargeAmount,
@@ -589,15 +590,15 @@ export default function Apartados() {
       setCompleteModal(null)
       load()
       if (ticketType === 'digital') {
-        notify(`Abono registrado — ticket enviado a ${completeEmail.trim()}`, 'success')
+        notify(tx('Abono registrado — ticket enviado a {0}', completeEmail.trim()), 'success')
         if (saleId && paymentMethod === 'CASH') openDrawerSilently(saleId)
       } else {
-        notify('Abono registrado', 'success')
+        notify(tx('Abono registrado'), 'success')
         if (saleId) printTicket(saleId)
       }
     } catch (err) {
       const fields = err.response?.data?.data
-      notify((fields && typeof fields === 'object' && Object.values(fields)[0]) || err.response?.data?.message || 'No se pudo registrar el abono', 'error')
+      notify((fields && typeof fields === 'object' && Object.values(fields)[0]) || err.response?.data?.message || tx('No se pudo registrar el abono'), 'error')
     }
   }
 
@@ -611,9 +612,9 @@ export default function Apartados() {
   const installmentNum = installmentAmount === '' ? null : Number(installmentAmount)
   // Abono: mayor a 0, con máximo 2 decimales y menor al saldo (pagarlo todo es Liquidar).
   const installmentError = !isInstallment || installmentNum == null ? ''
-    : !(installmentNum > 0) ? 'El abono debe ser mayor a 0'
-      : Math.round(installmentNum * 100) !== installmentNum * 100 ? 'Máximo 2 decimales'
-        : installmentNum >= pendingBalance ? `El abono debe ser menor al saldo (${fmt(pendingBalance)}); para pagarlo todo usa Liquidar`
+    : !(installmentNum > 0) ? tx('El abono debe ser mayor a 0')
+      : Math.round(installmentNum * 100) !== installmentNum * 100 ? tx('Máximo 2 decimales')
+        : installmentNum >= pendingBalance ? tx('El abono debe ser menor al saldo ({0}); para pagarlo todo usa Liquidar', fmt(pendingBalance))
           : ''
   // Lo que se cobra ahora: el saldo completo o el abono.
   const chargeAmount = isInstallment ? (installmentNum ?? 0) : pendingBalance
@@ -637,14 +638,14 @@ export default function Apartados() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Apartados</h2>
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Apartados')}</h2>
         {tienda?.apartadosEnabled && tienda?.publicSlug && (
           <a
             href={`/apartar/${tienda.publicSlug}`} target="_blank" rel="noopener noreferrer"
             className="btn-secondary text-sm whitespace-nowrap"
-            title="Abrir la tienda pública de apartados en otra pestaña"
+            title={tx('Abrir la tienda pública de apartados en otra pestaña')}
           >
-            Abrir tienda en línea ↗
+           {tx('Abrir tienda en línea ↗')}
           </a>
         )}
       </div>
@@ -654,62 +655,62 @@ export default function Apartados() {
           type="button"
           className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${origin === '' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
           onClick={() => { setOrigin(''); setPage(0) }}
-        >Todos</button>
+        >{tx('Todos')}</button>
         <button
           type="button"
           className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${origin === 'ONLINE' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
           onClick={() => { setOrigin('ONLINE'); setPage(0) }}
-        >🌐 En línea</button>
+        >{tx('🌐 En línea')}</button>
         <button
           type="button"
           className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${origin === 'DEPOSIT' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
           onClick={() => { setOrigin('DEPOSIT'); setPage(0) }}
-        >💰 Con anticipo</button>
+        >{tx('💰 Con anticipo')}</button>
       </div>
 
       {(reviewCount > 0 || reviewOnly) && (
         <div className="flex flex-wrap items-center gap-3 mb-4 px-3 py-2 rounded-lg bg-orange-50 border border-orange-200 text-sm">
           <span className="text-orange-800">
-            {reviewCount === 1 ? 'Hay 1 apartado' : `Hay ${reviewCount} apartados`} vencidos o cancelados por el cliente con el <strong>inventario por revisar</strong>: el producto sigue apartado hasta que confirmes qué pasó con él.
+            {reviewCount === 1 ? tx('Hay 1 apartado') : tx('Hay {0} apartados', reviewCount)}{' '}{tx('vencidos o cancelados por el cliente con el')}{' '}<strong>{tx('inventario por revisar')}</strong>{tx(': el producto sigue apartado hasta que confirmes qué pasó con él.')}
           </span>
           <button type="button" className="font-medium text-orange-700 hover:text-orange-900 hover:underline"
             onClick={() => { setReviewOnly(!reviewOnly); setPage(0) }}>
-            {reviewOnly ? '✕ Ver todos' : 'Ver solo esos'}
+            {reviewOnly ? tx('✕ Ver todos') : tx('Ver solo esos')}
           </button>
         </div>
       )}
 
       {folio != null && (
         <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-lg bg-purple-50 border border-purple-200 w-fit text-sm">
-          <span className="text-purple-700">Filtrando por <strong>apartado #{folio}</strong></span>
-          <button type="button" className="text-purple-500 hover:text-purple-700 font-medium" onClick={() => { setFolio(null); setPage(0) }}>✕ Quitar</button>
+          <span className="text-purple-700">{tx('Filtrando por')}{' '}<strong>{tx('apartado #')}{folio}</strong></span>
+          <button type="button" className="text-purple-500 hover:text-purple-700 font-medium" onClick={() => { setFolio(null); setPage(0) }}>{tx('✕ Quitar')}</button>
         </div>
       )}
 
       <div className="flex flex-wrap gap-3 items-end mb-4">
         <div>
-          <label className="text-xs font-medium text-gray-600 block mb-1">Estado</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Estado')}</label>
           <select className="input" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }}>
-            <option value="">Todos</option>
-            <option value="PENDING">Pendientes</option>
-            <option value="ACTIVE">Activos</option>
-            <option value="COMPLETED">Completados</option>
-            <option value="CANCELLED">Cancelados</option>
-            <option value="EXPIRED">Vencidos</option>
+            <option value="">{tx('Todos')}</option>
+            <option value="PENDING">{tx('Pendientes')}</option>
+            <option value="ACTIVE">{tx('Activos')}</option>
+            <option value="COMPLETED">{tx('Completados')}</option>
+            <option value="CANCELLED">{tx('Cancelados')}</option>
+            <option value="EXPIRED">{tx('Vencidos')}</option>
           </select>
         </div>
         <div>
-          <label className="text-xs font-medium text-gray-600 block mb-1">Desde</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Desde')}</label>
           <input type="date" className="input" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0) }} />
         </div>
         <div>
-          <label className="text-xs font-medium text-gray-600 block mb-1">Hasta</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Hasta')}</label>
           <input type="date" className="input" value={to} onChange={(e) => { setTo(e.target.value); setPage(0) }} />
         </div>
         <div className="flex-1 min-w-[220px]">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Cliente o producto</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Cliente o producto')}</label>
           <input
-            className="input" placeholder="🔍 Buscar por nombre, teléfono o producto..."
+            className="input" placeholder={tx('🔍 Buscar por nombre, teléfono o producto...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0) }}
           />
@@ -719,7 +720,7 @@ export default function Apartados() {
             type="button" className="btn-secondary text-sm"
             onClick={() => { setStatus(''); setOrigin(''); setFolio(null); setReviewOnly(false); setFrom(''); setTo(''); setSearch(''); setPage(0) }}
           >
-            Limpiar filtros
+           {tx('Limpiar filtros')}
           </button>
         )}
       </div>
@@ -729,15 +730,15 @@ export default function Apartados() {
           <table className="w-full text-sm min-w-[880px]">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
-                <SortableTh label="Folio" sortKey="folio" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Cliente" sortKey="customer" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Total" sortKey="total" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Estado" sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Solicitado" sortKey="requested" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Folio')} sortKey="folio" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Cliente')} sortKey="customer" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Total')} sortKey="total" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Estado')} sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Solicitado')} sortKey="requested" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
                 {/* Anticipos: no vencen solos, llevan fecha de entrega (ver deliveryBadge). */}
                 {origin === 'DEPOSIT'
-                  ? <SortableTh label="Entrega" sortKey="delivery" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                  : <SortableTh label="Vence" sortKey="expires" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />}
+                  ? <SortableTh label={tx('Entrega')} sortKey="delivery" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                  : <SortableTh label={tx('Vence')} sortKey="expires" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />}
                 <th className="text-left px-4 py-3 font-medium text-gray-600"></th>
               </tr>
             </thead>
@@ -746,7 +747,7 @@ export default function Apartados() {
                 // Completado y después devuelto: se muestra solo "Devuelto" (el estado guardado
                 // sigue COMPLETED, ver ApartadoService#refund).
                 const st = a.refundedAt
-                  ? { label: 'Devuelto', color: 'bg-amber-100 text-amber-700' }
+                  ? { label: tx('Devuelto'), color: 'bg-amber-100 text-amber-700' }
                   : a.status === 'COMPLETED' && a.pendingDelivery ? PENDING_DELIVERY
                   : STATUS_LABELS[a.status] ?? { label: a.status, color: 'bg-gray-100 text-gray-600' }
                 // Solo tiene cobros si ya se cobró algo: anticipo o venta final.
@@ -765,27 +766,27 @@ export default function Apartados() {
                       {a.origin === 'DEPOSIT' && a.depositAmount > 0 && (
                         <span className="block text-xs font-normal text-amber-600 mt-0.5">
                           {/* Completado: ya se pagó todo (anticipo, abonos y liquidación). */}
-                          Pagado {fmt(a.status === 'COMPLETED' ? a.total : a.depositAmount)}{a.status === 'CANCELLED' || a.status === 'COMPLETED' ? '' : ` · Saldo ${fmt(a.total - a.depositAmount)}`}
+                         {tx('Pagado')}{' '}{fmt(a.status === 'COMPLETED' ? a.total : a.depositAmount)}{a.status === 'CANCELLED' || a.status === 'COMPLETED' ? '' : tx(' · Saldo {0}', fmt(a.total - a.depositAmount))}
                         </span>
                       )}
                       {(a.status === 'CANCELLED' || a.refundedAt) && a.depositResolution && (
                         <span className={`block text-xs font-medium mt-0.5 ${a.depositResolution === 'REFUNDED' ? 'text-gray-500' : 'text-green-700'}`}>
-                          {a.depositResolution === 'REFUNDED' ? 'Anticipo devuelto al cliente' : 'Anticipo: se lo quedó la tienda'}
+                          {a.depositResolution === 'REFUNDED' ? tx('Anticipo devuelto al cliente') : tx('Anticipo: se lo quedó la tienda')}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${st.color}`} title={a.refundedAt ? (a.refundReason ?? '') : undefined}>{st.label}</span>
                       {a.stockReviewPending && (
-                        <span className="block mt-1 w-fit px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">Inventario por revisar</span>
+                        <span className="block mt-1 w-fit px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">{tx('Inventario por revisar')}</span>
                       )}
                       {a.status === 'COMPLETED' && a.pendingDelivery && !a.refundedAt && a.items.some((i) => i.deliveredAt) && (
                         <span className="block mt-1 text-xs text-teal-700">
-                          Entregado {a.items.filter((i) => i.deliveredAt).length} de {a.items.length}
+                         {tx('Entregado')}{' '}{a.items.filter((i) => i.deliveredAt).length}{' '}{tx('de')}{' '}{a.items.length}
                         </span>
                       )}
                       {a.origin === 'DEPOSIT' && (
-                        <span className="block mt-1 text-xs text-amber-700">💰 Anticipo</span>
+                        <span className="block mt-1 text-xs text-amber-700">{tx('💰 Anticipo')}</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{fmtDate(a.requestedAt)}</td>
@@ -802,22 +803,22 @@ export default function Apartados() {
                     <td className="px-4 py-3">
                       <div className="flex gap-2 justify-end whitespace-nowrap">
                         {/* Productos y pagos siempre; Cobrar, Cancelar y Devolver solo cuando aplican. */}
-                        <IconButton icon={ShirtIcon} label={expandedItems.has(a.id) ? 'Ocultar productos' : `Ver productos (${a.items.length})`} variant="primary" onClick={() => toggleItems(a.id)} />
+                        <IconButton icon={ShirtIcon} label={expandedItems.has(a.id) ? tx('Ocultar productos') : tx('Ver productos ({0})', a.items.length)} variant="primary" onClick={() => toggleItems(a.id)} />
                         <span onMouseEnter={() => hasPayments && prefetchApartadoPayments(a)} onFocus={() => hasPayments && prefetchApartadoPayments(a)}>
-                          <IconButton icon={DollarIcon} label={!hasPayments ? 'Sin pagos' : expanded.has(a.id) ? 'Ocultar pagos' : 'Ver pagos'} variant="primary" disabled={!hasPayments} onClick={() => togglePayments(a.id)} />
+                          <IconButton icon={DollarIcon} label={!hasPayments ? tx('Sin pagos') : expanded.has(a.id) ? tx('Ocultar pagos') : tx('Ver pagos')} variant="primary" disabled={!hasPayments} onClick={() => togglePayments(a.id)} />
                         </span>
                         {a.status === 'ACTIVE' && hasAction('APARTADOS', 'EDIT') && (
-                          <IconButton icon={CreditCardIcon} label={a.origin === 'DEPOSIT' && a.depositAmount > 0 ? 'Cobrar (liquidar o abonar)' : 'Completar'} variant="purple" onClick={() => openComplete(a)} />
+                          <IconButton icon={CreditCardIcon} label={a.origin === 'DEPOSIT' && a.depositAmount > 0 ? tx('Cobrar (liquidar o abonar)') : tx('Completar')} variant="purple" onClick={() => openComplete(a)} />
                         )}
                         {(a.status === 'PENDING' || a.status === 'ACTIVE') && hasAction('APARTADOS', 'DELETE') && (
-                          <IconButton icon={XCircleIcon} label="Cancelar" variant="danger" onClick={() => openCancel(a)} />
+                          <IconButton icon={XCircleIcon} label={tx('Cancelar')} variant="danger" onClick={() => openCancel(a)} />
                         )}
                         {a.status === 'COMPLETED' && !a.refundedAt && hasAction('APARTADOS', 'DELETE') && (
-                          <IconButton icon={UndoIcon} label="Devolver" variant="warning" onClick={() => setRefundModal(a)} />
+                          <IconButton icon={UndoIcon} label={tx('Devolver')} variant="warning" onClick={() => setRefundModal(a)} />
                         )}
                         {(() => {
                           const items = moreActions(a)
-                          return <RowMenu icon={PlusIcon} label={items.length ? 'Más acciones' : 'Sin más acciones'} items={items} dot={items.some((i) => i.tone === 'warning')} />
+                          return <RowMenu icon={PlusIcon} label={items.length ? tx('Más acciones') : tx('Sin más acciones')} items={items} dot={items.some((i) => i.tone === 'warning')} />
                         })()}
                       </div>
                     </td>
@@ -836,7 +837,7 @@ export default function Apartados() {
                 )
               })}
               {apartados.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">{loading ? 'Cargando...' : 'Sin apartados'}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">{loading ? tx('Cargando...') : tx('Sin apartados')}</td></tr>
               )}
             </tbody>
           </table>
@@ -844,16 +845,16 @@ export default function Apartados() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
           <div className="flex items-center gap-2 text-gray-500">
-            <span>Mostrar</span>
+            <span>{tx('Mostrar')}</span>
             <select className="input !w-auto py-1" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }}>
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>por página · {totalElements === 0 ? 'sin resultados' : `${totalElements} en total`}</span>
+            <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0} en total', totalElements)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>‹ Anterior</button>
-            <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
-            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>Siguiente ›</button>
+            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>{tx('‹ Anterior')}</button>
+            <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
+            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>{tx('Siguiente ›')}</button>
           </div>
         </div>
       </div>
@@ -863,53 +864,53 @@ export default function Apartados() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setConfirmModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Confirmar apartado</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Confirmar apartado')}</h3>
             <p className="text-sm text-gray-500 mb-4">{confirmModal.customerName} — {confirmModal.customerPhone}</p>
             {confirmModal.items.some((i) => i.availableStock === 0) && (
               <p className="text-xs text-red-700 bg-red-50 rounded px-3 py-2 mb-4">
-                En caso de agotarse un producto favor de contactar al cliente al número {confirmModal.customerPhone}
-                {confirmModal.customerEmail ? ` y correo ${confirmModal.customerEmail}` : ''}.
+               {tx('En caso de agotarse un producto favor de contactar al cliente al número')}{' '}{confirmModal.customerPhone}
+                {confirmModal.customerEmail ? tx(' y correo {0}', confirmModal.customerEmail) : ''}.
               </p>
             )}
             <form onSubmit={handleConfirm} className="space-y-4">
               {/* Sin `min` nativo a propósito (ver handleConfirm): el globo del navegador se
                   disparaba antes de que este formulario alcanzara a correr. */}
               <div>
-                <label className="text-xs font-medium text-gray-600">Horas de vigencia</label>
+                <label className="text-xs font-medium text-gray-600">{tx('Horas de vigencia')}</label>
                 <input className="input" type="number" value={confirmHours} onChange={(e) => setConfirmHours(e.target.value)} />
                 {confirmFieldErrors.durationHours && <p className="text-red-600 text-xs mt-1">{confirmFieldErrors.durationHours}</p>}
               </div>
               <div className="space-y-2">
-                <label className="text-xs font-medium text-gray-600 block">Productos</label>
+                <label className="text-xs font-medium text-gray-600 block">{tx('Productos')}</label>
                 {confirmModal.items.map((item) => (
                   <div key={item.id} className="border border-gray-100 rounded-lg p-2 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-sm">
                         <p className="font-medium text-gray-800">{item.productName}</p>
-                        <p className="text-xs text-gray-400">{Number(item.quantity)} x {fmt(item.unitPrice)}</p>
+                        <p className="text-xs text-gray-400">{Number(item.quantity)}{' '}{tx('x')}{' '}{fmt(item.unitPrice)}</p>
                         {item.availableStock != null && (
                           <p className={item.availableStock < Number(item.quantity) ? 'text-xs text-red-500 font-medium' : 'text-xs text-gray-400'}>
-                            {item.availableStock} pieza{item.availableStock === 1 ? '' : 's'} disponible{item.availableStock === 1 ? '' : 's'}
+                            {item.availableStock}{' '}{item.availableStock === 1 ? tx('pieza') : tx('piezas')}{' '}{item.availableStock === 1 ? tx('disponible') : tx('disponibles')}
                           </p>
                         )}
                         {Number(item.discount) > 0 && (
-                          <p className="text-xs text-purple-600">Ya trae oferta pública: -{fmt(item.discount)}</p>
+                          <p className="text-xs text-purple-600">{tx('Ya trae oferta pública: -')}{fmt(item.discount)}</p>
                         )}
                       </div>
                       <div className="flex flex-col items-end gap-1">
                         {discountsDisabled ? (
-                          <span className="text-xs text-gray-400 italic" title="El administrador debe configurar un límite de descuento de apartados en Datos de la tienda">Sin descuento</span>
+                          <span className="text-xs text-gray-400 italic" title={tx('El administrador debe configurar un límite de descuento de apartados en Datos de la tienda')}>{tx('Sin descuento')}</span>
                         ) : (
                           // Sin `min` nativo a propósito (ver handleConfirm).
                           <input
-                            className="input !w-24 !py-1 text-xs" type="number" step="0.01" placeholder="Descuento $"
+                            className="input !w-24 !py-1 text-xs" type="number" step="0.01" placeholder={tx('Descuento $')}
                             value={confirmDiscounts[item.id] ?? ''}
                             onChange={(e) => setConfirmDiscounts((prev) => ({ ...prev, [item.id]: e.target.value }))}
                           />
                         )}
                         {confirmModal.items.length > 1 && (
                           <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => handleRemoveItem(item)}>
-                            Quitar
+                           {tx('Quitar')}
                           </button>
                         )}
                       </div>
@@ -919,8 +920,8 @@ export default function Apartados() {
                 ))}
               </div>
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setConfirmModal(null)}>Cancelar</button>
-                <button type="submit" className="btn-primary">Confirmar</button>
+                <button type="button" className="btn-secondary" onClick={() => setConfirmModal(null)}>{tx('Cancelar')}</button>
+                <button type="submit" className="btn-primary">{tx('Confirmar')}</button>
               </div>
             </form>
           </div>
@@ -932,14 +933,14 @@ export default function Apartados() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setCompleteModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">{withDepositCharge ? `Cobrar apartado #${completeModal.folio}` : 'Completar apartado'}</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{withDepositCharge ? tx('Cobrar apartado #{0}', completeModal.folio) : tx('Completar apartado')}</h3>
             {withDepositCharge ? (
               <>
                 <p className="text-sm text-gray-500 mb-3">
-                  {completeModal.customerName} — Total {fmt(completeModal.total)}, ya pagó {fmt(completeModal.depositAmount)} a cuenta · Saldo: <strong className="text-gray-800">{fmt(pendingBalance)}</strong>
+                  {completeModal.customerName}{' '}{tx('— Total')}{' '}{fmt(completeModal.total)}{tx(', ya pagó')}{' '}{fmt(completeModal.depositAmount)}{' '}{tx('a cuenta · Saldo:')}{' '}<strong className="text-gray-800">{fmt(pendingBalance)}</strong>
                 </p>
                 <div className="grid grid-cols-2 gap-2 mb-3">
-                  {[['full', 'Liquidar', fmt(pendingBalance)], ['installment', 'Abonar', 'Otro monto']].map(([value, label, sub]) => (
+                  {[['full', 'Liquidar', fmt(pendingBalance)], ['installment', 'Abonar', tx('Otro monto')]].map(([value, label, sub]) => (
                     <button key={value} type="button"
                       className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${chargeMode === value ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                       onClick={() => { setChargeMode(value); setAmountReceived('') }}>
@@ -950,79 +951,79 @@ export default function Apartados() {
                 </div>
                 {isInstallment && (
                   <div className="mb-3">
-                    <label className="text-xs font-medium text-gray-600">Monto del abono <span className={installmentError ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Monto del abono')}{' '}<span className={installmentError ? 'text-red-600' : ''}>*</span></label>
                     <input className="input mt-1" type="number" step="0.01" placeholder="0.00" autoFocus
                       value={installmentAmount} onChange={(e) => setInstallmentAmount(e.target.value)} />
                     {installmentError
                       ? <p className="text-xs text-red-500 mt-1">{installmentError}</p>
-                      : installmentNum > 0 && <p className="text-xs text-gray-500 mt-1">Quedará un saldo de {fmt(pendingBalance - installmentNum)}. El abono no es reembolsable.</p>}
+                      : installmentNum > 0 && <p className="text-xs text-gray-500 mt-1">{tx('Quedará un saldo de')}{' '}{fmt(pendingBalance - installmentNum)}{tx('. El abono no es reembolsable.')}</p>}
                   </div>
                 )}
               </>
             ) : (
-              <p className="text-sm text-gray-500 mb-4">{completeModal.customerName} — Total: {fmt(completeModal.total)}</p>
+              <p className="text-sm text-gray-500 mb-4">{completeModal.customerName}{' '}{tx('— Total:')}{' '}{fmt(completeModal.total)}</p>
             )}
             <form onSubmit={handleComplete} className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-600">Ticket</label>
+                <label className="text-xs font-medium text-gray-600">{tx('Ticket')}</label>
                 <div className="grid grid-cols-2 gap-2 mt-1">
                   <button type="button"
                     className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                       ticketType === 'physical' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                     onClick={() => setTicketType('physical')}
-                  >🖨️ Físico</button>
+                  >{tx('🖨️ Físico')}</button>
                   <button type="button"
                     className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                       ticketType === 'digital' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                     onClick={() => setTicketType('digital')}
-                  >📧 Digital</button>
+                  >{tx('📧 Digital')}</button>
                 </div>
               </div>
               <div>
                 <label className="text-xs font-medium text-gray-600">
-                  Correo para enviar el ticket {ticketType === 'digital' ? <span className="text-red-500">*</span> : '(opcional)'}
+                 {tx('Correo para enviar el ticket')}{' '}{ticketType === 'digital' ? <span className="text-red-500">*</span> : tx('(opcional)')}
                 </label>
                 {/* Sin type="email" ni required nativos a propósito (ver POS.jsx): el
                     navegador metía su propio globo de validación de formato. */}
                 <input
-                  className="input mt-1" type="text" placeholder="cliente@correo.com"
+                  className="input mt-1" type="text" placeholder={tx('cliente@correo.com')}
                   value={completeEmail}
                   onChange={(e) => setCompleteEmail(e.target.value)}
                 />
-                <p className="text-xs text-gray-400 mt-1">Ej. cliente@gmail.com, cliente@outlook.com</p>
+                <p className="text-xs text-gray-400 mt-1">{tx('Ej. cliente@gmail.com, cliente@outlook.com')}</p>
                 {digitalEmailMissing ? (
-                  <p className="text-xs text-red-500 mt-1">El ticket digital se manda por correo, captura uno para poder completar.</p>
+                  <p className="text-xs text-red-500 mt-1">{tx('El ticket digital se manda por correo, captura uno para poder completar.')}</p>
                 ) : completeEmailInvalid ? (
-                  <p className="text-xs text-red-500 mt-1">El correo no tiene un formato válido</p>
+                  <p className="text-xs text-red-500 mt-1">{tx('El correo no tiene un formato válido')}</p>
                 ) : completeEmailTooLong ? (
-                  <p className="text-xs text-red-500 mt-1">El correo no puede tener más de 150 caracteres</p>
+                  <p className="text-xs text-red-500 mt-1">{tx('El correo no puede tener más de 150 caracteres')}</p>
                 ) : null}
               </div>
               <div>
-                <label className="text-xs font-medium text-gray-600">Método de pago</label>
+                <label className="text-xs font-medium text-gray-600">{tx('Método de pago')}</label>
                 <select className="input" value={paymentMethod} onChange={(e) => { setPaymentMethod(e.target.value); setAmountReceived('') }}>
-                  <option value="CASH">💵 Efectivo</option>
-                  <option value="CARD">💳 Tarjeta</option>
-                  <option value="TRANSFER">🏦 Transferencia</option>
+                  <option value="CASH">{tx('💵 Efectivo')}</option>
+                  <option value="CARD">{tx('💳 Tarjeta')}</option>
+                  <option value="TRANSFER">{tx('🏦 Transferencia')}</option>
                 </select>
               </div>
               {paymentMethod === 'CASH' && (
                 <div>
-                  <label className="text-xs font-medium text-gray-600">¿Con cuánto paga el cliente?</label>
+                  <label className="text-xs font-medium text-gray-600">{tx('¿Con cuánto paga el cliente?')}</label>
                   {/* Sin `min` nativo a propósito (ver POS.jsx, mismo campo). */}
                   <input className="input mt-1" type="number" step="0.01" placeholder="0.00" value={amountReceived} onChange={(e) => setAmountReceived(e.target.value)} />
                   {completeAmountExceedsLimit && (
-                    <p className="text-xs text-red-500 mt-1">El número es excesivamente grande — el máximo permitido es 9,999,999,999.99</p>
+                    <p className="text-xs text-red-500 mt-1">{tx('El número es excesivamente grande — el máximo permitido es 9,999,999,999.99')}</p>
                   )}
                   {!completeAmountExceedsLimit && amountReceivedNum != null && (
                     change != null && change >= 0 ? (
                       <div className="mt-2 rounded-xl border-2 border-green-200 bg-green-50 px-4 py-3 text-center overflow-hidden">
-                        <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">Cambio a entregar</p>
+                        <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">{tx('Cambio a entregar')}</p>
                         <p className="font-bold text-green-700 text-3xl mt-0.5 break-words">{fmt(change)}</p>
                       </div>
                     ) : (
                       <div className="mt-2 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-center overflow-hidden">
-                        <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">Falta por cobrar</p>
+                        <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">{tx('Falta por cobrar')}</p>
                         <p className="font-bold text-red-600 text-3xl mt-0.5 break-words">{fmt(completeTotal - amountReceivedNum)}</p>
                       </div>
                     )
@@ -1032,12 +1033,12 @@ export default function Apartados() {
               {!isInstallment && (
                 <OnOrderDeductList items={completeModal.items} selected={deductItemIds} onChange={setDeductItemIds}
                   online={completeModal.origin !== 'DEPOSIT'}
-                  hint="Viene marcado lo que alcanza a descontarse; lo que desmarques se entrega sin tocar el inventario." />
+                  hint={tx('Viene marcado lo que alcanza a descontarse; lo que desmarques se entrega sin tocar el inventario.')} />
               )}
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setCompleteModal(null)}>Cancelar</button>
+                <button type="button" className="btn-secondary" onClick={() => setCompleteModal(null)}>{tx('Cancelar')}</button>
                 <button type="submit" className="btn-primary disabled:opacity-40" disabled={!canComplete}>
-                  {isInstallment ? 'Registrar abono' : withDepositCharge ? 'Liquidar' : 'Completar'}
+                  {isInstallment ? tx('Registrar abono') : withDepositCharge ? tx('Liquidar') : tx('Completar')}
                 </button>
               </div>
             </form>
@@ -1058,9 +1059,9 @@ export default function Apartados() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => !delivering && setDeliverModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Entregar apartado #{deliverModal.folio}</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Entregar apartado #')}{deliverModal.folio}</h3>
             <p className="text-sm text-gray-500 mb-4">
-              {deliverModal.customerName} ya pagó todo ({fmt(deliverModal.total)}). Marca lo que se lleva hoy; lo demás puede llevárselo otro día.
+              {deliverModal.customerName}{' '}{tx('ya pagó todo (')}{fmt(deliverModal.total)}{tx('). Marca lo que se lleva hoy; lo demás puede llevárselo otro día.')}
             </p>
             <div className="space-y-1 max-h-[55vh] overflow-y-auto">
               {(deliverModal.items ?? []).map((i) => {
@@ -1069,8 +1070,8 @@ export default function Apartados() {
                     <div key={i.id} className="flex gap-3 items-start p-2 border border-gray-100 bg-gray-50 rounded-lg">
                       <span className="mt-0.5 text-green-600" aria-hidden="true">✓</span>
                       <span className="text-sm text-gray-500 [overflow-wrap:anywhere]">
-                        {i.productName} · {Number(i.quantity)} pza.
-                        <span className="block text-xs">Entregado {fmtDate(i.deliveredAt)}{i.deliveredByName ? ` · ${i.deliveredByName}` : ''}</span>
+                        {i.productName} · {Number(i.quantity)}{' '}{tx('pza.')}
+                        <span className="block text-xs">{tx('Entregado')}{' '}{fmtDate(i.deliveredAt)}{i.deliveredByName ? ` · ${i.deliveredByName}` : ''}</span>
                       </span>
                     </div>
                   )
@@ -1084,12 +1085,12 @@ export default function Apartados() {
                       <input type="checkbox" className="mt-0.5 w-4 h-4" checked={checked}
                         onChange={(e) => setDeliverNow((prev) => (e.target.checked ? [...prev, i.id] : prev.filter((x) => x !== i.id)))} />
                       <span className="text-sm [overflow-wrap:anywhere]">
-                        {i.productName} · {Number(i.quantity)} pza.
+                        {i.productName} · {Number(i.quantity)}{' '}{tx('pza.')}
                         <span className="block text-xs text-gray-500">
-                          {!i.product ? 'Sin inventario'
-                            : i.product.isMadeToOrder ? 'Por pedido: no maneja inventario'
-                            : i.onOrder ? 'Sobre pedido'
-                            : 'Ya salió del inventario al registrar el anticipo'}
+                          {!i.product ? tx('Sin inventario')
+                            : i.product.isMadeToOrder ? tx('Por pedido: no maneja inventario')
+                            : i.onOrder ? tx('Sobre pedido')
+                            : tx('Ya salió del inventario al registrar el anticipo')}
                         </span>
                       </span>
                     </label>
@@ -1098,19 +1099,19 @@ export default function Apartados() {
                       <label className={`flex gap-2 items-center mt-1.5 ml-7 text-xs ${short ? 'opacity-60' : 'cursor-pointer'}`}>
                         <input type="checkbox" className="w-3.5 h-3.5" disabled={short} checked={deliverIds.includes(i.id)}
                           onChange={(e) => setDeliverIds((prev) => (e.target.checked ? [...prev, i.id] : prev.filter((x) => x !== i.id)))} />
-                        {short ? `Sin piezas suficientes para descontar (hay ${stock})` : `Descontar del inventario (hay ${stock})`}
+                        {short ? tx('Sin piezas suficientes para descontar (hay {0})', stock) : tx('Descontar del inventario (hay {0})', stock)}
                       </label>
                     )}
                   </div>
                 )
               })}
             </div>
-            <p className="text-xs text-gray-500 mt-2">Viene marcado descontar lo sobre pedido que tiene piezas; lo que desmarques se entrega sin tocar el inventario.</p>
+            <p className="text-xs text-gray-500 mt-2">{tx('Viene marcado descontar lo sobre pedido que tiene piezas; lo que desmarques se entrega sin tocar el inventario.')}</p>
             <div className="flex gap-2 justify-end pt-4">
-              <button type="button" className="btn-secondary" disabled={delivering} onClick={() => setDeliverModal(null)}>Cancelar</button>
+              <button type="button" className="btn-secondary" disabled={delivering} onClick={() => setDeliverModal(null)}>{tx('Cancelar')}</button>
               <button type="button" className="btn-primary disabled:opacity-40" disabled={delivering || deliverNow.length === 0} onClick={handleDeliver}>
-                {delivering ? 'Registrando…' : deliverNow.length === 0 ? 'Elige qué se entrega'
-                  : deliverNow.length === (deliverModal.items ?? []).filter((i) => !i.deliveredAt).length ? 'Registrar entrega' : `Entregar ${deliverNow.length} producto(s)`}
+                {delivering ? tx('Registrando…') : deliverNow.length === 0 ? tx('Elige qué se entrega')
+                  : deliverNow.length === (deliverModal.items ?? []).filter((i) => !i.deliveredAt).length ? tx('Registrar entrega') : tx('Entregar {0} producto(s)', deliverNow.length)}
               </button>
             </div>
           </div>
@@ -1132,7 +1133,7 @@ export default function Apartados() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setCancelModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Cancelar apartado</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Cancelar apartado')}</h3>
             <p className="text-sm text-gray-500 mb-4">
               {cancelModal.customerName}
             </p>
@@ -1146,27 +1147,27 @@ export default function Apartados() {
                       setDepositAction(on ? 'DEFECTIVE' : ''); setDepositActionError(''); setCancelReasonError('')
                       if (on) setCancelOutcomes(Object.fromEntries(stockItemsOf(cancelModal).map((i) => [i.id, 'WASTE'])))
                     }}
-                    help="Se devuelve del último pago hacia atrás. Si se devuelve un pago completo y su turno sigue abierto, se cancela esa venta; si no, sale de tu caja como devolución." />
+                    help={tx('Se devuelve del último pago hacia atrás. Si se devuelve un pago completo y su turno sigue abierto, se cancela esa venta; si no, sale de tu caja como devolución.')} />
                   {depositActionError && <p className="text-red-600 text-xs mt-1">{depositActionError}</p>}
                 </div>
               )}
               <div>
                 <label className="text-xs font-medium text-gray-600">
-                  Motivo para el cliente {hasPaidDeposit(cancelModal) && depositAction === 'DEFECTIVE'
-                    ? <span className={cancelReasonError ? 'text-red-600' : ''}>*</span> : '(opcional)'}
+                 {tx('Motivo para el cliente')}{' '}{hasPaidDeposit(cancelModal) && depositAction === 'DEFECTIVE'
+                    ? <span className={cancelReasonError ? 'text-red-600' : ''}>*</span> : tx('(opcional)')}
                 </label>
                 <textarea
                   className="input" rows={3} autoFocus
-                  placeholder="Ej. Ya no tenemos disponible el color que apartaste..."
+                  placeholder={tx('Ej. Ya no tenemos disponible el color que apartaste...')}
                   value={cancelReason}
                   onChange={(e) => { setCancelReason(e.target.value); setCancelReasonError('') }}
                 />
                 <p className="text-xs text-gray-400 mt-1">
                   {cancelModal.customerEmail
-                    ? `Se le avisará por correo a ${cancelModal.customerEmail}, con este motivo si lo escribes.${cancelModal.customerPhone ? ` O lo puedes contactar al número ${cancelModal.customerPhone}.` : ''}`
+                    ? tx('Se le avisará por correo a {0}, con este motivo si lo escribes.{1}', cancelModal.customerEmail, cancelModal.customerPhone ? tx(' O lo puedes contactar al número {0}.', cancelModal.customerPhone) : '')
                     : cancelModal.customerPhone
-                      ? `El cliente no dejó correo al solicitarlo, se le puede avisar por llamada al número que dejó registrado: ${cancelModal.customerPhone}.`
-                      : 'El cliente no dejó correo ni teléfono al solicitarlo, no se le podrá avisar.'}
+                      ? tx('El cliente no dejó correo al solicitarlo, se le puede avisar por llamada al número que dejó registrado: {0}.', cancelModal.customerPhone)
+                      : tx('El cliente no dejó correo ni teléfono al solicitarlo, no se le podrá avisar.')}
                 </p>
                 {cancelReasonError && <p className="text-red-600 text-xs mt-1">{cancelReasonError}</p>}
               </div>
@@ -1176,20 +1177,20 @@ export default function Apartados() {
                     onChange={(v) => { setCancelOutcomes(v); setStockNoteError('') }} />
                   <div>
                     <label className="text-xs font-medium text-gray-600">
-                      Nota interna {anyNotRestocked(stockItemsOf(cancelModal), cancelOutcomes)
+                     {tx('Nota interna')}{' '}{anyNotRestocked(stockItemsOf(cancelModal), cancelOutcomes)
                         ? <span className={stockNoteError ? 'text-red-600' : ''}>*</span>
-                        : <span className="text-gray-400">(opcional)</span>}
+                        : <span className="text-gray-400">{tx('(opcional)')}</span>}
                     </label>
-                    <textarea className="input" rows={2} placeholder="Ej. El pastel ya estaba decorado con su nombre"
+                    <textarea className="input" rows={2} placeholder={tx('Ej. El pastel ya estaba decorado con su nombre')}
                       value={stockNote} onChange={(e) => { setStockNote(e.target.value); setStockNoteError('') }} />
-                    <p className="text-xs text-gray-400">No se le envía al cliente; queda en Movimientos de inventario.</p>
+                    <p className="text-xs text-gray-400">{tx('No se le envía al cliente; queda en Movimientos de inventario.')}</p>
                     {stockNoteError && <p className="text-red-600 text-xs mt-1">{stockNoteError}</p>}
                   </div>
                 </div>
               )}
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setCancelModal(null)}>Cerrar</button>
-                <button type="submit" className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">Cancelar apartado</button>
+                <button type="button" className="btn-secondary" onClick={() => setCancelModal(null)}>{tx('Cerrar')}</button>
+                <button type="submit" className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">{tx('Cancelar apartado')}</button>
               </div>
             </form>
           </div>

@@ -12,8 +12,9 @@ import { roleLabel } from '../utils/roleLabels'
 import ModalCloseButton from '../components/ModalCloseButton'
 import useTableSort from '../hooks/useTableSort'
 import SortableTh from '../components/SortableTh'
+import { tx, LOCALE } from '../i18n'
 
-const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 
 const emptyForm = { name: '', email: '', phone: '', password: '', roleId: '', supervisedTiendaIds: [], tiendaId: '', maxTiendas: '' }
 const EMPTY_FILTERS = { from: '', to: '', name: '', email: '', roleId: '', isActive: '' }
@@ -184,22 +185,22 @@ export default function Users() {
    */
   function validateUserForm() {
     const errors = {}
-    if (!form.name.trim()) errors.name = 'El nombre es obligatorio'
-    else if (form.name.length > 100) errors.name = 'El nombre no puede tener más de 100 caracteres'
-    if (!form.email.trim()) errors.email = 'El correo es obligatorio'
-    else if (!EMAIL_RE.test(form.email)) errors.email = 'El correo no tiene un formato válido'
-    else if (form.email.length > 150) errors.email = 'El correo no puede tener más de 150 caracteres'
+    if (!form.name.trim()) errors.name = tx('El nombre es obligatorio')
+    else if (form.name.length > 100) errors.name = tx('El nombre no puede tener más de 100 caracteres')
+    if (!form.email.trim()) errors.email = tx('El correo es obligatorio')
+    else if (!EMAIL_RE.test(form.email)) errors.email = tx('El correo no tiene un formato válido')
+    else if (form.email.length > 150) errors.email = tx('El correo no puede tener más de 150 caracteres')
     // Opcional; si se captura, 10 dígitos (se aceptan espacios/guiones, el backend guarda solo números).
-    if (form.phone.trim() && form.phone.replace(/\D/g, '').length !== 10) errors.phone = 'El teléfono debe tener 10 dígitos'
+    if (form.phone.trim() && form.phone.replace(/\D/g, '').length !== 10) errors.phone = tx('El teléfono debe tener 10 dígitos')
     // La contraseña solo se valida si de verdad se va a cambiar (al crear, este campo ni
     // siquiera se muestra — ver el JSX; al editar, vacío significa "no cambiarla").
     if (editUser && form.password && (form.password.length < 6 || form.password.length > 72)) {
-      errors.password = 'La contraseña debe tener entre 6 y 72 caracteres'
+      errors.password = tx('La contraseña debe tener entre 6 y 72 caracteres')
     }
-    if (!form.roleId) errors.roleId = 'Selecciona un rol'
-    if (showMoveTiendaPicker && !form.tiendaId) errors.tiendaId = 'Selecciona una tienda'
+    if (!form.roleId) errors.roleId = tx('Selecciona un rol')
+    if (showMoveTiendaPicker && !form.tiendaId) errors.tiendaId = tx('Selecciona una tienda')
     if (showSupervisorTiendaPicker && form.maxTiendas !== '' && Number(form.maxTiendas) > 1000) {
-      errors.maxTiendas = 'El máximo de tiendas no puede ser mayor a 1000'
+      errors.maxTiendas = tx('El máximo de tiendas no puede ser mayor a 1000')
     }
     return errors
   }
@@ -217,13 +218,13 @@ export default function Users() {
       // backend (ver el catch de abajo) — aquí todavía no se intentó guardar nada.
       setFieldErrors(validationErrors)
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     const confirmMsg = editUser
-      ? `¿Deseas guardar los cambios de "${form.name}"?`
-      : `¿Deseas crear el usuario "${form.name}"? Se le enviará una contraseña temporal a ${form.email}.`
-    if (!(await confirmDialog(confirmMsg, { confirmText: editUser ? 'Guardar cambios' : 'Crear', danger: false }))) return
+      ? tx('¿Deseas guardar los cambios de "{0}"?', form.name)
+      : tx('¿Deseas crear el usuario "{0}"? Se le enviará una contraseña temporal a {1}.', form.name, form.email)
+    if (!(await confirmDialog(confirmMsg, { confirmText: editUser ? tx('Guardar cambios') : tx('Crear'), danger: false }))) return
     setLoading(true)
     setError('')
     setFieldErrors({})
@@ -242,7 +243,7 @@ export default function Users() {
       else await createUser(payload)
       setShowModal(false)
       load()
-      notify(editUser ? 'Usuario editado correctamente' : 'Usuario agregado correctamente', 'success')
+      notify(editUser ? tx('Usuario editado correctamente') : tx('Usuario agregado correctamente'), 'success')
     } catch (err) {
       // Errores de validación (@Valid) y de conflicto por campo (ej. correo duplicado,
       // ver UserService#create/#update) traen { campo: mensaje } en `data` — se reparten a
@@ -254,9 +255,9 @@ export default function Users() {
         setError('')
       } else {
         setFieldErrors({})
-        setError(err.response?.data?.message ?? 'Error al guardar')
+        setError(err.response?.data?.message ?? tx('Error al guardar'))
       }
-      notify(editUser ? 'Error al guardar el usuario' : 'Error al registrar el usuario', 'error')
+      notify(editUser ? tx('Error al guardar el usuario') : tx('Error al registrar el usuario'), 'error')
     } finally { setLoading(false) }
   }
 
@@ -268,7 +269,7 @@ export default function Users() {
    * (`u.isActive`) — ya no tiene sentido "desactivar" a alguien ya inactivo.
    */
   async function handleDelete(u) {
-    if (!(await confirmDialog(`¿Desactivar a "${u.name}"?`, { confirmText: 'Desactivar' }))) return
+    if (!(await confirmDialog(tx('¿Desactivar a "{0}"?', u.name), { confirmText: tx('Desactivar') }))) return
     await deleteUser(u.id)
     load()
   }
@@ -281,15 +282,15 @@ export default function Users() {
    */
   async function handleForceLogout(u) {
     if (!(await confirmDialog(
-      `¿Cerrar la sesión abierta de "${u.name}"? Puede tardar hasta 30 minutos en hacerse efectivo del todo.`,
-      { confirmText: 'Cerrar sesión', danger: false }
+      tx('¿Cerrar la sesión abierta de "{0}"? Puede tardar hasta 30 minutos en hacerse efectivo del todo.', u.name),
+      { confirmText: tx('Cerrar sesión'), danger: false }
     ))) return
     try {
       await forceLogoutUser(u.id)
-      notify(`Sesión de "${u.name}" cerrada`, 'success')
+      notify(tx('Sesión de "{0}" cerrada', u.name), 'success')
       load()
     } catch (err) {
-      notify(err.response?.data?.message || 'Error al cerrar la sesión', 'error')
+      notify(err.response?.data?.message || tx('Error al cerrar la sesión'), 'error')
     }
   }
 
@@ -343,8 +344,8 @@ export default function Users() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Usuarios</h2>
-        {hasAction('USERS', 'CREATE') && <button className="btn-primary" onClick={openNew}>+ Nuevo usuario</button>}
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Usuarios')}</h2>
+        {hasAction('USERS', 'CREATE') && <button className="btn-primary" onClick={openNew}>{tx('+ Nuevo usuario')}</button>}
       </div>
 
       {/* flex-wrap, sin botón "Filtrar": cada campo aplica solo al cambiar (mismo patrón
@@ -352,38 +353,38 @@ export default function Users() {
           algo que limpiar. */}
       <div className="card mb-4 flex flex-wrap gap-3 items-end">
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Desde</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Desde')}</label>
           <input type="date" className="input" value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
         </div>
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Hasta</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Hasta')}</label>
           <input type="date" className="input" value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
         </div>
         <div className="w-40">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Nombre</label>
-          <input type="text" className="input" placeholder="Nombre" value={filters.name} onChange={(e) => setFilter({ name: e.target.value })} />
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Nombre')}</label>
+          <input type="text" className="input" placeholder={tx('Nombre')} value={filters.name} onChange={(e) => setFilter({ name: e.target.value })} />
         </div>
         <div className="w-48">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Email</label>
-          <input type="text" className="input" placeholder="Email" value={filters.email} onChange={(e) => setFilter({ email: e.target.value })} />
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Email')}</label>
+          <input type="text" className="input" placeholder={tx('Email')} value={filters.email} onChange={(e) => setFilter({ email: e.target.value })} />
         </div>
         <div className="w-40">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Rol</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Rol')}</label>
           <select className="input" value={filters.roleId} onChange={(e) => setFilter({ roleId: e.target.value })}>
-            <option value="">Todos</option>
+            <option value="">{tx('Todos')}</option>
             {roles.map((r) => <option key={r.id} value={r.id}>{roleLabel(r.name)}</option>)}
           </select>
         </div>
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Estado</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Estado')}</label>
           <select className="input" value={filters.isActive} onChange={(e) => setFilter({ isActive: e.target.value })}>
-            <option value="">Todos</option>
-            <option value="true">Activo</option>
-            <option value="false">Inactivo</option>
+            <option value="">{tx('Todos')}</option>
+            <option value="true">{tx('Activo')}</option>
+            <option value="false">{tx('Inactivo')}</option>
           </select>
         </div>
         {hasFilters && (
-          <button type="button" className="btn-secondary text-sm" onClick={handleClearFilters}>Limpiar filtros</button>
+          <button type="button" className="btn-secondary text-sm" onClick={handleClearFilters}>{tx('Limpiar filtros')}</button>
         )}
       </div>
 
@@ -392,12 +393,12 @@ export default function Users() {
         <table className="w-full text-sm min-w-[720px]">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              <SortableTh label="Nombre" sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Email" sortKey="email" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Rol" sortKey="role" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Fecha de registro" sortKey="createdAt" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Estado" sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Sesión</th>
+              <SortableTh label={tx('Nombre')} sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Email')} sortKey="email" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Rol')} sortKey="role" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Fecha de registro')} sortKey="createdAt" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Estado')} sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Sesión')}</th>
               <th className="text-left px-4 py-3 font-medium text-gray-600"></th>
             </tr>
           </thead>
@@ -410,19 +411,19 @@ export default function Users() {
                   <span className={`text-xs font-medium px-2 py-1 rounded-full ${roleColor(u.role?.name)}`}>{roleLabel(u.role?.name)}</span>
                   {u.role?.name === 'SUPERVISOR' && !u.tienda && (
                     <span className="block text-xs text-gray-500 mt-1">
-                      Plataforma · {u.maxTiendas != null ? `plan de ${u.maxTiendas} tienda${u.maxTiendas === 1 ? '' : 's'}` : 'sin límite de tiendas'}
+                     {tx('Plataforma ·')}{' '}{u.maxTiendas != null ? tx('plan de {0} tienda{1}', u.maxTiendas, u.maxTiendas === 1 ? '' : 's') : tx('sin límite de tiendas')}
                     </span>
                   )}
                 </td>
                 <td className="px-4 py-3 text-gray-600">{fmtDate(u.createdAt)}</td>
                 <td className="px-4 py-3">
                   <span className={`text-xs font-medium px-2 py-1 rounded-full ${u.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {u.isActive ? 'Activo' : 'Inactivo'}
+                    {u.isActive ? tx('Activo') : tx('Inactivo')}
                   </span>
                 </td>
                 <td className="px-4 py-3">
                   {u.hasActiveSession ? (
-                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-100 text-blue-700">Sesión activa</span>
+                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-blue-100 text-blue-700">{tx('Sesión activa')}</span>
                   ) : (
                     <span className="text-xs text-gray-300">—</span>
                   )}
@@ -431,13 +432,13 @@ export default function Users() {
                   {hasAction('USERS', 'EDIT') || hasAction('USERS', 'DELETE') ? (
                     <div className="flex gap-2">
                       {hasAction('USERS', 'EDIT') && (
-                        <IconButton icon={PencilIcon} label="Editar" variant="primary" onClick={() => openEdit(u)} />
+                        <IconButton icon={PencilIcon} label={tx('Editar')} variant="primary" onClick={() => openEdit(u)} />
                       )}
                       {hasAction('USERS', 'DELETE') && u.isActive && (
-                        <IconButton icon={ArchiveIcon} label="Desactivar" variant="danger" onClick={() => handleDelete(u)} />
+                        <IconButton icon={ArchiveIcon} label={tx('Desactivar')} variant="danger" onClick={() => handleDelete(u)} />
                       )}
                       {hasAction('USERS', 'EDIT') && u.hasActiveSession && u.id !== user.id && (
-                        <IconButton icon={LogOutIcon} label="Cerrar sesión" variant="warning" onClick={() => handleForceLogout(u)} />
+                        <IconButton icon={LogOutIcon} label={tx('Cerrar sesión')} variant="warning" onClick={() => handleForceLogout(u)} />
                       )}
                     </div>
                   ) : (
@@ -447,7 +448,7 @@ export default function Users() {
               </tr>
             ))}
             {users.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">Sin usuarios</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-400">{tx('Sin usuarios')}</td></tr>
             )}
           </tbody>
         </table>
@@ -455,7 +456,7 @@ export default function Users() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
           <div className="flex items-center gap-2 text-gray-500">
-            <span>Mostrar</span>
+            <span>{tx('Mostrar')}</span>
             <select
               className="input !w-auto py-1"
               value={size}
@@ -463,7 +464,7 @@ export default function Users() {
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>por página · {totalElements === 0 ? 'sin resultados' : `${from}–${to} de ${totalElements}`}</span>
+            <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0}–{1} de {2}', from, to, totalElements)}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -472,15 +473,15 @@ export default function Users() {
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
-              ‹ Anterior
+             {tx('‹ Anterior')}
             </button>
-            <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
+            <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
             <button
               className="btn-secondary py-1 px-3 text-xs disabled:opacity-40"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >
-              Siguiente ›
+             {tx('Siguiente ›')}
             </button>
           </div>
         </div>
@@ -490,51 +491,51 @@ export default function Users() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setShowModal(false)} />
-            <h3 className="text-lg font-bold mb-4 pr-8">{editUser ? 'Editar usuario' : 'Nuevo usuario'}</h3>
+            <h3 className="text-lg font-bold mb-4 pr-8">{editUser ? tx('Editar usuario') : tx('Nuevo usuario')}</h3>
             {/* Sin `required`/`type="email"` nativos a propósito (ver validateUserForm):
                 el globo del navegador se disparaba antes de que este formulario corriera,
                 tapando nuestro propio manejo de errores. */}
             <form onSubmit={handleSave} className="space-y-3">
-              <div><label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
+              <div><label className="text-xs font-medium text-gray-600">{tx('Nombre')}{' '}<span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                 <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 {fieldErrors.name && <p className="text-red-600 text-xs mt-1">{fieldErrors.name}</p>}</div>
-              <div><label className="text-xs font-medium text-gray-600">Email <span className={fieldErrors.email ? 'text-red-600' : ''}>*</span></label>
+              <div><label className="text-xs font-medium text-gray-600">{tx('Email')}{' '}<span className={fieldErrors.email ? 'text-red-600' : ''}>*</span></label>
                 <input className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
                 {fieldErrors.email && <p className="text-red-600 text-xs mt-1">{fieldErrors.email}</p>}</div>
-              <div><label htmlFor="user-phone" className="text-xs font-medium text-gray-600">Teléfono (opcional)</label>
+              <div><label htmlFor="user-phone" className="text-xs font-medium text-gray-600">{tx('Teléfono (opcional)')}</label>
                 <input
-                  id="user-phone" className="input" type="tel" inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos"
+                  id="user-phone" className="input" type="tel" inputMode="numeric" maxLength={10} autoComplete="off" placeholder={tx('10 dígitos')}
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                 />
                 {fieldErrors.phone && <p className="text-red-600 text-xs mt-1">{fieldErrors.phone}</p>}
-                <p className="text-xs text-gray-400 mt-1">Sirve para iniciar sesión con el teléfono en lugar del correo, con la misma contraseña.</p></div>
+                <p className="text-xs text-gray-400 mt-1">{tx('Sirve para iniciar sesión con el teléfono en lugar del correo, con la misma contraseña.')}</p></div>
               {editUser ? (
-                <div><label className="text-xs font-medium text-gray-600">Contraseña (dejar vacío para no cambiar)</label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Contraseña (dejar vacío para no cambiar)')}</label>
                   <PasswordInput className="input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
                   {fieldErrors.password && <p className="text-red-600 text-xs mt-1">{fieldErrors.password}</p>}
-                  <p className="text-xs text-gray-400 mt-1">Si la cambias aquí, se le pedirá elegir una nueva la próxima vez que inicie sesión.</p>
+                  <p className="text-xs text-gray-400 mt-1">{tx('Si la cambias aquí, se le pedirá elegir una nueva la próxima vez que inicie sesión.')}</p>
                 </div>
               ) : (
                 <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
-                  📧 Se le va a enviar una contraseña temporal por correo, y se le pedirá cambiarla al iniciar sesión por primera vez.
+                 {tx('📧 Se le va a enviar una contraseña temporal por correo, y se le pedirá cambiarla al iniciar sesión por primera vez.')}
                 </p>
               )}
-              <div><label className="text-xs font-medium text-gray-600">Rol <span className={fieldErrors.roleId ? 'text-red-600' : ''}>*</span></label>
+              <div><label className="text-xs font-medium text-gray-600">{tx('Rol')}{' '}<span className={fieldErrors.roleId ? 'text-red-600' : ''}>*</span></label>
                 <select className="input" value={form.roleId} onChange={(e) => setForm({ ...form, roleId: e.target.value })}>
-                  <option value="">Selecciona un rol</option>
+                  <option value="">{tx('Selecciona un rol')}</option>
                   {/* Sin tienda = rol de plataforma (SUPERVISOR); se distingue en el label
                       por si ya existe un rol personalizado con el mismo nombre en esta
                       tienda (el nombre de un rol no es único entre plataforma y tiendas). */}
-                  {assignableRoles.map((r) => <option key={r.id} value={r.id}>{roleLabel(r.name)}{!r.tienda ? ' (plataforma)' : ''}</option>)}
+                  {assignableRoles.map((r) => <option key={r.id} value={r.id}>{roleLabel(r.name)}{!r.tienda ? tx(' (plataforma)') : ''}</option>)}
                 </select>
                 {fieldErrors.roleId && <p className="text-red-600 text-xs mt-1">{fieldErrors.roleId}</p>}</div>
               {showSupervisorTiendaPicker && (
                 <div>
-                  <label className="text-xs font-medium text-gray-600">¿Qué tiendas va a administrar? *</label>
+                  <label className="text-xs font-medium text-gray-600">{tx('¿Qué tiendas va a administrar? *')}</label>
                   <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-40 overflow-y-auto mt-1">
                     {allTiendas.length === 0 ? (
-                      <p className="text-xs text-gray-400 px-3 py-2">Todavía no hay tiendas registradas.</p>
+                      <p className="text-xs text-gray-400 px-3 py-2">{tx('Todavía no hay tiendas registradas.')}</p>
                     ) : allTiendas.map((t) => (
                       <label key={t.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer hover:bg-gray-50">
                         <input
@@ -547,55 +548,55 @@ export default function Users() {
                     ))}
                   </div>
                   {form.supervisedTiendaIds.length === 0 && (
-                    <p className="text-xs text-amber-600 mt-1">Sin ninguna marcada, este Supervisor no podrá ver ni administrar ninguna tienda todavía.</p>
+                    <p className="text-xs text-amber-600 mt-1">{tx('Sin ninguna marcada, este Supervisor no podrá ver ni administrar ninguna tienda todavía.')}</p>
                   )}
                 </div>
               )}
               {showSupervisorTiendaPicker && (
                 <div>
-                  <label htmlFor="user-max-tiendas" className="text-xs font-medium text-gray-600">Máximo de tiendas (plan contratado)</label>
+                  <label htmlFor="user-max-tiendas" className="text-xs font-medium text-gray-600">{tx('Máximo de tiendas (plan contratado)')}</label>
                   <div className="flex items-center gap-2 mt-1">
-                    <button type="button" aria-label="Una tienda menos" className="w-9 h-9 rounded border text-gray-600 hover:bg-gray-100 text-lg leading-none"
+                    <button type="button" aria-label={tx('Una tienda menos')} className="w-9 h-9 rounded border text-gray-600 hover:bg-gray-100 text-lg leading-none"
                       onClick={() => setForm((f) => ({ ...f, maxTiendas: f.maxTiendas === '' ? '' : String(Math.max(0, Number(f.maxTiendas) - 1)) }))}>−</button>
                     <input
-                      id="user-max-tiendas" className="input text-center !w-28" type="text" inputMode="numeric" placeholder="Sin límite"
+                      id="user-max-tiendas" className="input text-center !w-28" type="text" inputMode="numeric" placeholder={tx('Sin límite')}
                       value={form.maxTiendas}
                       onChange={(e) => setForm({ ...form, maxTiendas: e.target.value.replace(/\D/g, '').slice(0, 4) })}
                     />
-                    <button type="button" aria-label="Una tienda más" className="w-9 h-9 rounded border text-gray-600 hover:bg-gray-100 text-lg leading-none"
+                    <button type="button" aria-label={tx('Una tienda más')} className="w-9 h-9 rounded border text-gray-600 hover:bg-gray-100 text-lg leading-none"
                       onClick={() => setForm((f) => ({ ...f, maxTiendas: String(Math.min(1000, (Number(f.maxTiendas) || 0) + 1)) }))}>+</button>
                     {form.maxTiendas !== '' && (
-                      <button type="button" className="text-xs text-gray-500 hover:text-gray-700 underline" onClick={() => setForm({ ...form, maxTiendas: '' })}>Sin límite</button>
+                      <button type="button" className="text-xs text-gray-500 hover:text-gray-700 underline" onClick={() => setForm({ ...form, maxTiendas: '' })}>{tx('Sin límite')}</button>
                     )}
                   </div>
                   {fieldErrors.maxTiendas && <p className="text-red-600 text-xs mt-1">{fieldErrors.maxTiendas}</p>}
                   <p className="text-xs text-gray-400 mt-1">
                     {form.maxTiendas === ''
-                      ? 'Vacío = sin límite. El supervisor puede crear todas las tiendas que quiera.'
-                      : `El supervisor podrá tener hasta ${form.maxTiendas} tienda${Number(form.maxTiendas) === 1 ? '' : 's'} activa${Number(form.maxTiendas) === 1 ? '' : 's'}; al llegar al límite ya no podrá crear más.`}
+                      ? tx('Vacío = sin límite. El supervisor puede crear todas las tiendas que quiera.')
+                      : (Number(form.maxTiendas) === 1 ? tx('El supervisor podrá tener hasta {0} tienda activa; al llegar al límite ya no podrá crear más.', form.maxTiendas) : tx('El supervisor podrá tener hasta {0} tiendas activas; al llegar al límite ya no podrá crear más.', form.maxTiendas))}
                   </p>
                   {form.maxTiendas !== '' && form.supervisedTiendaIds.length > Number(form.maxTiendas) && (
-                    <p className="text-xs text-amber-600 mt-1">Ya tiene {form.supervisedTiendaIds.length} tiendas asignadas: las conserva, pero no podrá crear más.</p>
+                    <p className="text-xs text-amber-600 mt-1">{tx('Ya tiene')}{' '}{form.supervisedTiendaIds.length}{' '}{tx('tiendas asignadas: las conserva, pero no podrá crear más.')}</p>
                   )}
                 </div>
               )}
               {showMoveTiendaPicker && (
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Tienda <span className={fieldErrors.tiendaId ? 'text-red-600' : ''}>*</span></label>
+                  <label className="text-xs font-medium text-gray-600">{tx('Tienda')}{' '}<span className={fieldErrors.tiendaId ? 'text-red-600' : ''}>*</span></label>
                   <select className="input" value={form.tiendaId} onChange={(e) => setForm({ ...form, tiendaId: e.target.value })}>
-                    <option value="" disabled>Selecciona una tienda</option>
+                    <option value="" disabled>{tx('Selecciona una tienda')}</option>
                     {allTiendas.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
                   {fieldErrors.tiendaId && <p className="text-red-600 text-xs mt-1">{fieldErrors.tiendaId}</p>}
                   <p className="text-xs text-gray-400 mt-1">
-                    Si tiene un corte de caja abierto, primero debe cerrarlo antes de poder moverlo a otra tienda.
+                   {tx('Si tiene un corte de caja abierto, primero debe cerrarlo antes de poder moverlo a otra tienda.')}
                   </p>
                 </div>
               )}
               {error && <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</p>}
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Guardando...' : 'Guardar'}</button>
+                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>{tx('Cancelar')}</button>
+                <button type="submit" className="btn-primary" disabled={loading}>{loading ? tx('Guardando...') : tx('Guardar')}</button>
               </div>
             </form>
           </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { createArcoRequest } from '../api/arco'
 import { ARCO_TYPES } from '../utils/arcoTypes'
 import logo from '../assets/logo.png'
+import { tx } from '../i18n'
 
 /**
  * Formulario público de solicitudes ARCO (Acceso, Rectificación, Cancelación, Oposición,
@@ -38,13 +39,13 @@ export default function ArcoRequest() {
 
   function validate() {
     const errors = {}
-    if (!form.requesterName.trim()) errors.requesterName = 'Tu nombre es obligatorio'
-    if (!form.requesterEmail.trim()) errors.requesterEmail = 'Tu correo es obligatorio'
-    else if (!EMAIL_RE.test(form.requesterEmail.trim())) errors.requesterEmail = 'Correo inválido'
-    if (form.requesterPhone && form.requesterPhone.length !== 10) errors.requesterPhone = 'El teléfono debe tener 10 dígitos'
-    if (!form.type) errors.type = 'Elige qué tipo de solicitud quieres hacer'
-    if (form.representative && !form.representativeName.trim()) errors.representativeName = 'Escribe el nombre de quien representas'
-    if (!acceptPrivacy) errors.acceptPrivacy = 'Debes aceptar el aviso de privacidad'
+    if (!form.requesterName.trim()) errors.requesterName = tx('Tu nombre es obligatorio')
+    if (!form.requesterEmail.trim()) errors.requesterEmail = tx('Tu correo es obligatorio')
+    else if (!EMAIL_RE.test(form.requesterEmail.trim())) errors.requesterEmail = tx('Correo inválido')
+    if (form.requesterPhone && form.requesterPhone.length !== 10) errors.requesterPhone = tx('El teléfono debe tener 10 dígitos')
+    if (!form.type) errors.type = tx('Elige qué tipo de solicitud quieres hacer')
+    if (form.representative && !form.representativeName.trim()) errors.representativeName = tx('Escribe el nombre de quien representas')
+    if (!acceptPrivacy) errors.acceptPrivacy = tx('Debes aceptar el aviso de privacidad')
     return errors
   }
 
@@ -68,7 +69,7 @@ export default function ArcoRequest() {
       })
       setSent(true)
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo enviar tu solicitud. Intenta de nuevo más tarde.')
+      setError(err.response?.data?.message || tx('No se pudo enviar tu solicitud. Intenta de nuevo más tarde.'))
     } finally {
       setLoading(false)
     }
@@ -82,26 +83,24 @@ export default function ArcoRequest() {
       />
       <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full max-w-lg p-6 sm:p-8 relative z-10 max-h-[92vh] overflow-y-auto">
         <div className="text-center mb-6">
-          <img src={logo} alt="Nexora Systems" className="w-20 h-20 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-          <h1 className="text-2xl font-bold text-gray-900">Derechos ARCO</h1>
+          <img src={logo} alt={tx('Nexora Systems')} className="w-20 h-20 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
+          <h1 className="text-2xl font-bold text-gray-900">{tx('Derechos ARCO')}</h1>
           <p className="text-gray-500 text-sm mt-1">
-            Acceso, Rectificación, Cancelación, Oposición, Revocación o Limitación sobre tus datos personales.
+            {tx('Acceso, Rectificación, Cancelación, Oposición, Revocación o Limitación sobre tus datos personales.')}
           </p>
         </div>
 
         {sent ? (
           <div className="text-center space-y-4 py-4">
             <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-4">
-              Te mandamos un correo a <span className="font-medium">{form.requesterEmail}</span> para confirmar tu solicitud —
-              ábrelo y entra al link para que empiece a correr el plazo de respuesta. Desde ahí también podrás darle
-              seguimiento.
+              {tx('Te mandamos un correo a')}{' '}<span className="font-medium">{form.requesterEmail}</span>{' '}{tx('para confirmar tu solicitud — ábrelo y entra al link para que empiece a correr el plazo de respuesta. Desde ahí también podrás darle seguimiento.')}
             </div>
-            <Link to="/login" className="text-sm text-gray-500 hover:text-gray-700">← Volver al inicio de sesión</Link>
+            <Link to="/login" className="text-sm text-gray-500 hover:text-gray-700">{tx('← Volver al inicio de sesión')}</Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Tu nombre</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Tu nombre')}</label>
               <input
                 type="text" className="input" value={form.requesterName}
                 onChange={(e) => setForm({ ...form, requesterName: e.target.value })}
@@ -109,19 +108,18 @@ export default function ArcoRequest() {
               {fieldErrors.requesterName && <p className="text-red-600 text-xs mt-1">{fieldErrors.requesterName}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Tu correo</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Tu correo')}</label>
               <input
-                type="text" className="input" placeholder="correo@ejemplo.com" value={form.requesterEmail}
+                type="text" className="input" placeholder={tx('correo@ejemplo.com')} value={form.requesterEmail}
                 onChange={(e) => setForm({ ...form, requesterEmail: e.target.value })}
               />
               <p className="text-xs text-gray-400 mt-1">
-                Debe ser el correo con el que tienes cuenta en el sistema — es como validamos que de verdad eres tú.
-                Te mandaremos un link para confirmarlo.
+                {tx('Debe ser el correo con el que tienes cuenta en el sistema — es como validamos que de verdad eres tú. Te mandaremos un link para confirmarlo.')}
               </p>
               {fieldErrors.requesterEmail && <p className="text-red-600 text-xs mt-1">{fieldErrors.requesterEmail}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Teléfono (opcional)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Teléfono (opcional)')}</label>
               <input
                 type="tel" className="input" inputMode="numeric" maxLength={10} value={form.requesterPhone}
                 onChange={(e) => setForm({ ...form, requesterPhone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
@@ -130,7 +128,7 @@ export default function ArcoRequest() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">¿Qué quieres hacer?</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">{tx('¿Qué quieres hacer?')}</label>
               <div className="space-y-2">
                 {ARCO_TYPES.map(([value, label, hint]) => (
                   <label
@@ -155,11 +153,11 @@ export default function ArcoRequest() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Cuéntanos más (opcional)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Cuéntanos más (opcional)')}</label>
               <textarea
                 className="input" rows={3} maxLength={2000} value={form.details}
                 onChange={(e) => setForm({ ...form, details: e.target.value })}
-                placeholder="Ej. en qué tienda compraste, o qué dato específico quieres corregir"
+                placeholder={tx('Ej. en qué tienda compraste, o qué dato específico quieres corregir')}
               />
             </div>
 
@@ -169,12 +167,12 @@ export default function ArcoRequest() {
                   type="checkbox" className="mt-0.5" checked={form.representative}
                   onChange={(e) => setForm({ ...form, representative: e.target.checked })}
                 />
-                Estoy haciendo esta solicitud a nombre de alguien más (soy su representante)
+                {tx('Estoy haciendo esta solicitud a nombre de alguien más (soy su representante)')}
               </label>
               {form.representative && (
                 <div>
                   <input
-                    type="text" className="input" placeholder="Nombre de la persona a la que representas"
+                    type="text" className="input" placeholder={tx('Nombre de la persona a la que representas')}
                     value={form.representativeName}
                     onChange={(e) => setForm({ ...form, representativeName: e.target.value })}
                   />
@@ -190,9 +188,9 @@ export default function ArcoRequest() {
                   onChange={(e) => setAcceptPrivacy(e.target.checked)}
                 />
                 <span>
-                  Acepto el{' '}
+                  {tx('Acepto el')}{' '}
                   <button type="button" className="text-purple-600 hover:underline" onClick={() => setShowPrivacy((v) => !v)}>
-                    aviso de privacidad
+                    {tx('aviso de privacidad')}
                   </button>
                 </span>
               </label>
@@ -200,14 +198,10 @@ export default function ArcoRequest() {
               {showPrivacy && (
                 <div className="mt-2 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-xs text-gray-600 space-y-1.5">
                   <p>
-                    Los datos personales que nos compartas en este formulario (nombre, correo, teléfono y el detalle que
-                    escribas) se usan únicamente para identificarte, dar seguimiento a tu solicitud y responderte por
-                    correo — nunca para fines distintos ni se comparten con terceros.
+                    {tx('Los datos personales que nos compartas en este formulario (nombre, correo, teléfono y el detalle que escribas) se usan únicamente para identificarte, dar seguimiento a tu solicitud y responderte por correo — nunca para fines distintos ni se comparten con terceros.')}
                   </p>
                   <p>
-                    Como titular, tienes derecho a Acceder, Rectificar, Cancelar u Oponerte al tratamiento de tus datos
-                    (derechos ARCO), así como a Revocar tu consentimiento o Limitar su uso — que es justo lo que este
-                    formulario te permite ejercer.
+                    {tx('Como titular, tienes derecho a Acceder, Rectificar, Cancelar u Oponerte al tratamiento de tus datos (derechos ARCO), así como a Revocar tu consentimiento o Limitar su uso — que es justo lo que este formulario te permite ejercer.')}
                   </p>
                 </div>
               )}
@@ -218,10 +212,10 @@ export default function ArcoRequest() {
             )}
 
             <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
-              {loading ? 'Enviando...' : 'Enviar solicitud'}
+              {loading ? tx('Enviando...') : tx('Enviar solicitud')}
             </button>
             <Link to="/login" className="block text-center text-sm text-gray-500 hover:text-gray-700">
-              ← Volver al inicio de sesión
+              {tx('← Volver al inicio de sesión')}
             </Link>
           </form>
         )}

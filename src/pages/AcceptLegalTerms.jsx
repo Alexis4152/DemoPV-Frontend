@@ -4,6 +4,7 @@ import { acceptLegalTerms } from '../api/auth'
 import { useAuth } from '../context/AuthContext'
 import { useNotify } from '../context/NotifyContext'
 import logo from '../assets/logo.png'
+import { tx } from '../i18n'
 
 /**
  * Pantalla obligatoria "Acepta los términos" — la ve un usuario YA AUTENTICADO que todavía
@@ -29,8 +30,8 @@ export default function AcceptLegalTerms() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (!acceptTerms || !acceptPrivacy) {
-      setFieldError('Debes marcar ambas casillas para continuar')
-      notify('Debes marcar ambas casillas para continuar', 'error')
+      setFieldError(tx('Debes marcar ambas casillas para continuar'))
+      notify(tx('Debes marcar ambas casillas para continuar'), 'error')
       return
     }
     setFieldError('')
@@ -41,7 +42,7 @@ export default function AcceptLegalTerms() {
       clearMustAcceptLegalTerms()
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo registrar tu aceptación')
+      setError(err.response?.data?.message || tx('No se pudo registrar tu aceptación'))
     } finally {
       setLoading(false)
     }
@@ -57,10 +58,10 @@ export default function AcceptLegalTerms() {
       />
       <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full max-w-md p-6 sm:p-8 relative z-10">
         <div className="text-center mb-8">
-          <img src={logo} alt="Nexora Systems" className="w-24 h-24 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-          <h1 className="text-2xl font-bold text-gray-900">Antes de continuar</h1>
+          <img src={logo} alt={tx('Nexora Systems')} className="w-24 h-24 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
+          <h1 className="text-2xl font-bold text-gray-900">{tx('Antes de continuar')}</h1>
           <p className="text-gray-500 text-sm mt-1">
-            {user?.name ? `Hola ${user.name}, necesitamos` : 'Necesitamos'} que confirmes lo siguiente para seguir usando el sistema.
+            {user?.name ? tx('Hola {0}, necesitamos', user.name) : tx('Necesitamos')}{' '}{tx('que confirmes lo siguiente para seguir usando el sistema.')}
           </p>
         </div>
 
@@ -73,9 +74,9 @@ export default function AcceptLegalTerms() {
               onChange={(e) => setAcceptTerms(e.target.checked)}
             />
             <span>
-              He leído y acepto los{' '}
+              {tx('He leído y acepto los')}{' '}
               <Link to="/terminos" target="_blank" className="text-purple-600 hover:underline">
-                Términos y condiciones
+                {tx('Términos y condiciones')}
               </Link>
             </span>
           </label>
@@ -88,9 +89,9 @@ export default function AcceptLegalTerms() {
               onChange={(e) => setAcceptPrivacy(e.target.checked)}
             />
             <span>
-              He leído el{' '}
+              {tx('He leído el')}{' '}
               <Link to="/aviso-de-privacidad" target="_blank" className="text-purple-600 hover:underline">
-                Aviso de privacidad
+                {tx('Aviso de privacidad')}
               </Link>
             </span>
           </label>
@@ -104,10 +105,10 @@ export default function AcceptLegalTerms() {
           )}
 
           <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
-            {loading ? 'Guardando...' : 'Aceptar y continuar'}
+            {loading ? tx('Guardando...') : tx('Aceptar y continuar')}
           </button>
           <button type="button" className="w-full text-sm text-gray-400 hover:text-gray-600" onClick={logout}>
-            Cerrar sesión
+            {tx('Cerrar sesión')}
           </button>
         </form>
       </div>

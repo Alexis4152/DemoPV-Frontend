@@ -7,6 +7,7 @@ import { resolveMediaUrl } from '../utils/media'
 import logo from '../assets/logo.png'
 import useEscapeClose from '../hooks/useEscapeClose'
 import ModalCloseButton from '../components/ModalCloseButton'
+import { tx } from '../i18n'
 
 // Mismo límite que Inventory.jsx para fotos de producto — evita el viaje redondo al
 // servidor solo para enterarse de que pesa de más.
@@ -62,7 +63,7 @@ export default function SelectTienda() {
     setLoading(true)
     getTiendas()
       .then((r) => setTiendas(r.data.data ?? []))
-      .catch(() => setError('No se pudo cargar la lista de tiendas'))
+      .catch(() => setError(tx('No se pudo cargar la lista de tiendas')))
       .finally(() => setLoading(false))
   }
 
@@ -107,12 +108,12 @@ export default function SelectTienda() {
       />
       <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full max-w-2xl p-6 sm:p-8 relative z-10 max-h-[90vh] overflow-y-auto">
         <div className="text-center mb-6">
-          <img src={logo} alt="Nexora Systems" className="w-20 h-20 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-          <h1 className="text-2xl font-bold text-gray-900">¿Con cuál tienda quieres trabajar?</h1>
+          <img src={logo} alt={tx('Nexora Systems')} className="w-20 h-20 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
+          <h1 className="text-2xl font-bold text-gray-900">{tx('¿Con cuál tienda quieres trabajar?')}</h1>
           <p className="text-gray-500 text-sm mt-1">
             {isSuperAdmin
-              ? 'Como SUPER_ADMIN puedes administrar cualquier tienda — elige una para entrar a su Inventario, Ventas, Usuarios y Configuración, exactamente como su administrador. Puedes cambiarla después.'
-              : 'Como SUPERVISOR puedes administrar las tiendas que tienes asignadas — elige una para entrar a su Inventario, Ventas, Usuarios y Configuración, exactamente como su administrador. Puedes cambiarla después.'}
+              ? tx('Como SUPER_ADMIN puedes administrar cualquier tienda — elige una para entrar a su Inventario, Ventas, Usuarios y Configuración, exactamente como su administrador. Puedes cambiarla después.')
+              : tx('Como SUPERVISOR puedes administrar las tiendas que tienes asignadas — elige una para entrar a su Inventario, Ventas, Usuarios y Configuración, exactamente como su administrador. Puedes cambiarla después.')}
           </p>
         </div>
 
@@ -122,14 +123,14 @@ export default function SelectTienda() {
 
         {maxTiendas != null && (
           <div className={`text-sm rounded-lg px-4 py-3 mb-4 border ${planFull ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
-            De acuerdo con tu plan contratado, solo puedes capturar <strong>{maxTiendas} tienda{maxTiendas === 1 ? '' : 's'}</strong>.
-            {' '}Tienes {usedTiendas} activa{usedTiendas === 1 ? '' : 's'}.
-            {planFull && ' Ya llegaste al límite: para agregar más, pide que amplíen tu plan.'}
+           {tx('De acuerdo con tu plan contratado, solo puedes capturar')}{' '}<strong>{maxTiendas}{' '}{maxTiendas === 1 ? tx('tienda') : tx('tiendas')}</strong>.
+            {' '}{tx('Tienes')}{' '}{usedTiendas}{' '}{usedTiendas === 1 ? tx('activa') : tx('activas')}.
+            {planFull && tx(' Ya llegaste al límite: para agregar más, pide que amplíen tu plan.')}
           </div>
         )}
 
         {loading ? (
-          <p className="text-gray-400 text-sm text-center py-8">Cargando tiendas...</p>
+          <p className="text-gray-400 text-sm text-center py-8">{tx('Cargando tiendas...')}</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {tiendas.map((t) => {
@@ -150,14 +151,14 @@ export default function SelectTienda() {
                     <div className="min-w-0">
                       <p className="font-medium text-gray-900 truncate">{t.name}</p>
                       <p className="text-xs text-gray-400">
-                        {isCurrent ? 'Actuando aquí ahora' : t.isActive ? 'Activa' : 'Inactiva'}
+                        {isCurrent ? tx('Actuando aquí ahora') : t.isActive ? tx('Activa') : tx('Inactiva')}
                       </p>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditing(t)}
-                    title="Editar nombre y logo"
+                    title={tx('Editar nombre y logo')}
                     className="shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-purple-600 hover:bg-white"
                   >
                     ✏️
@@ -169,7 +170,7 @@ export default function SelectTienda() {
                     <button
                       type="button"
                       onClick={() => setPurging(t)}
-                      title="Borrar tienda permanentemente"
+                      title={tx('Borrar tienda permanentemente')}
                       className="shrink-0 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 hover:text-red-600 hover:bg-white"
                     >
                       🗑️
@@ -183,11 +184,11 @@ export default function SelectTienda() {
               type="button"
               onClick={() => setShowCreate(true)}
               disabled={planFull}
-              title={planFull ? 'Llegaste al máximo de tiendas de tu plan' : undefined}
+              title={planFull ? tx('Llegaste al máximo de tiendas de tu plan') : undefined}
               className="flex items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed border-gray-300 text-gray-500 hover:border-purple-400 hover:text-purple-600 hover:bg-purple-50/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-300 disabled:hover:text-gray-500 disabled:hover:bg-transparent"
             >
               <span className="text-lg">➕</span>
-              <span className="font-medium">{planFull ? `Nueva tienda (límite de ${maxTiendas})` : 'Nueva tienda'}</span>
+              <span className="font-medium">{planFull ? tx('Nueva tienda (límite de {0})', maxTiendas) : tx('Nueva tienda')}</span>
             </button>
           </div>
         )}
@@ -202,16 +203,16 @@ export default function SelectTienda() {
         {isSuperAdmin && (
           <div className="flex flex-wrap gap-4 justify-center border-t border-gray-100 pt-4 mt-2">
             <Link to="/arco-requests" className="text-sm text-purple-600 hover:text-purple-800 font-medium inline-flex items-center gap-1.5">
-              🛡️ Solicitudes ARCO
+             {tx('🛡️ Solicitudes ARCO')}
             </Link>
           </div>
         )}
 
         <div className="flex gap-2 justify-end pt-6">
           {hasCurrentTienda && (
-            <button type="button" className="btn-secondary" onClick={() => navigate('/')}>Seguir aquí</button>
+            <button type="button" className="btn-secondary" onClick={() => navigate('/')}>{tx('Seguir aquí')}</button>
           )}
-          <button type="button" className="text-sm text-gray-400 hover:text-gray-600 px-2" onClick={logout}>Cerrar sesión</button>
+          <button type="button" className="text-sm text-gray-400 hover:text-gray-600 px-2" onClick={logout}>{tx('Cerrar sesión')}</button>
         </div>
       </div>
 
@@ -241,19 +242,19 @@ function PurgeTiendaModal({ tienda, onClose, onPurged }) {
   async function handlePurge() {
     if (!nameMatches) return
     const ok = await confirmDialog(
-      `¿Estás ABSOLUTAMENTE seguro de borrar "${tienda.name}" para siempre? Se perderán todos sus usuarios, productos, ventas, apartados, cortes de caja y todo lo demás. Esto NO se puede deshacer.`,
-      { title: 'Última confirmación', confirmText: 'Sí, borrar para siempre', danger: true },
+      tx('¿Estás ABSOLUTAMENTE seguro de borrar "{0}" para siempre? Se perderán todos sus usuarios, productos, ventas, apartados, cortes de caja y todo lo demás. Esto NO se puede deshacer.', tienda.name),
+      { title: tx('Última confirmación'), confirmText: tx('Sí, borrar para siempre'), danger: true },
     )
     if (!ok) return
     setPurging(true)
     setError('')
     try {
       await purgeTienda(tienda.id, typedName.trim())
-      notify(`"${tienda.name}" fue borrada permanentemente`, 'success')
+      notify(tx('"{0}" fue borrada permanentemente', tienda.name), 'success')
       onPurged(tienda.id)
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo borrar la tienda')
-      notify('Error al borrar la tienda', 'error')
+      setError(err.response?.data?.message || tx('No se pudo borrar la tienda'))
+      notify(tx('Error al borrar la tienda'), 'error')
     } finally {
       setPurging(false)
     }
@@ -265,15 +266,13 @@ function PurgeTiendaModal({ tienda, onClose, onPurged }) {
         className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4 border-t-4 border-t-red-500"
       >
         <ModalCloseButton onClick={() => !purging && onClose()} />
-        <h2 className="text-lg font-bold text-red-700 pr-8">⚠️ Borrar "{tienda.name}" para siempre</h2>
+        <h2 className="text-lg font-bold text-red-700 pr-8">{tx('⚠️ Borrar "')}{tienda.name}{tx('" para siempre')}</h2>
         <p className="text-sm text-gray-600">
-          Esto borra <span className="font-semibold">permanentemente</span> esta tienda y TODO lo relacionado:
-          usuarios, productos, categorías, ventas, apartados, cortes de caja, cajas, materia prima, faltantes
-          y reembolsos. No hay respaldo ni forma de deshacerlo.
+         {tx('Esto borra')}{' '}<span className="font-semibold">{tx('permanentemente')}</span>{' '}{tx('esta tienda y TODO lo relacionado: usuarios, productos, categorías, ventas, apartados, cortes de caja, cajas, materia prima, faltantes y reembolsos. No hay respaldo ni forma de deshacerlo.')}
         </p>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Escribe <span className="font-mono bg-gray-100 px-1 rounded">{tienda.name}</span> para confirmar
+           {tx('Escribe')}{' '}<span className="font-mono bg-gray-100 px-1 rounded">{tienda.name}</span>{' '}{tx('para confirmar')}
           </label>
           <input
             type="text" className="input" value={typedName}
@@ -286,14 +285,14 @@ function PurgeTiendaModal({ tienda, onClose, onPurged }) {
         {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={purging}>Cancelar</button>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={purging}>{tx('Cancelar')}</button>
           <button
             type="button"
             className="bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg px-4 py-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed"
             onClick={handlePurge}
             disabled={!nameMatches || purging}
           >
-            {purging ? 'Borrando...' : 'Borrar permanentemente'}
+            {purging ? tx('Borrando...') : tx('Borrar permanentemente')}
           </button>
         </div>
       </div>
@@ -318,8 +317,8 @@ function CreateTiendaModal({ onClose, onCreated }) {
     // antes de mandar la solicitud. Mismo límite que TiendaRequest.name en el backend (150,
     // por Tienda.name VARCHAR(150)).
     const trimmed = name.trim()
-    if (!trimmed) { setNameError('El nombre es obligatorio'); notify('Revisa los campos marcados en rojo', 'error'); return }
-    if (trimmed.length > 150) { setNameError('El nombre no puede tener más de 150 caracteres'); notify('Revisa los campos marcados en rojo', 'error'); return }
+    if (!trimmed) { setNameError(tx('El nombre es obligatorio')); notify(tx('Revisa los campos marcados en rojo'), 'error'); return }
+    if (trimmed.length > 150) { setNameError(tx('El nombre no puede tener más de 150 caracteres')); notify(tx('Revisa los campos marcados en rojo'), 'error'); return }
     setNameError('')
     setSaving(true)
     setError('')
@@ -330,11 +329,11 @@ function CreateTiendaModal({ onClose, onCreated }) {
         const logoRes = await uploadTiendaLogo(tienda.id, logoFile)
         tienda = logoRes.data.data
       }
-      notify('Tienda creada correctamente', 'success')
+      notify(tx('Tienda creada correctamente'), 'success')
       onCreated(tienda)
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo crear la tienda')
-      notify('Error al crear la tienda', 'error')
+      setError(err.response?.data?.message || tx('No se pudo crear la tienda'))
+      notify(tx('Error al crear la tienda'), 'error')
     } finally {
       setSaving(false)
     }
@@ -347,24 +346,24 @@ function CreateTiendaModal({ onClose, onCreated }) {
         className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4"
       >
         <ModalCloseButton onClick={onClose} />
-        <h2 className="text-lg font-bold text-gray-900 pr-8">Nueva tienda</h2>
+        <h2 className="text-lg font-bold text-gray-900 pr-8">{tx('Nueva tienda')}</h2>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Nombre')}</label>
           {/* Sin required nativo a propósito (ver handleSubmit). */}
           <input type="text" className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           {nameError && <p className="text-red-600 text-xs mt-1">{nameError}</p>}
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Logo (opcional)</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Logo (opcional)')}</label>
           <input
             type="file" accept="image/png,image/jpeg,image/webp"
             onChange={(e) => {
               const file = e.target.files?.[0]
               if (!file) { setLogoFile(null); return }
               if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-                notify(`La imagen pesa demasiado — el máximo permitido es ${MAX_IMAGE_MB} MB`, 'error')
+                notify(tx('La imagen pesa demasiado — el máximo permitido es {0} MB', MAX_IMAGE_MB), 'error')
                 e.target.value = ''
                 setLogoFile(null)
                 return
@@ -373,14 +372,14 @@ function CreateTiendaModal({ onClose, onCreated }) {
             }}
             className="text-sm"
           />
-          <p className="text-xs text-gray-400 mt-1">Si no subes uno, se usa el logo de Nexora. Puedes cambiarlo después. PNG, JPG o WEBP, máximo {MAX_IMAGE_MB} MB.</p>
+          <p className="text-xs text-gray-400 mt-1">{tx('Si no subes uno, se usa el logo de Nexora. Puedes cambiarlo después. PNG, JPG o WEBP, máximo')}{' '}{MAX_IMAGE_MB}{' '}{tx('MB.')}</p>
         </div>
 
         {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Creando...' : 'Crear tienda'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx('Creando...') : tx('Crear tienda')}</button>
         </div>
       </form>
     </div>
@@ -405,18 +404,18 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
     // antes de mandar la solicitud. Mismo límite que TiendaRequest.name en el backend (150,
     // por Tienda.name VARCHAR(150)).
     const trimmed = name.trim()
-    if (!trimmed) { setNameError('El nombre es obligatorio'); notify('Revisa los campos marcados en rojo', 'error'); return }
-    if (trimmed.length > 150) { setNameError('El nombre no puede tener más de 150 caracteres'); notify('Revisa los campos marcados en rojo', 'error'); return }
+    if (!trimmed) { setNameError(tx('El nombre es obligatorio')); notify(tx('Revisa los campos marcados en rojo'), 'error'); return }
+    if (trimmed.length > 150) { setNameError(tx('El nombre no puede tener más de 150 caracteres')); notify(tx('Revisa los campos marcados en rojo'), 'error'); return }
     setNameError('')
     setSaving(true)
     setError('')
     try {
       const res = await updateTiendaName(tienda.id, trimmed)
-      notify('Tienda editada correctamente', 'success')
+      notify(tx('Tienda editada correctamente'), 'success')
       onSaved({ ...res.data.data, logoPath })
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo guardar el nombre')
-      notify('Error al guardar la tienda', 'error')
+      setError(err.response?.data?.message || tx('No se pudo guardar el nombre'))
+      notify(tx('Error al guardar la tienda'), 'error')
     } finally {
       setSaving(false)
     }
@@ -426,7 +425,7 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-      notify(`La imagen pesa demasiado — el máximo permitido es ${MAX_IMAGE_MB} MB`, 'error')
+      notify(tx('La imagen pesa demasiado — el máximo permitido es {0} MB', MAX_IMAGE_MB), 'error')
       e.target.value = ''
       return
     }
@@ -436,7 +435,7 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
       const res = await uploadTiendaLogo(tienda.id, file)
       setLogoPath(res.data.data.logoPath)
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo subir el logo')
+      setError(err.response?.data?.message || tx('No se pudo subir el logo'))
     } finally {
       setUploadingLogo(false)
       e.target.value = ''
@@ -450,7 +449,7 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
       await removeTiendaLogo(tienda.id)
       setLogoPath(null)
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo quitar el logo')
+      setError(err.response?.data?.message || tx('No se pudo quitar el logo'))
     } finally {
       setUploadingLogo(false)
     }
@@ -463,7 +462,7 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
         className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6 space-y-4"
       >
         <ModalCloseButton onClick={onClose} />
-        <h2 className="text-lg font-bold text-gray-900 pr-8">Editar tienda</h2>
+        <h2 className="text-lg font-bold text-gray-900 pr-8">{tx('Editar tienda')}</h2>
 
         <div className="flex items-center gap-4">
           {logoPath ? (
@@ -473,19 +472,19 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
           )}
           <div className="flex flex-col gap-1.5">
             <label className="btn-secondary text-xs cursor-pointer inline-block">
-              {uploadingLogo ? 'Subiendo...' : 'Subir logo'}
+              {uploadingLogo ? tx('Subiendo...') : tx('Subir logo')}
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleLogoChange} disabled={uploadingLogo} />
             </label>
             {logoPath && (
               <button type="button" className="text-xs text-red-600 hover:underline text-left" onClick={handleRemoveLogo} disabled={uploadingLogo}>
-                Quitar logo
+               {tx('Quitar logo')}
               </button>
             )}
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Nombre')}</label>
           {/* Sin required nativo a propósito (ver handleSave). */}
           <input type="text" className="input" value={name} onChange={(e) => setName(e.target.value)} />
           {nameError && <p className="text-red-600 text-xs mt-1">{nameError}</p>}
@@ -494,8 +493,8 @@ function EditTiendaModal({ tienda, onClose, onSaved }) {
         {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">{error}</div>}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Guardando...' : 'Guardar'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx('Guardando...') : tx('Guardar')}</button>
         </div>
       </form>
     </div>

@@ -7,6 +7,7 @@ import { getPublicMaintenanceWindow } from '../api/maintenance'
 import MaintenanceScreen from '../components/MaintenanceScreen'
 import MaintenanceNotice from '../components/login/MaintenanceNotice'
 import { useSeasonalTheme, TicketPage, Ticket, TicketButton, TicketMessage } from '../components/login/TicketLayout'
+import { tx } from '../i18n'
 
 // Cada cuánto se revisa si hay una ventana de mantenimiento nueva/que cambió de fase
 // (programada -> en curso -> terminada) mientras alguien se queda parado en esta pantalla:
@@ -84,8 +85,8 @@ export default function Login() {
     // cualquiera de los dos campos vacío. Sin validar formato ni mostrar alerta aparte:
     // solo que estén llenos.
     const errors = {}
-    if (!form.email.trim()) errors.email = 'Escribe tu correo o teléfono'
-    if (!form.password) errors.password = 'La contraseña es obligatoria'
+    if (!form.email.trim()) errors.email = tx('Escribe tu correo o teléfono')
+    if (!form.password) errors.password = tx('La contraseña es obligatoria')
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
       setError('')
@@ -100,7 +101,7 @@ export default function Login() {
       await login(form.email.trim(), form.password)
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al iniciar sesión')
+      setError(err.response?.data?.message || tx('Error al iniciar sesión'))
     } finally {
       setLoading(false)
     }
@@ -122,31 +123,31 @@ export default function Login() {
       )}
 
       {showMaintenanceScreen ? <MaintenanceScreen endAt={maintenanceWindow.endAt} /> : (
-        <Ticket theme={theme} title="Punto de Venta" subtitle="SISTEMA DE PUNTO DE VENTA" item="Inicio de sesión">
+        <Ticket theme={theme} title={tx('Punto de Venta')} subtitle={tx('SISTEMA DE PUNTO DE VENTA')} item={tx('Inicio de sesión')}>
           {/* Sin type="email" ni required nativos a propósito (ver handleSubmit): el globo
               del navegador se disparaba antes de que este formulario alcanzara a correr. */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div>
               <div className="flex justify-between items-baseline mb-1.5">
-                <label htmlFor="login-id" className="text-xs font-bold text-slate-800">CORREO O TELÉFONO</label>
+                <label htmlFor="login-id" className="text-xs font-bold text-slate-800">{tx('CORREO O TELÉFONO')}</label>
                 <span className="text-xs" style={{ color: theme.ink }}>{kindTag}</span>
               </div>
               <input
                 id="login-id"
                 type="text"
                 className={`login-ticket-input font-sans ${fieldErrors.email ? 'has-error' : ''}`}
-                placeholder="admin@boutique.com o 5512345678"
+                placeholder={tx('admin@boutique.com o 5512345678')}
                 autoComplete="username"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
               />
               {fieldErrors.email
                 ? <p className="font-sans text-red-700 text-[13px] mt-1.5">{fieldErrors.email}</p>
-                : <p className="font-sans text-xs text-slate-500 mt-1.5">Ej. cliente@gmail.com, o tu teléfono de 10 dígitos</p>}
+                : <p className="font-sans text-xs text-slate-500 mt-1.5">{tx('Ej. cliente@gmail.com, o tu teléfono de 10 dígitos')}</p>}
             </div>
 
             <div>
-              <label htmlFor="login-password" className="block text-xs font-bold text-slate-800 mb-1.5">CONTRASEÑA</label>
+              <label htmlFor="login-password" className="block text-xs font-bold text-slate-800 mb-1.5">{tx('CONTRASEÑA')}</label>
               <PasswordInput
                 id="login-password"
                 className={`login-ticket-input font-sans ${fieldErrors.password ? 'has-error' : ''}`}
@@ -158,14 +159,14 @@ export default function Login() {
                 onKeyDown={checkCaps}
               />
               {fieldErrors.password && <p className="font-sans text-red-700 text-[13px] mt-1.5">{fieldErrors.password}</p>}
-              {capsLock && <p className="font-sans text-amber-700 text-[13px] mt-1.5">Bloq Mayús está activado</p>}
+              {capsLock && <p className="font-sans text-amber-700 text-[13px] mt-1.5">{tx('Bloq Mayús está activado')}</p>}
             </div>
 
             {error && <TicketMessage>{error}</TicketMessage>}
 
-            <TicketButton loading={loading} label="INICIAR SESIÓN" loadingLabel="INICIANDO SESIÓN..." />
+            <TicketButton loading={loading} label={tx('INICIAR SESIÓN')} loadingLabel={tx('INICIANDO SESIÓN...')} />
             <Link to="/forgot-password" className="font-sans block text-center text-sm text-slate-600 hover:text-slate-900">
-              ¿Olvidaste tu contraseña?
+             {tx('¿Olvidaste tu contraseña?')}
             </Link>
           </form>
         </Ticket>

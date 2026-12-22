@@ -5,9 +5,10 @@ import { useNotify } from '../context/NotifyContext'
 import useEscapeClose from '../hooks/useEscapeClose'
 import { ARCO_TYPES, ARCO_TYPE_LABELS, ARCO_STATUS_LABELS, ARCO_STRONG_IDENTITY_TYPES } from '../utils/arcoTypes'
 import ModalCloseButton from '../components/ModalCloseButton'
+import { tx, LOCALE } from '../i18n'
 
-const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
-const fmtDay = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('es-MX', { dateStyle: 'long' }) : '—'
+const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const fmtDay = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString(LOCALE, { dateStyle: 'long' }) : '—'
 
 /**
  * "Mis solicitudes ARCO": historial de las solicitudes que el usuario en sesión ha
@@ -36,19 +37,19 @@ export default function MyArcoRequests() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-1">Mis solicitudes ARCO</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-1">{tx('Mis solicitudes ARCO')}</h2>
           <p className="text-gray-500 text-sm">
-            Historial de las solicitudes de derechos ARCO que has levantado con tu cuenta.
+           {tx('Historial de las solicitudes de derechos ARCO que has levantado con tu cuenta.')}
           </p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setShowForm(true)}>+ Nueva solicitud</button>
+        <button type="button" className="btn-primary" onClick={() => setShowForm(true)}>{tx('+ Nueva solicitud')}</button>
       </div>
 
       <div className="card !p-0 overflow-hidden">
         {!requests ? (
-          <p className="p-10 text-center text-sm text-gray-400">Cargando...</p>
+          <p className="p-10 text-center text-sm text-gray-400">{tx('Cargando...')}</p>
         ) : requests.length === 0 ? (
-          <p className="p-10 text-center text-sm text-gray-500">Todavía no has levantado ninguna solicitud.</p>
+          <p className="p-10 text-center text-sm text-gray-500">{tx('Todavía no has levantado ninguna solicitud.')}</p>
         ) : (
           <div className="divide-y divide-gray-100">
             {requests.map((req) => <RequestRow key={req.id} req={req} notify={notify} onAnswered={load} />)}
@@ -75,15 +76,15 @@ function RequestRow({ req, notify, onAnswered }) {
   const [answering, setAnswering] = useState(false)
 
   async function handleAnswer() {
-    if (!answer.trim()) { notify('Escribe tu respuesta', 'error'); return }
+    if (!answer.trim()) { notify(tx('Escribe tu respuesta'), 'error'); return }
     setAnswering(true)
     try {
       await answerMyArcoInfo(req.id, answer.trim())
-      notify('Respuesta enviada', 'success')
+      notify(tx('Respuesta enviada'), 'success')
       setAnswer('')
       onAnswered()
     } catch (err) {
-      notify(err.response?.data?.message || 'No se pudo enviar tu respuesta', 'error')
+      notify(err.response?.data?.message || tx('No se pudo enviar tu respuesta'), 'error')
     } finally {
       setAnswering(false)
     }
@@ -98,20 +99,20 @@ function RequestRow({ req, notify, onAnswered }) {
       </div>
       {req.details && <p className="text-sm text-gray-600 whitespace-pre-wrap">{req.details}</p>}
       {req.dueDate && req.status !== 'COMPLETED' && req.status !== 'REJECTED' && req.status !== 'NOT_FILED' && (
-        <p className="text-xs text-gray-400">Plazo de respuesta: {fmtDay(req.dueDate)}</p>
+        <p className="text-xs text-gray-400">{tx('Plazo de respuesta:')}{' '}{fmtDay(req.dueDate)}</p>
       )}
 
       {req.status === 'INFO_REQUESTED' && (
         <div className="bg-orange-50 border border-orange-200 rounded-lg px-3 py-2.5 space-y-2">
-          <p className="text-sm text-orange-900"><span className="font-semibold">Nos falta esto de tu parte:</span> {req.infoRequest}</p>
-          {req.infoDue && <p className="text-xs text-orange-700">Respóndenos antes del {fmtDay(req.infoDue)}.</p>}
+          <p className="text-sm text-orange-900"><span className="font-semibold">{tx('Nos falta esto de tu parte:')}</span> {req.infoRequest}</p>
+          {req.infoDue && <p className="text-xs text-orange-700">{tx('Respóndenos antes del')}{' '}{fmtDay(req.infoDue)}.</p>}
           <textarea
             className="input" rows={2} maxLength={2000} value={answer}
             onChange={(e) => setAnswer(e.target.value)}
-            placeholder="Escribe tu respuesta"
+            placeholder={tx('Escribe tu respuesta')}
           />
           <button type="button" className="btn-primary text-sm" disabled={answering} onClick={handleAnswer}>
-            {answering ? 'Enviando...' : 'Enviar respuesta'}
+            {answering ? tx('Enviando...') : tx('Enviar respuesta')}
           </button>
         </div>
       )}
@@ -119,14 +120,14 @@ function RequestRow({ req, notify, onAnswered }) {
       {req.outcome && (
         <div className="bg-gray-50 rounded-lg px-3 py-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-1">
-            Respondida {fmtDate(req.resolvedAt)} — {req.outcome}
+           {tx('Respondida')}{' '}{fmtDate(req.resolvedAt)} — {req.outcome}
           </p>
           <p className="text-sm text-gray-700 whitespace-pre-wrap">{req.resolutionNotes}</p>
         </div>
       )}
       {req.status === 'COMPLETED' && req.executionSummary && (
         <div className="bg-green-50 border border-green-100 rounded-lg px-3 py-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-green-700 mb-1">Qué se hizo</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-green-700 mb-1">{tx('Qué se hizo')}</p>
           <p className="text-sm text-green-800 whitespace-pre-wrap">{req.executionSummary}</p>
         </div>
       )}
@@ -152,14 +153,14 @@ function NewRequestModal({ notify, confirmDialog, onClose, onCreated }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const errors = {}
-    if (!type) errors.type = 'Elige qué tipo de solicitud quieres hacer'
-    if (phone && phone.length !== 10) errors.phone = 'El teléfono debe tener 10 dígitos'
-    if (representative && !representativeName.trim()) errors.representativeName = 'Escribe el nombre de quien representas'
-    if (needsPassword && !password) errors.password = 'Vuelve a escribir tu contraseña para confirmar que eres tú'
+    if (!type) errors.type = tx('Elige qué tipo de solicitud quieres hacer')
+    if (phone && phone.length !== 10) errors.phone = tx('El teléfono debe tener 10 dígitos')
+    if (representative && !representativeName.trim()) errors.representativeName = tx('Escribe el nombre de quien representas')
+    if (needsPassword && !password) errors.password = tx('Vuelve a escribir tu contraseña para confirmar que eres tú')
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
 
-    if (!(await confirmDialog('¿Confirmas enviar esta solicitud ARCO?', { confirmText: 'Enviar solicitud', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Confirmas enviar esta solicitud ARCO?'), { confirmText: tx('Enviar solicitud'), danger: false }))) return
 
     setSaving(true)
     try {
@@ -172,10 +173,10 @@ function NewRequestModal({ notify, confirmDialog, onClose, onCreated }) {
         password: needsPassword ? password : undefined,
         acceptPrivacyNotice: true,
       })
-      notify('Solicitud enviada', 'success')
+      notify(tx('Solicitud enviada'), 'success')
       onCreated()
     } catch (err) {
-      notify(err.response?.data?.message || 'No se pudo enviar la solicitud', 'error')
+      notify(err.response?.data?.message || tx('No se pudo enviar la solicitud'), 'error')
     } finally {
       setSaving(false)
     }
@@ -189,12 +190,12 @@ function NewRequestModal({ notify, confirmDialog, onClose, onCreated }) {
       >
         <ModalCloseButton onClick={onClose} />
         <div className="pr-8">
-          <h2 className="text-lg font-bold text-gray-900">Nueva solicitud ARCO</h2>
-          <p className="text-xs text-gray-400 mt-1">Se manda a nombre de {user?.name} ({user?.email}).</p>
+          <h2 className="text-lg font-bold text-gray-900">{tx('Nueva solicitud ARCO')}</h2>
+          <p className="text-xs text-gray-400 mt-1">{tx('Se manda a nombre de')}{' '}{user?.name} ({user?.email}).</p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">¿Qué quieres hacer?</label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">{tx('¿Qué quieres hacer?')}</label>
           <div className="space-y-2">
             {ARCO_TYPES.map(([value, label, hint]) => (
               <label
@@ -215,7 +216,7 @@ function NewRequestModal({ notify, confirmDialog, onClose, onCreated }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Teléfono (opcional)</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Teléfono (opcional)')}</label>
           <input
             type="tel" className="input" inputMode="numeric" maxLength={10} value={phone}
             onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
@@ -224,22 +225,22 @@ function NewRequestModal({ notify, confirmDialog, onClose, onCreated }) {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Cuéntanos más (opcional)</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Cuéntanos más (opcional)')}</label>
           <textarea
             className="input" rows={3} maxLength={2000} value={details}
             onChange={(e) => setDetails(e.target.value)}
-            placeholder="Ej. qué dato específico quieres corregir"
+            placeholder={tx('Ej. qué dato específico quieres corregir')}
           />
         </div>
 
         <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
           <input type="checkbox" className="mt-0.5" checked={representative} onChange={(e) => setRepresentative(e.target.checked)} />
-          Estoy haciendo esta solicitud a nombre de alguien más (soy su representante)
+         {tx('Estoy haciendo esta solicitud a nombre de alguien más (soy su representante)')}
         </label>
         {representative && (
           <div>
             <input
-              type="text" className="input" placeholder="Nombre de la persona a la que representas"
+              type="text" className="input" placeholder={tx('Nombre de la persona a la que representas')}
               value={representativeName} onChange={(e) => setRepresentativeName(e.target.value)}
             />
             {fieldErrors.representativeName && <p className="text-red-600 text-xs mt-1">{fieldErrors.representativeName}</p>}
@@ -248,20 +249,20 @@ function NewRequestModal({ notify, confirmDialog, onClose, onCreated }) {
 
         {needsPassword && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirma tu contraseña</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Confirma tu contraseña')}</label>
             <input
               type="password" className="input" value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
             />
-            <p className="text-xs text-gray-400 mt-1">Este tipo de solicitud expone/altera datos sensibles — necesitamos confirmar que de verdad eres tú.</p>
+            <p className="text-xs text-gray-400 mt-1">{tx('Este tipo de solicitud expone/altera datos sensibles — necesitamos confirmar que de verdad eres tú.')}</p>
             {fieldErrors.password && <p className="text-red-600 text-xs mt-1">{fieldErrors.password}</p>}
           </div>
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Enviando...' : 'Enviar solicitud'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx('Enviando...') : tx('Enviar solicitud')}</button>
         </div>
       </form>
     </div>

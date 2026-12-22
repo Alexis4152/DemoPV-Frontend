@@ -9,19 +9,20 @@ import IconButton from '../components/IconButton'
 import { TrashIcon } from '../components/icons'
 import useTableSort from '../hooks/useTableSort'
 import SortableTh from '../components/SortableTh'
+import { tx } from '../i18n'
 
 const emptyForm = { name: '', description: '', sections: [], actionGrants: [] }
 const PAGE_SIZES = [10, 20, 50, 100]
 
 // Columnas fijas de la tabla de permisos finos — el orden es el mismo en que se muestran.
 const CRUD_COLUMNS = [
-  { action: 'CREATE', label: 'Agregar' },
-  { action: 'EDIT', label: 'Editar' },
-  { action: 'DELETE', label: 'Eliminar' },
+  { action: 'CREATE', label: tx('Agregar') },
+  { action: 'EDIT', label: tx('Editar') },
+  { action: 'DELETE', label: tx('Eliminar') },
   // Solo Inventario: agregar y quitar piezas (merma, devolución...) y cargar existencias
   // por Excel. Separado de "Editar", que solo edita los datos del producto. Admin/
   // supervisor lo tienen siempre (ver ProductService#canAdjustStock).
-  { action: 'ADJUST_STOCK', label: 'Ajustar stock' },
+  { action: 'ADJUST_STOCK', label: tx('Ajustar stock') },
 ]
 
 // Acciones de mutación configurables por sección (ver SectionAccessService#checkAction en
@@ -136,10 +137,10 @@ export default function Roles() {
    */
   function validateRoleForm() {
     const errors = {}
-    if (!form.name.trim()) errors.name = 'El nombre del rol es obligatorio'
-    else if (form.name.length > 40) errors.name = 'El nombre del rol no puede tener más de 40 caracteres'
-    if (form.description.length > 200) errors.description = 'La descripción no puede tener más de 200 caracteres'
-    if (form.sections.length === 0) errors.sections = 'Selecciona al menos una sección'
+    if (!form.name.trim()) errors.name = tx('El nombre del rol es obligatorio')
+    else if (form.name.length > 40) errors.name = tx('El nombre del rol no puede tener más de 40 caracteres')
+    if (form.description.length > 200) errors.description = tx('La descripción no puede tener más de 200 caracteres')
+    if (form.sections.length === 0) errors.sections = tx('Selecciona al menos una sección')
     return errors
   }
 
@@ -201,13 +202,13 @@ export default function Roles() {
       // backend (ver el catch de abajo) — aquí todavía no se intentó guardar nada.
       setFieldErrors(validationErrors)
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     const confirmMsg = editRole
-      ? `¿Deseas guardar los cambios del rol "${form.name}"?`
-      : `¿Deseas crear el rol "${form.name}"?`
-    if (!(await confirmDialog(confirmMsg, { confirmText: editRole ? 'Guardar cambios' : 'Crear', danger: false }))) return
+      ? tx('¿Deseas guardar los cambios del rol "{0}"?', form.name)
+      : tx('¿Deseas crear el rol "{0}"?', form.name)
+    if (!(await confirmDialog(confirmMsg, { confirmText: editRole ? tx('Guardar cambios') : tx('Crear'), danger: false }))) return
     setLoading(true)
     setError('')
     setFieldErrors({})
@@ -216,7 +217,7 @@ export default function Roles() {
       else await createRole(form)
       closePanel()
       load()
-      notify(editRole ? 'Rol editado correctamente' : 'Rol guardado correctamente', 'success')
+      notify(editRole ? tx('Rol editado correctamente') : tx('Rol guardado correctamente'), 'success')
     } catch (err) {
       // Errores de validación (@Valid o FieldConflictException, ver GlobalExceptionHandler
       // en el backend) traen { campo: mensaje } en `data` — se reparten a `fieldErrors`
@@ -228,9 +229,9 @@ export default function Roles() {
         setError('')
       } else {
         setFieldErrors({})
-        setError(err.response?.data?.message ?? 'Error al guardar')
+        setError(err.response?.data?.message ?? tx('Error al guardar'))
       }
-      notify(editRole ? 'Error al guardar el rol' : 'Error al registrar el rol', 'error')
+      notify(editRole ? tx('Error al guardar el rol') : tx('Error al registrar el rol'), 'error')
     } finally { setLoading(false) }
   }
 
@@ -241,13 +242,13 @@ export default function Roles() {
    * la UI.
    */
   async function handleDelete(r) {
-    if (!(await confirmDialog(`¿Eliminar el rol "${r.name}"?`, { confirmText: 'Eliminar' }))) return
+    if (!(await confirmDialog(tx('¿Eliminar el rol "{0}"?', r.name), { confirmText: tx('Eliminar') }))) return
     try {
       await deleteRole(r.id)
       if (expandedId === r.id) closePanel()
       load()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'Error al eliminar')
+      notify(err.response?.data?.message ?? tx('Error al eliminar'))
     }
   }
 
@@ -273,7 +274,7 @@ export default function Roles() {
           {/* Sin `required` nativo en Nombre a propósito (ver validateRoleForm): el globo
               del navegador se disparaba antes de que este formulario corriera. */}
           <div>
-            <label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
+            <label className="text-xs font-medium text-gray-600">{tx('Nombre')}{' '}<span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
             <input
               className="input"
               disabled={!!editRole?.isSystem}
@@ -283,7 +284,7 @@ export default function Roles() {
             {fieldErrors.name && <p className="text-red-600 text-xs mt-1">{fieldErrors.name}</p>}
           </div>
           <div>
-            <label className="text-xs font-medium text-gray-600">Descripción</label>
+            <label className="text-xs font-medium text-gray-600">{tx('Descripción')}</label>
             <input
               className="input"
               value={form.description}
@@ -295,14 +296,14 @@ export default function Roles() {
 
         <div>
           <label className="text-xs font-medium text-gray-600">
-            Permisos <span className={fieldErrors.sections ? 'text-red-600' : ''}>*</span>
+           {tx('Permisos')}{' '}<span className={fieldErrors.sections ? 'text-red-600' : ''}>*</span>
           </label>
           <div className="mt-1 overflow-x-auto rounded-lg border border-gray-200">
             <table className="w-full text-sm min-w-[560px]">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="text-left px-3 py-2 font-medium text-gray-600">Módulo</th>
-                  <th className="text-center px-3 py-2 font-medium text-gray-600 w-16">Ver</th>
+                  <th className="text-left px-3 py-2 font-medium text-gray-600">{tx('Módulo')}</th>
+                  <th className="text-center px-3 py-2 font-medium text-gray-600 w-16">{tx('Ver')}</th>
                   {CRUD_COLUMNS.map((c) => (
                     <th key={c.action} className="text-center px-3 py-2 font-medium text-gray-600 w-20">{c.label}</th>
                   ))}
@@ -348,15 +349,14 @@ export default function Roles() {
           </div>
           {fieldErrors.sections && <p className="text-red-600 text-xs mt-1">{fieldErrors.sections}</p>}
           <p className="text-xs text-gray-400 mt-1">
-            "Ver" controla si el módulo aparece en el menú. Agregar/Editar/Eliminar solo están disponibles para los
-            módulos con ese nivel de detalle (Inventario, Ventas, Apartados) — sin marcarlos, el rol solo puede ver.
+           {tx('"Ver" controla si el módulo aparece en el menú. Agregar/Editar/Eliminar solo están disponibles para los módulos con ese nivel de detalle (Inventario, Ventas, Apartados) — sin marcarlos, el rol solo puede ver.')}
           </p>
         </div>
 
         {error && <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</p>}
         <div className="flex gap-2 justify-end pt-2">
-          <button type="button" className="btn-secondary" onClick={closePanel}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Guardando...' : 'Guardar'}</button>
+          <button type="button" className="btn-secondary" onClick={closePanel}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={loading}>{loading ? tx('Guardando...') : tx('Guardar')}</button>
         </div>
       </form>
     )
@@ -365,13 +365,13 @@ export default function Roles() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Roles y Permisos</h2>
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Roles y Permisos')}</h2>
         {/* El sistema queda fijo en 4 roles (SUPER_ADMIN, SUPERVISOR, ADMIN, CASHIER) —
             solo un SUPER_ADMIN puede crear roles adicionales (ver RoleController#create
             en el backend, que ya rechaza esto aunque alguien se salte este botón). */}
         {isSuperAdmin && (
           <button className="btn-primary" onClick={openNew}>
-            {expandedId === 'new' ? 'Cancelar' : '+ Nuevo rol'}
+            {expandedId === 'new' ? tx('Cancelar') : tx('+ Nuevo rol')}
           </button>
         )}
       </div>
@@ -381,9 +381,9 @@ export default function Roles() {
         <table className="w-full text-sm min-w-[640px]">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              <SortableTh label="Nombre" sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Descripción</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Secciones</th>
+              <SortableTh label={tx('Nombre')} sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Descripción')}</th>
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Secciones')}</th>
               <th className="text-left px-4 py-3 font-medium text-gray-600"></th>
             </tr>
           </thead>
@@ -391,7 +391,7 @@ export default function Roles() {
             {expandedId === 'new' && (
               <>
                 <tr className="bg-blue-50/40">
-                  <td colSpan={4} className="px-4 py-3 font-medium text-gray-900">▾ Nuevo rol</td>
+                  <td colSpan={4} className="px-4 py-3 font-medium text-gray-900">{tx('▾ Nuevo rol')}</td>
                 </tr>
                 <tr>
                   <td colSpan={4} className="bg-gray-50/60 px-4 py-4">{renderPanel()}</td>
@@ -407,20 +407,20 @@ export default function Roles() {
                   <td className="px-4 py-3 font-medium text-gray-900">
                     {expandedId === r.id ? '▾' : '▸'} {roleLabel(r.name)}
                     {r.isSystem && (
-                      <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">sistema</span>
+                      <span className="ml-2 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">{tx('sistema')}</span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-gray-500">{r.description}</td>
                   <td className="px-4 py-3 text-gray-500">
-                    {r.sections?.length === SECTIONS.length ? 'Todas' : `${r.sections?.length ?? 0} de ${SECTIONS.length}`}
+                    {r.sections?.length === SECTIONS.length ? tx('Todas') : tx('{0} de {1}', r.sections?.length ?? 0, SECTIONS.length)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex gap-2">
                       <button className="text-blue-600 hover:underline text-xs" onClick={(e) => { e.stopPropagation(); toggleEdit(r) }}>
-                        {expandedId === r.id ? 'Cerrar' : 'Habilitar permisos'}
+                        {expandedId === r.id ? tx('Cerrar') : tx('Habilitar permisos')}
                       </button>
                       {!r.isSystem && (
-                        <IconButton icon={TrashIcon} label="Eliminar" variant="danger" onClick={(e) => { e.stopPropagation(); handleDelete(r) }} />
+                        <IconButton icon={TrashIcon} label={tx('Eliminar')} variant="danger" onClick={(e) => { e.stopPropagation(); handleDelete(r) }} />
                       )}
                     </div>
                   </td>
@@ -433,7 +433,7 @@ export default function Roles() {
               </Fragment>
             ))}
             {roles.length === 0 && expandedId !== 'new' && (
-              <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">Sin roles</td></tr>
+              <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-400">{tx('Sin roles')}</td></tr>
             )}
           </tbody>
         </table>
@@ -441,7 +441,7 @@ export default function Roles() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
           <div className="flex items-center gap-2 text-gray-500">
-            <span>Mostrar</span>
+            <span>{tx('Mostrar')}</span>
             <select
               className="input !w-auto py-1"
               value={size}
@@ -449,7 +449,7 @@ export default function Roles() {
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>por página · {totalElements === 0 ? 'sin resultados' : `${from}–${to} de ${totalElements}`}</span>
+            <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0}–{1} de {2}', from, to, totalElements)}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -458,15 +458,15 @@ export default function Roles() {
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
-              ‹ Anterior
+             {tx('‹ Anterior')}
             </button>
-            <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
+            <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
             <button
               className="btn-secondary py-1 px-3 text-xs disabled:opacity-40"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >
-              Siguiente ›
+             {tx('Siguiente ›')}
             </button>
           </div>
         </div>

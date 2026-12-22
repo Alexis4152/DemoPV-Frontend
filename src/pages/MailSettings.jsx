@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getMailConfig, updateMailConfig } from '../api/mailConfig'
 import { useNotify } from '../context/NotifyContext'
+import { tx } from '../i18n'
 
 /**
  * Pantalla "Correo del sistema": administra la ÚNICA cuenta SMTP con la que el backend
@@ -39,8 +40,8 @@ export default function MailSettings() {
   async function handleSave(e) {
     e.preventDefault()
     if (!(await confirmDialog(
-      'Estos cambios afectan el envío de correo de TODAS las tiendas del sistema (tickets, cortes, apartados, recuperación de contraseña). ¿Continuar?',
-      { confirmText: 'Guardar configuración', danger: true }
+      tx('Estos cambios afectan el envío de correo de TODAS las tiendas del sistema (tickets, cortes, apartados, recuperación de contraseña). ¿Continuar?'),
+      { confirmText: tx('Guardar configuración'), danger: true }
     ))) return
     setSaving(true)
     setError('')
@@ -51,23 +52,22 @@ export default function MailSettings() {
       const res = await updateMailConfig(payload)
       setPasswordConfigured(res.data.data.passwordConfigured)
       setNewPassword('')
-      setMessage('Configuración guardada')
-      notify('Configuración de correo actualizada', 'success')
+      setMessage(tx('Configuración guardada'))
+      notify(tx('Configuración de correo actualizada'), 'success')
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo guardar la configuración')
+      setError(err.response?.data?.message || tx('No se pudo guardar la configuración'))
     } finally {
       setSaving(false)
     }
   }
 
-  if (loading || !form) return <p className="text-gray-400 text-sm">Cargando...</p>
+  if (loading || !form) return <p className="text-gray-400 text-sm">{tx('Cargando...')}</p>
 
   return (
     <div className="max-w-xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-1">Correo del sistema</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">{tx('Correo del sistema')}</h1>
       <p className="text-gray-500 text-sm mb-6">
-        Cuenta SMTP única con la que salen los correos de <span className="font-medium">todas las tiendas</span>:
-        tickets de venta, reportes de cierre de caja, apartados y recuperación de contraseña.
+       {tx('Cuenta SMTP única con la que salen los correos de')}{' '}<span className="font-medium">{tx('todas las tiendas')}</span>{tx(': tickets de venta, reportes de cierre de caja, apartados y recuperación de contraseña.')}
       </p>
 
       <form onSubmit={handleSave} className="card space-y-4">
@@ -77,16 +77,15 @@ export default function MailSettings() {
             checked={form.enabled}
             onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
           />
-          <span className="text-sm font-semibold text-gray-800">Envío de correo habilitado</span>
+          <span className="text-sm font-semibold text-gray-800">{tx('Envío de correo habilitado')}</span>
         </label>
         <p className="text-xs text-gray-500 -mt-2">
-          Si lo apagas, el sistema sigue funcionando normal (ventas, cortes, apartados) pero ningún correo sale — solo
-          queda registrado en el log del servidor.
+         {tx('Si lo apagas, el sistema sigue funcionando normal (ventas, cortes, apartados) pero ningún correo sale — solo queda registrado en el log del servidor.')}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 pt-4">
           <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Host SMTP</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Host SMTP')}</label>
             <input
               type="text" className="input" required
               value={form.smtpHost}
@@ -94,7 +93,7 @@ export default function MailSettings() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Puerto</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Puerto')}</label>
             <input
               type="number" className="input" required
               value={form.smtpPort}
@@ -102,7 +101,7 @@ export default function MailSettings() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cuenta (usuario)</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Cuenta (usuario)')}</label>
             <input
               type="email" className="input" required
               value={form.smtpUsername}
@@ -110,24 +109,21 @@ export default function MailSettings() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Contraseña')}</label>
             <input
               type="password" className="input"
-              placeholder={passwordConfigured ? 'Ya hay una guardada — déjalo en blanco para conservarla' : 'Sin configurar'}
+              placeholder={passwordConfigured ? tx('Ya hay una guardada — déjalo en blanco para conservarla') : tx('Sin configurar')}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
             <p className="text-xs text-gray-400 mt-1">
-              Para Gmail, no es tu contraseña normal: es una "contraseña de aplicación" generada desde la
-              configuración de seguridad de esa cuenta de Google.
+             {tx('Para Gmail, no es tu contraseña normal: es una "contraseña de aplicación" generada desde la configuración de seguridad de esa cuenta de Google.')}
             </p>
           </div>
         </div>
 
         <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-lg px-4 py-3">
-          El "De:" de cada correo siempre sale con esta cuenta (Gmail no permite mandar con un remitente distinto al
-          autenticado) — lo que cambia por tienda es el nombre visible y el "Responder a", configurables por cada
-          tienda en Datos de la tienda → Correo de contacto.
+         {tx('El "De:" de cada correo siempre sale con esta cuenta (Gmail no permite mandar con un remitente distinto al autenticado) — lo que cambia por tienda es el nombre visible y el "Responder a", configurables por cada tienda en Datos de la tienda → Correo de contacto.')}
         </div>
 
         {error && (
@@ -138,7 +134,7 @@ export default function MailSettings() {
         )}
 
         <button className="btn-primary" disabled={saving}>
-          {saving ? 'Guardando...' : 'Guardar configuración'}
+          {saving ? tx('Guardando...') : tx('Guardar configuración')}
         </button>
       </form>
     </div>

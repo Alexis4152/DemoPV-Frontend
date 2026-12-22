@@ -12,9 +12,16 @@ function withOpacity(variableName) {
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
+  // Modo oscuro por clase en <html> (context/ThemeContext.jsx), solo dentro del sistema.
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
+        // Gris de Tailwind leído de variables CSS (mismos valores que el default, ver index.css)
+        // para poder invertirlo en modo oscuro sin agregar dark: a cada clase.
+        gray: Object.fromEntries(
+          [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((n) => [n, withOpacity(`--gray-${n}`)])
+        ),
         // Paleta de marca — se sobreescribe "purple" porque toda la app ya usa
         // clases purple-* como color de acento. Apunta a variables CSS (ver
         // src/utils/theme.js e index.css) para que cada tienda pueda tener su

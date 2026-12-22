@@ -10,6 +10,7 @@ import ShortagesTab from './cashcuts/ShortagesTab'
 import ReportRecipientsCard from './cashcuts/ReportRecipientsCard'
 import { getPendingShortageTotal } from '../api/shortages'
 import { getUnresolvedCountDifferenceCount } from '../api/cashCuts'
+import { tx } from '../i18n'
 
 /**
  * Página "Cortes de Caja", en pestañas:
@@ -41,19 +42,19 @@ export default function CashCuts() {
   useEffect(() => { loadBadges() }, [isAdmin])
 
   const tabs = [
-    { key: 'mine', label: 'Mi caja' },
+    { key: 'mine', label: tx('Mi caja') },
     ...(isAdmin ? [
-      { key: 'registers', label: 'Cajas', badge: unresolved > 0 ? unresolved : null },
-      { key: 'shortages', label: 'Faltantes', badge: shortageTotal > 0 ? '•' : null },
-      { key: 'history', label: 'Historial', badge: unresolvedArqueos > 0 ? unresolvedArqueos : null },
-      { key: 'reimbursements', label: 'Reembolsos', badge: pendingTotal > 0 ? '•' : null },
-      { key: 'settings', label: 'Configuración' },
+      { key: 'registers', label: tx('Cajas'), badge: unresolved > 0 ? unresolved : null },
+      { key: 'shortages', label: tx('Faltantes'), badge: shortageTotal > 0 ? '•' : null },
+      { key: 'history', label: tx('Historial'), badge: unresolvedArqueos > 0 ? unresolvedArqueos : null },
+      { key: 'reimbursements', label: tx('Reembolsos'), badge: pendingTotal > 0 ? '•' : null },
+      { key: 'settings', label: tx('Configuración') },
     ] : []),
   ]
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-900 mb-4">Cortes de Caja</h2>
+      <h2 className="text-2xl font-bold text-gray-900 mb-4">{tx('Cortes de Caja')}</h2>
 
       {tabs.length > 1 && (
         <div role="tablist" className="flex flex-wrap gap-1 border-b border-gray-200 mb-6">

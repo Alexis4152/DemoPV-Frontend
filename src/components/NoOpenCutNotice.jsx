@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getOpenCashCut } from '../api/cashCuts'
+import { tx } from '../i18n'
 
 /**
  * Corte de caja abierto del usuario en sesión: `undefined` mientras carga, `null` si no
@@ -22,7 +23,7 @@ export function useMyOpenCut(enabled = true) {
 export default function NoOpenCutNotice({ action, className = 'mb-4' }) {
   return (
     <div className={`bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg px-4 py-3 ${className}`}>
-      ⚠️ No hay corte de caja abierto. Debes <Link to="/cash-cuts" className="underline font-semibold">abrir un corte</Link> antes de poder {action}.
+     {tx('⚠️ No hay corte de caja abierto. Debes')}{' '}<Link to="/cash-cuts" className="underline font-semibold">{tx('abrir un corte')}</Link>{' '}{tx('antes de poder')}{' '}{action}.
     </div>
   )
 }

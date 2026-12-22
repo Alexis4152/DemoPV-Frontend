@@ -7,6 +7,7 @@ import { nonCashRefundsToMovements, useNonCashRefunds } from './NonCashRefunds'
 import { beforeOpeningToMovements, useBeforeOpeningMovements } from './BeforeOpening'
 import { MovementBadge, Pagination, SignedAmount, fmtTime, signedCashAmount } from './common'
 import CutSaleItems from './CutSaleItems'
+import { tx } from '../../i18n'
 
 // Valor por el que se ordena cada columna. El monto va con signo (salidas negativas),
 // igual que se muestra.
@@ -69,20 +70,20 @@ export default function CutMovementsTable({ cutId, movements: cashMovements, rel
   return (
     <div className={card ? 'card p-0 overflow-hidden' : 'border border-gray-100 rounded-lg overflow-hidden'}>
       <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap justify-between gap-2">
-        <h3 className="font-semibold text-gray-900">Movimientos del turno</h3>
-        <span className="text-xs text-gray-500">Esperado = fondo + ventas en efectivo + entradas − salidas</span>
+        <h3 className="font-semibold text-gray-900">{tx('Movimientos del turno')}</h3>
+        <span className="text-xs text-gray-500">{tx('Esperado = fondo + ventas en efectivo + entradas − salidas')}</span>
       </div>
       {cancelled.some((r) => r.byOther) && <div className="px-4 pt-3"><CancelledByOtherNotice rows={cancelled} /></div>}
       <div className="overflow-x-auto">
         <table className="w-full text-sm min-w-[720px]">
           <thead className="bg-gray-50">
             <tr>
-              <SortableTh label="Hora" sortKey="time" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-              <SortableTh label="Tipo" sortKey="type" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-              <SortableTh label="Concepto" sortKey="concept" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-              <SortableTh label="Registró" sortKey="by" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
-              <th className="px-4 py-2 font-medium text-gray-600 text-left">Comprobante</th>
-              <SortableTh label="Monto" sortKey="amount" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
+              <SortableTh label={tx('Hora')} sortKey="time" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+              <SortableTh label={tx('Tipo')} sortKey="type" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+              <SortableTh label={tx('Concepto')} sortKey="concept" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+              <SortableTh label={tx('Registró')} sortKey="by" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" />
+              <th className="px-4 py-2 font-medium text-gray-600 text-left">{tx('Comprobante')}</th>
+              <SortableTh label={tx('Monto')} sortKey="amount" sort={movSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -96,19 +97,19 @@ export default function CutMovementsTable({ cutId, movements: cashMovements, rel
                   {m.detail && <div className="text-xs text-gray-500">{m.detail}</div>}
                   {m.saleId && (
                     <button type="button" className="text-xs text-purple-700 hover:underline mt-0.5" onClick={() => toggleItems(m.id)}>
-                      {openItems.has(m.id) ? '▴ Ocultar productos' : '▾ Ver productos'}
+                      {openItems.has(m.id) ? tx('▴ Ocultar productos') : tx('▾ Ver productos')}
                     </button>
                   )}
-                  {m.person && <div className="text-xs text-gray-500">{m.type === 'CONTRIBUTION' ? 'Puso' : 'Persona'}: {m.person.name}</div>}
+                  {m.person && <div className="text-xs text-gray-500">{m.type === 'CONTRIBUTION' ? tx('Puso') : tx('Persona')}: {m.person.name}</div>}
                   {m.type === 'CONTRIBUTION' && m.reimbursementId && pendingIds && (
                     <span className={`inline-block mt-1 px-2 py-0.5 rounded text-xs font-semibold ${pendingIds.has(m.reimbursementId) ? 'bg-amber-100 text-amber-800' : 'bg-green-100 text-green-800'}`}>
-                      Reembolsable · {pendingIds.has(m.reimbursementId) ? 'pendiente' : 'pagado'}
+                     {tx('Reembolsable ·')}{' '}{pendingIds.has(m.reimbursementId) ? tx('pendiente') : tx('pagado')}
                     </span>
                   )}
                 </td>
                 <td className="px-4 py-2">{m.registeredBy?.name ?? '—'}</td>
                 <td className="px-4 py-2">
-                  {m.receiptPath ? <a className="text-purple-700 hover:underline" href={resolveMediaUrl(m.receiptPath)} target="_blank" rel="noopener noreferrer">Ver foto</a> : <span className="text-gray-400">—</span>}
+                  {m.receiptPath ? <a className="text-purple-700 hover:underline" href={resolveMediaUrl(m.receiptPath)} target="_blank" rel="noopener noreferrer">{tx('Ver foto')}</a> : <span className="text-gray-400">—</span>}
                 </td>
                 <td className="px-4 py-2 text-right whitespace-nowrap"><SignedAmount type={m.type} amount={m.amount} cashEffect={m.cashEffect} /></td>
               </tr>
@@ -120,7 +121,7 @@ export default function CutMovementsTable({ cutId, movements: cashMovements, rel
               </Fragment>
             ))}
             {movements.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-400">Sin movimientos en este turno</td></tr>
+              <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-400">{tx('Sin movimientos en este turno')}</td></tr>
             )}
           </tbody>
         </table>

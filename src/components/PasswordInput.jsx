@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { tx } from '../i18n'
 
 /**
  * Input de contraseña con botón de ojito para mostrar/ocultar el texto mientras se
@@ -19,7 +20,7 @@ export default function PasswordInput({ className = '', ...props }) {
         type="button"
         onClick={() => setVisible((v) => !v)}
         tabIndex={-1}
-        title={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        title={visible ? tx('Ocultar contraseña') : tx('Mostrar contraseña')}
         className="absolute right-0 top-0 h-full px-3 flex items-center text-gray-400 hover:text-gray-600"
       >
         {visible ? (

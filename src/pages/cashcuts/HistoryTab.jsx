@@ -11,11 +11,12 @@ import { CountBadge, Modal, Pagination, SummaryRow, fmt, fmtDate } from './commo
 import CutMovementsTable from './CutMovementsTable'
 import useTableSort from '../../hooks/useTableSort'
 import SortableTh from '../../components/SortableTh'
+import { tx } from '../../i18n'
 
 const EMPTY_FILTERS = { from: '', to: '', status: '', userId: '', arqueoStatus: '' }
 
 // Un corte cerrado sin `closedBy` lo cerró el job automático del backend: "Sistema".
-const closedByLabel = (c) => c.status !== 'CLOSED' ? '—' : (c.closedBy?.name ?? 'Sistema')
+const closedByLabel = (c) => c.status !== 'CLOSED' ? '—' : (c.closedBy?.name ?? tx('Sistema'))
 
 /**
  * Estado del correo del reporte de fin de día (ver CashDayReportService en el backend):
@@ -28,19 +29,19 @@ function dayReportBadge(r) {
   const to = r.sentTo ? ` a ${r.sentTo.split(',').join(', ')}` : ''
   if (r.status === 'SENT') {
     if (r.resentAt || r.reportTrigger === 'RESEND') {
-      return { label: 'Reenviado', cls: 'bg-purple-100 text-purple-700', title: `Reenviado desde el historial ${fmtDate(r.resentAt ?? r.sentAt)}${to}` }
+      return { label: tx('Reenviado'), cls: 'bg-purple-100 text-purple-700', title: tx('Reenviado desde el historial {0}{1}', fmtDate(r.resentAt ?? r.sentAt), to) }
     }
     if (r.reportTrigger === 'SCHEDULED') {
-      return { label: 'Enviado automático', cls: 'bg-sky-100 text-sky-700', title: `No se hizo el fin de día de la caja; el sistema lo envió solo ${fmtDate(r.sentAt)}${to}` }
+      return { label: tx('Enviado automático'), cls: 'bg-sky-100 text-sky-700', title: tx('No se hizo el fin de día de la caja; el sistema lo envió solo {0}{1}', fmtDate(r.sentAt), to) }
     }
-    return { label: 'Enviado', cls: 'bg-green-100 text-green-700', title: `Enviado al hacer el fin de día ${fmtDate(r.sentAt)}${to}` }
+    return { label: tx('Enviado'), cls: 'bg-green-100 text-green-700', title: tx('Enviado al hacer el fin de día {0}{1}', fmtDate(r.sentAt), to) }
   }
   const tries = `${r.attempts} intento(s)`
   const err = r.lastError ? ` · ${r.lastError}` : ''
   if (r.status === 'PENDING') {
-    return { label: 'Reintentando', cls: 'bg-amber-100 text-amber-800', title: `${tries}; reintenta cada 5 min hasta ${fmtDate(r.retryUntil)}${err}` }
+    return { label: tx('Reintentando'), cls: 'bg-amber-100 text-amber-800', title: tx('{0}; reintenta cada 5 min hasta {1}{2}', tries, fmtDate(r.retryUntil), err) }
   }
-  return { label: 'No enviado', cls: 'bg-red-100 text-red-700', title: `${tries}; ya no se reintenta, reenvíalo con el botón de enviar${err}` }
+  return { label: tx('No enviado'), cls: 'bg-red-100 text-red-700', title: tx('{0}; ya no se reintenta, reenvíalo con el botón de enviar{1}', tries, err) }
 }
 
 /** Mensaje de error de una descarga (con responseType blob el JSON del error llega como Blob). */
@@ -103,17 +104,17 @@ export default function HistoryTab({ onChanged }) {
     try {
       await downloadDayReportExcel(c.id)
     } catch (err) {
-      notify(await blobErrorMessage(err, 'No se pudo descargar el reporte'), 'error')
+      notify(await blobErrorMessage(err, tx('No se pudo descargar el reporte')), 'error')
     } finally {
       setBusyCutId(null)
     }
   }
 
   async function handleResend(c) {
-    const where = c.cashRegister?.name ? ` de ${c.cashRegister.name}` : ''
+    const where = c.cashRegister?.name ? tx(' de {0}', c.cashRegister.name) : ''
     if (!(await confirmDialog(
-      `¿Reenviar por correo el reporte de fin de día${where} a todos los destinatarios de la tienda? Les llegará aunque ya lo hubieran recibido.`,
-      { confirmText: 'Reenviar' }
+      tx('¿Reenviar por correo el reporte de fin de día{0} a todos los destinatarios de la tienda? Les llegará aunque ya lo hubieran recibido.', where),
+      { confirmText: tx('Reenviar') }
     ))) return
     setBusyCutId(c.id)
     try {
@@ -121,7 +122,7 @@ export default function HistoryTab({ onChanged }) {
       notify(r.data.message, r.data.data?.status === 'SENT' ? 'success' : 'error')
       setReloadKey((k) => k + 1)
     } catch (err) {
-      notify(err.response?.data?.message || 'No se pudo reenviar el reporte', 'error')
+      notify(err.response?.data?.message || tx('No se pudo reenviar el reporte'), 'error')
     } finally {
       setBusyCutId(null)
     }
@@ -141,38 +142,38 @@ export default function HistoryTab({ onChanged }) {
     <>
       <div className="card mb-4 flex flex-wrap gap-3 items-end">
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Desde</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Desde')}</label>
           <input type="date" className="input" value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
         </div>
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Hasta</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Hasta')}</label>
           <input type="date" className="input" value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
         </div>
         <div className="w-40">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Estado</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Estado')}</label>
           <select className="input" value={filters.status} onChange={(e) => setFilter({ status: e.target.value })}>
-            <option value="">Todos</option>
-            <option value="OPEN">Abierto</option>
-            <option value="CLOSED">Cerrado</option>
+            <option value="">{tx('Todos')}</option>
+            <option value="OPEN">{tx('Abierto')}</option>
+            <option value="CLOSED">{tx('Cerrado')}</option>
           </select>
         </div>
         <div className="w-48">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Cajero</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Cajero')}</label>
           <select className="input" value={filters.userId} onChange={(e) => setFilter({ userId: e.target.value })}>
-            <option value="">Todos</option>
+            <option value="">{tx('Todos')}</option>
             {cashiers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
         <div className="w-48">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Diferencia de arqueo</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Diferencia de arqueo')}</label>
           <select className="input" value={filters.arqueoStatus} onChange={(e) => setFilter({ arqueoStatus: e.target.value })}>
-            <option value="">Todas</option>
-            <option value="DIFFERENCE">Pendiente de resolver</option>
-            <option value="RESOLVED">Resuelta</option>
+            <option value="">{tx('Todas')}</option>
+            <option value="DIFFERENCE">{tx('Pendiente de resolver')}</option>
+            <option value="RESOLVED">{tx('Resuelta')}</option>
           </select>
         </div>
         {hasFilters && (
-          <button type="button" className="btn-secondary text-sm" onClick={() => { setFilters(EMPTY_FILTERS); setPage(0) }}>Limpiar filtros</button>
+          <button type="button" className="btn-secondary text-sm" onClick={() => { setFilters(EMPTY_FILTERS); setPage(0) }}>{tx('Limpiar filtros')}</button>
         )}
       </div>
 
@@ -182,15 +183,15 @@ export default function HistoryTab({ onChanged }) {
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
                 <SortableTh label="#" sortKey="id" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Caja" sortKey="register" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Apertura" sortKey="opened" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Cierre" sortKey="closed" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Cajero" sortKey="cashier" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Cerrado por</th>
-                <SortableTh label="Ventas" sortKey="sales" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Arqueo</th>
-                <SortableTh label="Estado" sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Fin de día</th>
+                <SortableTh label={tx('Caja')} sortKey="register" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Apertura')} sortKey="opened" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Cierre')} sortKey="closed" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Cajero')} sortKey="cashier" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Cerrado por')}</th>
+                <SortableTh label={tx('Ventas')} sortKey="sales" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Arqueo')}</th>
+                <SortableTh label={tx('Estado')} sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Fin de día')}</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-600"></th>
               </tr>
             </thead>
@@ -208,19 +209,19 @@ export default function HistoryTab({ onChanged }) {
                     <td className="px-4 py-3 font-semibold text-gray-900">{fmt(c.totalSales)}</td>
                     <td className="px-4 py-3">
                       {c.status !== 'CLOSED' ? '—'
-                        : diff == null ? <span className="text-xs text-amber-800">No contado</span>
-                        : diff === 0 ? <span className="text-xs text-green-700 font-semibold">Cuadra</span>
-                        : <span className={`text-xs font-semibold ${diff < 0 ? 'text-red-700' : 'text-amber-800'}`}>{diff < 0 ? 'Faltante' : 'Sobrante'} {fmt(Math.abs(diff))}</span>}
+                        : diff == null ? <span className="text-xs text-amber-800">{tx('No contado')}</span>
+                        : diff === 0 ? <span className="text-xs text-green-700 font-semibold">{tx('Cuadra')}</span>
+                        : <span className={`text-xs font-semibold ${diff < 0 ? 'text-red-700' : 'text-amber-800'}`}>{diff < 0 ? tx('Faltante') : tx('Sobrante')} {fmt(Math.abs(diff))}</span>}
                       {c.arqueoStatus === 'DIFFERENCE' && (
-                        <button type="button" className="block mt-1 btn-secondary !py-0.5 !px-2 text-xs" onClick={() => setResolving(c)}>Resolver</button>
+                        <button type="button" className="block mt-1 btn-secondary !py-0.5 !px-2 text-xs" onClick={() => setResolving(c)}>{tx('Resolver')}</button>
                       )}
                       {c.arqueoStatus === 'RESOLVED' && (
-                        <span className="block mt-0.5 text-xs text-gray-500">Resuelta · {ARQUEO_RESOLUTION_LABELS[c.arqueoResolution]}</span>
+                        <span className="block mt-0.5 text-xs text-gray-500">{tx('Resuelta ·')}{' '}{ARQUEO_RESOLUTION_LABELS[c.arqueoResolution]}</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-medium px-2 py-1 rounded-full ${c.status === 'OPEN' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-                        {c.status === 'OPEN' ? 'Abierto' : 'Cerrado'}
+                        {c.status === 'OPEN' ? tx('Abierto') : tx('Cerrado')}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -231,20 +232,20 @@ export default function HistoryTab({ onChanged }) {
                         )
                       })() : c.dayReportAvailable ? (
                         // Corte de antes de que se guardara el envío: no se sabe si llegó.
-                        <span className="text-xs text-gray-400" title="Corte anterior al seguimiento de envíos: no se sabe si el correo llegó. Si hace falta, reenvíalo.">—</span>
+                        <span className="text-xs text-gray-400" title={tx('Corte anterior al seguimiento de envíos: no se sabe si el correo llegó. Si hace falta, reenvíalo.')}>—</span>
                       ) : c.status === 'CLOSED' ? (
-                        <span className="text-xs text-gray-500" title="Este corte todavía no entra en un fin de día de su caja">Pendiente</span>
+                        <span className="text-xs text-gray-500" title={tx('Este corte todavía no entra en un fin de día de su caja')}>{tx('Pendiente')}</span>
                       ) : <span className="text-xs text-gray-400">—</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1.5">
-                        <IconButton icon={EyeIcon} label="Ver" variant="primary" onClick={() => setDetail(c)} />
+                        <IconButton icon={EyeIcon} label={tx('Ver')} variant="primary" onClick={() => setDetail(c)} />
                         {c.dayReportAvailable && (
                           <>
                             {canDownloadDayReport && (
-                              <IconButton icon={DownloadIcon} label="Descargar reporte de fin de día (Excel)" onClick={() => handleDownload(c)} disabled={busyCutId === c.id} />
+                              <IconButton icon={DownloadIcon} label={tx('Descargar reporte de fin de día (Excel)')} onClick={() => handleDownload(c)} disabled={busyCutId === c.id} />
                             )}
-                            <IconButton icon={SendIcon} label="Reenviar reporte de fin de día por correo" variant={c.dayReport?.status === 'FAILED' ? 'danger' : 'purple'} onClick={() => handleResend(c)} disabled={busyCutId === c.id} />
+                            <IconButton icon={SendIcon} label={tx('Reenviar reporte de fin de día por correo')} variant={c.dayReport?.status === 'FAILED' ? 'danger' : 'purple'} onClick={() => handleResend(c)} disabled={busyCutId === c.id} />
                           </>
                         )}
                       </div>
@@ -253,7 +254,7 @@ export default function HistoryTab({ onChanged }) {
                 )
               })}
               {cuts.length === 0 && (
-                <tr><td colSpan={11} className="px-4 py-8 text-center text-gray-400">Sin cortes</td></tr>
+                <tr><td colSpan={11} className="px-4 py-8 text-center text-gray-400">{tx('Sin cortes')}</td></tr>
               )}
             </tbody>
           </table>
@@ -294,22 +295,22 @@ export function CutDetailModal({ cut, onClose }) {
   const diff = cut.cashDifference != null ? Number(cut.cashDifference) : null
 
   return (
-    <Modal title={`Corte #${cut.id}`} subtitle={`${cut.cashRegister?.name ? `${cut.cashRegister.name} · ` : ''}${cut.user?.name ?? ''}`} onClose={onClose} wide="xl">
+    <Modal title={tx('Corte #{0}', cut.id)} subtitle={`${cut.cashRegister?.name ? `${cut.cashRegister.name} · ` : ''}${cut.user?.name ?? ''}`} onClose={onClose} wide="xl">
       <div className="space-y-4 text-sm">
         <div className="space-y-1.5">
-          <SummaryRow label="Apertura">{fmtDate(cut.openedAt)}</SummaryRow>
-          <SummaryRow label="Cierre">{fmtDate(cut.closedAt)}</SummaryRow>
-          <SummaryRow label="Cerrado por">{closedByLabel(cut)}</SummaryRow>
+          <SummaryRow label={tx('Apertura')}>{fmtDate(cut.openedAt)}</SummaryRow>
+          <SummaryRow label={tx('Cierre')}>{fmtDate(cut.closedAt)}</SummaryRow>
+          <SummaryRow label={tx('Cerrado por')}>{closedByLabel(cut)}</SummaryRow>
         </div>
 
         {cut.expectedOpeningAmount != null && (
           <div className="bg-gray-50 rounded-lg p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-gray-600">Recepción de la caja</p>
-            <SummaryRow label={`Debía recibir${cut.previousUserName ? ` (de ${cut.previousUserName})` : ''}`}>{fmt(cut.expectedOpeningAmount)}</SummaryRow>
-            <SummaryRow label="Contó al recibir">{fmt(Number(cut.expectedOpeningAmount) + Number(cut.handoverDifference ?? 0))}</SummaryRow>
+            <p className="text-xs font-semibold text-gray-600">{tx('Recepción de la caja')}</p>
+            <SummaryRow label={tx('Debía recibir{0}', cut.previousUserName ? tx(' (de {0})', cut.previousUserName) : '')}>{fmt(cut.expectedOpeningAmount)}</SummaryRow>
+            <SummaryRow label={tx('Contó al recibir')}>{fmt(Number(cut.expectedOpeningAmount) + Number(cut.handoverDifference ?? 0))}</SummaryRow>
             {Number(cut.handoverDifference ?? 0) !== 0 && (
               <p className={cut.handoverStatus === 'RESOLVED' ? 'text-gray-600' : 'text-red-700'}>
-                Diferencia {fmt(cut.handoverDifference)} · {cut.handoverStatus === 'RESOLVED' ? 'resuelta' : 'pendiente de resolver'}
+                {tx('Diferencia')}{' '}{fmt(cut.handoverDifference)} · {cut.handoverStatus === 'RESOLVED' ? tx('resuelta') : tx('pendiente de resolver')}
               </p>
             )}
             {cut.receiveNote && <p className="text-gray-600">«{cut.receiveNote}»</p>}
@@ -317,59 +318,59 @@ export function CutDetailModal({ cut, onClose }) {
         )}
 
         <div className="space-y-1.5">
-          <SummaryRow label="Fondo inicial">{fmt(s.openingAmount)}</SummaryRow>
-          <SummaryRow label="Transacciones">{s.totalTransactions ?? 0}</SummaryRow>
-          <SummaryRow label="  · Efectivo">{fmt(s.cashSales)}</SummaryRow>
-          <SummaryRow label="  · Tarjeta">{fmt(s.cardSales)}</SummaryRow>
-          <SummaryRow label="  · Transferencia">{fmt(s.transferSales)}</SummaryRow>
-          <SummaryRow label="Total ventas">{fmt(s.totalSales)}</SummaryRow>
-          {s.cancelledCount > 0 && <p className="text-red-600">Ventas canceladas ({s.cancelledCount}): −{fmt(s.cancelledTotal)}</p>}
-          <SummaryRow label="Entradas">+{fmt(summary?.entriesTotal ?? cut.entriesTotal)}</SummaryRow>
-          <SummaryRow label="Gastos">−{fmt(summary?.expensesTotal ?? cut.expenses)}</SummaryRow>
-          <SummaryRow label="Retiros">−{fmt(summary?.withdrawalsTotal ?? cut.withdrawalsTotal)}</SummaryRow>
-          <SummaryRow label="Reembolsos pagados">−{fmt(summary?.reimbursementsTotal ?? cut.reimbursementsTotal)}</SummaryRow>
+          <SummaryRow label={tx('Fondo inicial')}>{fmt(s.openingAmount)}</SummaryRow>
+          <SummaryRow label={tx('Transacciones')}>{s.totalTransactions ?? 0}</SummaryRow>
+          <SummaryRow label={tx('  · Efectivo')}>{fmt(s.cashSales)}</SummaryRow>
+          <SummaryRow label={tx('  · Tarjeta')}>{fmt(s.cardSales)}</SummaryRow>
+          <SummaryRow label={tx('  · Transferencia')}>{fmt(s.transferSales)}</SummaryRow>
+          <SummaryRow label={tx('Total ventas')}>{fmt(s.totalSales)}</SummaryRow>
+          {s.cancelledCount > 0 && <p className="text-red-600">{tx('Ventas canceladas (')}{s.cancelledCount}): −{fmt(s.cancelledTotal)}</p>}
+          <SummaryRow label={tx('Entradas')}>+{fmt(summary?.entriesTotal ?? cut.entriesTotal)}</SummaryRow>
+          <SummaryRow label={tx('Gastos')}>−{fmt(summary?.expensesTotal ?? cut.expenses)}</SummaryRow>
+          <SummaryRow label={tx('Retiros')}>−{fmt(summary?.withdrawalsTotal ?? cut.withdrawalsTotal)}</SummaryRow>
+          <SummaryRow label={tx('Reembolsos pagados')}>−{fmt(summary?.reimbursementsTotal ?? cut.reimbursementsTotal)}</SummaryRow>
           {Number(summary?.loansOutTotal ?? cut.loansOutTotal) > 0 && (
-            <SummaryRow label="Préstamos a otras cajas">−{fmt(summary?.loansOutTotal ?? cut.loansOutTotal)}</SummaryRow>
+            <SummaryRow label={tx('Préstamos a otras cajas')}>−{fmt(summary?.loansOutTotal ?? cut.loansOutTotal)}</SummaryRow>
           )}
           {Number(summary?.refundsTotal ?? cut.refundsTotal) > 0 && (
-            <SummaryRow label="Devoluciones de ventas">−{fmt(summary?.refundsTotal ?? cut.refundsTotal)}</SummaryRow>
+            <SummaryRow label={tx('Devoluciones de ventas')}>−{fmt(summary?.refundsTotal ?? cut.refundsTotal)}</SummaryRow>
           )}
           <div className="border-t border-gray-100 pt-1.5">
-            <SummaryRow label="Efectivo esperado" strong>{fmt(closed ? cut.closingAmount : summary?.expectedCash)}</SummaryRow>
+            <SummaryRow label={tx('Efectivo esperado')} strong>{fmt(closed ? cut.closingAmount : summary?.expectedCash)}</SummaryRow>
           </div>
           {Number(summary?.cardRefunds) > 0 && (
-            <SummaryRow label="Devoluciones con tarjeta (informativo)">{fmt(summary.cardRefunds)}</SummaryRow>
+            <SummaryRow label={tx('Devoluciones con tarjeta (informativo)')}>{fmt(summary.cardRefunds)}</SummaryRow>
           )}
           {Number(summary?.transferRefunds) > 0 && (
-            <SummaryRow label="Devoluciones con transferencia (informativo)">{fmt(summary.transferRefunds)}</SummaryRow>
+            <SummaryRow label={tx('Devoluciones con transferencia (informativo)')}>{fmt(summary.transferRefunds)}</SummaryRow>
           )}
         </div>
 
         {closed && (
           <div className="bg-gray-50 rounded-lg p-3 space-y-1.5">
-            <p className="text-xs font-semibold text-gray-600">Arqueo</p>
+            <p className="text-xs font-semibold text-gray-600">{tx('Arqueo')}</p>
             {cut.countedAmount != null ? (
               <>
-                <SummaryRow label="Contado">{fmt(cut.countedAmount)}</SummaryRow>
-                <SummaryRow label="Diferencia">
+                <SummaryRow label={tx('Contado')}>{fmt(cut.countedAmount)}</SummaryRow>
+                <SummaryRow label={tx('Diferencia')}>
                   <span className={diff === 0 ? 'text-green-700' : diff < 0 ? 'text-red-700' : 'text-amber-800'}>
-                    {diff === 0 ? 'Cuadra' : `${diff < 0 ? 'Faltante' : 'Sobrante'} ${fmt(Math.abs(diff))}`}
+                    {diff === 0 ? tx('Cuadra') : `${diff < 0 ? tx('Faltante') : tx('Sobrante')} ${fmt(Math.abs(diff))}`}
                   </span>
                 </SummaryRow>
               </>
-            ) : <p className="text-amber-800">No se contó el efectivo.</p>}
+            ) : <p className="text-amber-800">{tx('No se contó el efectivo.')}</p>}
             <CountBadge method={cut.countMethod} name={cut.countedBy?.name} />
             {cut.countEvidencePath && (
-              <a className="block text-purple-700 hover:underline" href={resolveMediaUrl(cut.countEvidencePath)} target="_blank" rel="noopener noreferrer">Ver evidencia del conteo</a>
+              <a className="block text-purple-700 hover:underline" href={resolveMediaUrl(cut.countEvidencePath)} target="_blank" rel="noopener noreferrer">{tx('Ver evidencia del conteo')}</a>
             )}
-            {cut.handoverAmount != null && <SummaryRow label="Dejó en caja">{fmt(cut.handoverAmount)}</SummaryRow>}
+            {cut.handoverAmount != null && <SummaryRow label={tx('Dejó en caja')}>{fmt(cut.handoverAmount)}</SummaryRow>}
             {cut.arqueoStatus === 'RESOLVED' && (
               <p className="text-gray-600">
-                Resuelta como <strong>{ARQUEO_RESOLUTION_LABELS[cut.arqueoResolution]}</strong> por {cut.arqueoResolvedBy?.name ?? '—'}
+                {tx('Resuelta como')}{' '}<strong>{ARQUEO_RESOLUTION_LABELS[cut.arqueoResolution]}</strong>{' '}{tx('por')}{' '}{cut.arqueoResolvedBy?.name ?? '—'}
                 {cut.arqueoResolutionNote ? ` · «${cut.arqueoResolutionNote}»` : ''}
               </p>
             )}
-            {cut.arqueoStatus === 'DIFFERENCE' && <p className="text-red-700 font-semibold">Diferencia pendiente de resolver</p>}
+            {cut.arqueoStatus === 'DIFFERENCE' && <p className="text-red-700 font-semibold">{tx('Diferencia pendiente de resolver')}</p>}
           </div>
         )}
 

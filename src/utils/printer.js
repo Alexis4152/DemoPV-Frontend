@@ -1,6 +1,7 @@
 import qz from 'qz-tray'
 import { getSaleTicketEscPos, getSaleDrawerKick } from '../api/sales'
 import { getQzCertificate, signQzData } from '../api/qz'
+import { tx } from '../i18n'
 
 /**
  * Puente con la impresora térmica de tickets (USB) y el cajón de dinero (conectado por
@@ -37,7 +38,7 @@ function ensureSecurityConfigured() {
     getQzCertificate()
       .then((r) => resolve(r.data.data))
       .catch((err) => {
-        console.error('[QZ] No se pudo obtener el certificado de firma', err)
+        console.error(tx('[QZ] No se pudo obtener el certificado de firma'), err)
         reject(err)
       })
   }, { rejectOnFailure: true })
@@ -46,7 +47,7 @@ function ensureSecurityConfigured() {
     signQzData(toSign)
       .then((r) => resolve(r.data.data))
       .catch((err) => {
-        console.error('[QZ] No se pudo firmar la conexión', err)
+        console.error(tx('[QZ] No se pudo firmar la conexión'), err)
         reject(err)
       })
   })
@@ -60,7 +61,7 @@ async function ensureConnected() {
     await qz.websocket.connect({ retries: 2, delay: 1 })
   } catch (err) {
     throw new Error(
-      'No se pudo conectar con QZ Tray. Verifica que esté instalado y corriendo en esta computadora (https://qz.io/download/).'
+      tx('No se pudo conectar con QZ Tray. Verifica que esté instalado y corriendo en esta computadora (https://qz.io/download/).')
     )
   }
 }
@@ -107,7 +108,7 @@ export async function listPrinters() {
 export async function printSaleTicket(saleId) {
   const res = await getSaleTicketEscPos(saleId)
   const hex = res.data?.data
-  if (!hex) throw new Error('El servidor no devolvió el contenido del ticket.')
+  if (!hex) throw new Error(tx('El servidor no devolvió el contenido del ticket.'))
 
   await ensureConnected()
 
@@ -128,7 +129,7 @@ export async function printSaleTicket(saleId) {
     await qz.print(config, data)
   } catch (err) {
     throw new Error(
-      `No se pudo imprimir el ticket (¿está encendida y conectada la impresora "${printer}"?): ${err?.message || err}`
+      tx('No se pudo imprimir el ticket (¿está encendida y conectada la impresora "{0}"?): {1}', printer, err?.message || err)
     )
   }
 }
@@ -147,7 +148,7 @@ export async function printSaleTicket(saleId) {
 export async function openCashDrawer(saleId) {
   const res = await getSaleDrawerKick(saleId)
   const hex = res.data?.data
-  if (!hex) throw new Error('El servidor no devolvió el comando de apertura del cajón.')
+  if (!hex) throw new Error(tx('El servidor no devolvió el comando de apertura del cajón.'))
 
   await ensureConnected()
 
@@ -168,7 +169,7 @@ export async function openCashDrawer(saleId) {
     await qz.print(config, data)
   } catch (err) {
     throw new Error(
-      `No se pudo abrir el cajón (¿está encendida y conectada la impresora "${printer}"?): ${err?.message || err}`
+      tx('No se pudo abrir el cajón (¿está encendida y conectada la impresora "{0}"?): {1}', printer, err?.message || err)
     )
   }
 }
@@ -220,7 +221,7 @@ function blobToBase64(blob) {
  */
 export async function printLabelsPdf(pdfBlob, { widthMm, heightMm }) {
   const printer = getLabelPrinterName()
-  if (!printer) throw new Error('Elige primero la impresora de etiquetas.')
+  if (!printer) throw new Error(tx('Elige primero la impresora de etiquetas.'))
 
   await ensureConnected()
   const config = qz.configs.create(printer, {
@@ -236,7 +237,7 @@ export async function printLabelsPdf(pdfBlob, { widthMm, heightMm }) {
     await qz.print(config, data)
   } catch (err) {
     throw new Error(
-      `No se pudieron imprimir las etiquetas (¿está encendida y conectada la impresora de etiquetas?): ${err?.message || err}`
+      tx('No se pudieron imprimir las etiquetas (¿está encendida y conectada la impresora de etiquetas?): {0}', err?.message || err)
     )
   }
 }

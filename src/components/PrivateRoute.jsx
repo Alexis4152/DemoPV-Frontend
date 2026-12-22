@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { SECTIONS } from '../config/sections'
+import { tx } from '../i18n'
 
 /**
  * Primera ruta de {@link SECTIONS} (mismo orden que el sidebar) que el usuario sí tiene
@@ -88,7 +89,7 @@ const ANY_ROLE_PLATFORM_ROUTES = ['/my-arco-requests']
 export default function PrivateRoute({ children, section, adminOnly, superAdminOnly }) {
   const { user, loading, hasSection, isAdmin, isSuperAdmin, isPlatformActor } = useAuth()
   const location = useLocation()
-  if (loading) return <div className="flex items-center justify-center h-screen">Cargando...</div>
+  if (loading) return <div className="flex items-center justify-center h-screen">{tx('Cargando...')}</div>
   if (!user) return <Navigate to="/login" replace />
   if (user.mustChangePassword && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />

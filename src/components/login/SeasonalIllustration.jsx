@@ -1,4 +1,5 @@
 import { SHAPES } from '../../utils/loginThemes'
+import { tx } from '../../i18n'
 
 /*
  * Ilustración grande de cada mes, a la izquierda del ticket del Login. Dibujos planos en un
@@ -110,7 +111,7 @@ const ART = {
       <circle cx="180" cy="206" r="7" fill="#be123c" />
       <g transform="rotate(8 280 190)">
         <rect x="244" y="166" width="76" height="48" rx="4" fill="#fff" />
-        <text x="282" y="196" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize="18" fontWeight="700" fill="#be123c">Mamá</text>
+        <text x="282" y="196" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize="18" fontWeight="700" fill="#be123c">{tx('Mamá')}</text>
       </g>
     </>
   ),
@@ -121,7 +122,7 @@ const ART = {
       <path d="M220 146 h16 a30 30 0 0 1 0 60 h-16" stroke="#f1f5f9" strokeWidth="14" fill="none" />
       <rect x="88" y="120" width="134" height="136" rx="14" fill="#f1f5f9" />
       <rect x="88" y="150" width="134" height="42" fill="#1e293b" />
-      <text x="155" y="179" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize="24" fontWeight="800" fill="#fbbf24" letterSpacing="2">PAPÁ</text>
+      <text x="155" y="179" textAnchor="middle" fontFamily="Inter, system-ui, sans-serif" fontSize="24" fontWeight="800" fill="#fbbf24" letterSpacing="2">{tx('PAPÁ')}</text>
       <path transform="translate(125 206)" d="M30 10 q-12 -14 -26 -4 q-6 6 -4 12 q10 -6 18 -2 q8 4 12 -6 q4 10 12 6 q8 -4 18 2 q2 -6 -4 -12 q-14 -10 -26 4z" fill="#1e293b" />
       <g transform="translate(250 78) rotate(12 36 72)">
         <path transform="scale(6)" d={SHAPES.tie} fill="#d97706" />

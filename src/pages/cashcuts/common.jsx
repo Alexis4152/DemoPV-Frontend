@@ -4,17 +4,18 @@ import { getCashRegisters } from '../../api/cashRegisters'
 import { useNotify } from '../../context/NotifyContext'
 import { resolveMediaUrl } from '../../utils/media'
 import ModalCloseButton from '../../components/ModalCloseButton'
+import { tx, LOCALE } from '../../i18n'
 
 // Utilidades y piezas compartidas por las pestañas de Cortes de Caja (Mi caja, Cajas,
 // Historial, Reembolsos).
 
-export const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
-export const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
-export const fmtTime = (d) => d ? new Date(d).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '—'
+export const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+export const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
+export const fmtTime = (d) => d ? new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '—'
 
 // Mismo límite que las columnas NUMERIC(12,2) del backend — mismo mensaje que Inventario/POS.
 export const MAX_AMOUNT = 9999999999.99
-export const EXCESS_MSG = 'El número es excesivamente grande — el máximo permitido es 9,999,999,999.99'
+export const EXCESS_MSG = tx('El número es excesivamente grande — el máximo permitido es 9,999,999,999.99')
 
 // Deja escribir solo dígitos y un único punto decimal — en vez de type="number", que deja
 // teclear "e" (notación científica) y mete sus propios globos de validación.
@@ -45,34 +46,34 @@ export function LargeDifferenceConfirm({ id, message, amount, confirmValue, onCh
   return (
     <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
       <p className="text-sm font-semibold text-amber-900">{message}</p>
-      <label htmlFor={id} className="text-xs font-medium text-amber-900 block">Vuelve a escribir el monto para confirmarlo</label>
+      <label htmlFor={id} className="text-xs font-medium text-amber-900 block">{tx('Vuelve a escribir el monto para confirmarlo')}</label>
       <input
         id={id} className="input" type="text" inputMode="decimal" autoComplete="off"
         value={confirmValue} onChange={(e) => onChange(sanitizeDecimalInput(e.target.value))}
         onPaste={(e) => e.preventDefault()}
       />
-      {confirmValue !== '' && !matches && <p className="text-red-600 text-xs">No coincide con el monto capturado.</p>}
+      {confirmValue !== '' && !matches && <p className="text-red-600 text-xs">{tx('No coincide con el monto capturado.')}</p>}
       {error && <p className="text-red-600 text-xs">{error}</p>}
     </div>
   )
 }
 
 export const MOVEMENT_LABELS = {
-  EXPENSE: 'Gasto',
-  WITHDRAWAL: 'Retiro',
-  REIMBURSEMENT: 'Pago de reembolso',
-  CONTRIBUTION: 'Aporte',
-  FLOAT: 'Entrada de cambio',
-  SHORTAGE_PAYMENT: 'Pago de faltante',
-  LOAN_OUT: 'Préstamo a otra caja',
-  LOAN_IN: 'Préstamo de otra caja',
+  EXPENSE: tx('Gasto'),
+  WITHDRAWAL: tx('Retiro'),
+  REIMBURSEMENT: tx('Pago de reembolso'),
+  CONTRIBUTION: tx('Aporte'),
+  FLOAT: tx('Entrada de cambio'),
+  SHORTAGE_PAYMENT: tx('Pago de faltante'),
+  LOAN_OUT: tx('Préstamo a otra caja'),
+  LOAN_IN: tx('Préstamo de otra caja'),
   // Solo lo crea una devolución desde Ventas (ver SaleService#refund), nunca se captura aquí.
-  REFUND: 'Devolución de venta',
+  REFUND: tx('Devolución de venta'),
   // No es un movimiento de caja: es una venta cancelada que se muestra junto a ellos
   // (ver CancelledSales#cancelledToMovements).
-  CANCELLED_SALE: 'Venta cancelada',
+  CANCELLED_SALE: tx('Venta cancelada'),
   // Tampoco: el dinero no sale de la caja (ver NonCashRefunds#nonCashRefundsToMovements).
-  NON_CASH_REFUND: 'Devolución de venta',
+  NON_CASH_REFUND: tx('Devolución de venta'),
 }
 export const isOutflow = (type) => type === 'EXPENSE' || type === 'WITHDRAWAL' || type === 'REIMBURSEMENT' || type === 'LOAN_OUT'
   || type === 'REFUND'
@@ -98,7 +99,7 @@ export function RegisterSelect({ id, label, registers, value, onChange, error })
     <div>
       <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">{label} <span className="text-red-500">*</span></label>
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} disabled={registers == null}>
-        <option value="">{registers == null ? 'Cargando cajas…' : registers.length === 0 ? 'No hay otras cajas' : 'Elige la caja'}</option>
+        <option value="">{registers == null ? tx('Cargando cajas…') : registers.length === 0 ? tx('No hay otras cajas') : tx('Elige la caja')}</option>
         {(registers ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
       </select>
       {error && <p className="text-red-600 text-xs mt-1">{error}</p>}
@@ -106,7 +107,7 @@ export function RegisterSelect({ id, label, registers, value, onChange, error })
   )
 }
 
-export const DESTINATION_LABELS = { OWNER: 'Entregado al dueño', BANK: 'Depósito bancario', SAFE: 'Caja fuerte', OTHER: 'Otro' }
+export const DESTINATION_LABELS = { OWNER: tx('Entregado al dueño'), BANK: tx('Depósito bancario'), SAFE: tx('Caja fuerte'), OTHER: tx('Otro') }
 
 /** El destino de un retiro para mostrarlo; en "Otro", lo que se escribió a mano. */
 export const destinationLabel = (m) => (m.destination === 'OTHER' && m.destinationOther) || DESTINATION_LABELS[m.destination]
@@ -114,10 +115,10 @@ export const destinationLabel = (m) => (m.destination === 'OTHER' && m.destinati
 /** Etiqueta de cómo se verificó un efectivo ("Contado por Luis", "No contado"...). */
 export function countLabel(method, name) {
   switch (method) {
-    case 'CASHIER': return `Contado por ${name ?? 'el cajero'}`
-    case 'ADMIN_IN_PERSON': return `Contado por ${name ?? 'un administrador'} (en persona)`
-    case 'REMOTE_REPORTED': return `Reportado por ${name ?? 'el cajero'} a distancia`
-    case 'NOT_COUNTED': return 'No contado · usa el esperado'
+    case 'CASHIER': return tx('Contado por {0}', name ?? tx('el cajero'))
+    case 'ADMIN_IN_PERSON': return tx('Contado por {0} (en persona)', name ?? tx('un administrador'))
+    case 'REMOTE_REPORTED': return tx('Reportado por {0} a distancia', name ?? tx('el cajero'))
+    case 'NOT_COUNTED': return tx('No contado · usa el esperado')
     default: return null
   }
 }
@@ -207,7 +208,7 @@ export function PersonSelect({ id, label, people, value, onChange }) {
     <div>
       <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">{label}</label>
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
-        <option value="">Seleccionar...</option>
+        <option value="">{tx('Seleccionar...')}</option>
         {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
     </div>
@@ -218,16 +219,16 @@ export function PersonSelect({ id, label, people, value, onChange }) {
 export function DestinationSelect({ id, value, onChange, other = '', onOtherChange, otherError }) {
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">Destino del dinero</label>
+      <label htmlFor={id} className="text-xs font-medium text-gray-600 block mb-1">{tx('Destino del dinero')}</label>
       <select id={id} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">Seleccionar...</option>
+        <option value="">{tx('Seleccionar...')}</option>
         {Object.entries(DESTINATION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
       {value === 'OTHER' && (
         <>
           <input
-            id={`${id}-other`} aria-label="Escribe el destino" className="input mt-2" maxLength={100}
-            value={other} onChange={(e) => onOtherChange(e.target.value)} placeholder="Escribe el destino"
+            id={`${id}-other`} aria-label={tx('Escribe el destino')} className="input mt-2" maxLength={100}
+            value={other} onChange={(e) => onOtherChange(e.target.value)} placeholder={tx('Escribe el destino')}
           />
           {otherError && <p className="text-red-600 text-xs mt-1">{otherError}</p>}
         </>
@@ -246,7 +247,7 @@ export function ReceiptInput({ value, onChange, label = 'Comprobante (opcional)'
     e.target.value = ''
     if (!file) return
     if (file.size > 5 * 1024 * 1024) {
-      notify('La imagen pesa demasiado — el máximo permitido es 5 MB', 'error')
+      notify(tx('La imagen pesa demasiado — el máximo permitido es 5 MB'), 'error')
       return
     }
     setUploading(true)
@@ -254,7 +255,7 @@ export function ReceiptInput({ value, onChange, label = 'Comprobante (opcional)'
       const r = await uploadCashReceipt(file)
       onChange(r.data.data)
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo subir la imagen', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo subir la imagen'), 'error')
     } finally {
       setUploading(false)
     }
@@ -266,13 +267,13 @@ export function ReceiptInput({ value, onChange, label = 'Comprobante (opcional)'
       {value ? (
         <div className="flex items-center gap-3">
           <a href={resolveMediaUrl(value)} target="_blank" rel="noopener noreferrer">
-            <img src={resolveMediaUrl(value)} alt="Comprobante" className="w-16 h-16 object-cover rounded-lg border border-gray-200" />
+            <img src={resolveMediaUrl(value)} alt={tx('Comprobante')} className="w-16 h-16 object-cover rounded-lg border border-gray-200" />
           </a>
-          <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => onChange('')}>Quitar</button>
+          <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => onChange('')}>{tx('Quitar')}</button>
         </div>
       ) : (
         <label className="flex items-center justify-center gap-2 min-h-[48px] border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-500 cursor-pointer hover:border-purple-400 hover:text-purple-600">
-          {uploading ? 'Subiendo…' : '📷 Adjuntar foto'}
+          {uploading ? tx('Subiendo…') : tx('📷 Adjuntar foto')}
           <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleFile} disabled={uploading} />
         </label>
       )}
@@ -293,16 +294,16 @@ export function Pagination({ page, size, totalElements, totalPages, count, onPag
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
       <div className="flex items-center gap-2 text-gray-500">
-        <span>Mostrar</span>
-        <select className="input !w-auto py-1" aria-label="Registros por página" value={size} onChange={(e) => onSizeChange(Number(e.target.value))}>
+        <span>{tx('Mostrar')}</span>
+        <select className="input !w-auto py-1" aria-label={tx('Registros por página')} value={size} onChange={(e) => onSizeChange(Number(e.target.value))}>
           {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
-        <span>por página · {totalElements === 0 ? 'sin resultados' : `${from}–${to} de ${totalElements}`}</span>
+        <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0}–{1} de {2}', from, to, totalElements)}</span>
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => onPageChange(Math.max(0, page - 1))}>‹ Anterior</button>
-        <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
-        <button type="button" className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= totalPages} onClick={() => onPageChange(page + 1)}>Siguiente ›</button>
+        <button type="button" className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => onPageChange(Math.max(0, page - 1))}>{tx('‹ Anterior')}</button>
+        <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
+        <button type="button" className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= totalPages} onClick={() => onPageChange(page + 1)}>{tx('Siguiente ›')}</button>
       </div>
     </div>
   )
@@ -329,14 +330,14 @@ export function PendingBreakdown({ pending, compact = false }) {
     <div className={`space-y-1 ${text}`}>
       {pending.lastCutId != null && (
         <div className="flex justify-between gap-3">
-          <span className="text-gray-600">Dejó {pending.lastUserName ?? '—'} · {fmtTime(pending.lastClosedAt)}</span>
+          <span className="text-gray-600">{tx('Dejó')}{' '}{pending.lastUserName ?? '—'} · {fmtTime(pending.lastClosedAt)}</span>
           <span className="font-medium">{fmt(pending.leftAmount)}</span>
         </div>
       )}
       {(pending.movements ?? []).map((m) => (
         <div key={m.id} className="flex justify-between gap-3">
           <span className="text-gray-600">
-            {m.type === 'WITHDRAWAL' ? 'Retiro' : m.type === 'EXPENSE' ? 'Gasto' : 'Entrada'} de {m.registeredBy?.name ?? 'admin'} · {fmtTime(m.occurredAt ?? m.createdAt)}
+            {m.type === 'WITHDRAWAL' ? tx('Retiro') : m.type === 'EXPENSE' ? tx('Gasto') : tx('Entrada')}{' '}{tx('de')}{' '}{m.registeredBy?.name ?? tx('admin')} · {fmtTime(m.occurredAt ?? m.createdAt)}
             {m.destination && ` · ${destinationLabel(m)}`}
             {m.type === 'EXPENSE' && m.concept && ` · ${m.concept}`}
           </span>

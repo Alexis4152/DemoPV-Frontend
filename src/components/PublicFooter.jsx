@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { tx } from '../i18n'
 
 /**
  * Pie de página legal/de privacidad, compartido entre las pantallas públicas sin sesión
@@ -19,13 +20,13 @@ export default function PublicFooter({ tiendaName, dark = false }) {
   return (
     <footer className={`px-4 py-6 text-center text-xs ${textClass}`}>
       <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1.5 mb-2">
-        <Link to="/terminos" className={linkClass}>Términos y condiciones</Link>
-        <Link to="/privacidad" className={linkClass}>Cómo cuidamos tu privacidad</Link>
-        <Link to="/aviso-de-privacidad" className={linkClass}>Aviso de privacidad</Link>
-        <Link to="/eliminar-cuenta" className={linkClass}>Eliminar mi cuenta</Link>
+        <Link to="/terminos" className={linkClass}>{tx('Términos y condiciones')}</Link>
+        <Link to="/privacidad" className={linkClass}>{tx('Cómo cuidamos tu privacidad')}</Link>
+        <Link to="/aviso-de-privacidad" className={linkClass}>{tx('Aviso de privacidad')}</Link>
+        <Link to="/eliminar-cuenta" className={linkClass}>{tx('Eliminar mi cuenta')}</Link>
       </nav>
       <p>
-        Copyright © {new Date().getFullYear()} {tiendaName || 'Nexora Systems'}. Todos los derechos reservados. Hecho con Nexora Systems.
+        {tx('Copyright ©')}{' '}{new Date().getFullYear()} {tiendaName || tx('Nexora Systems')}{tx('. Todos los derechos reservados. Hecho con Nexora Systems.')}
       </p>
     </footer>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getCashCutReceivedMovements } from '../../api/cashCuts'
 import { destinationLabel } from './common'
+import { tx } from '../../i18n'
 
 /** Movimientos con la caja cerrada que recibió un turno. `reloadKey` vuelve a pedirlos. */
 export function useBeforeOpeningMovements(cutId, reloadKey) {
@@ -13,7 +14,7 @@ export function useBeforeOpeningMovements(cutId, reloadKey) {
 }
 
 function concept(m) {
-  if (m.type === 'WITHDRAWAL') return `Destino: ${destinationLabel(m)}`
+  if (m.type === 'WITHDRAWAL') return tx('Destino: {0}', destinationLabel(m))
   return m.concept ?? '—'
 }
 
@@ -27,7 +28,7 @@ export function beforeOpeningToMovements(rows) {
     id: `before-opening-${m.id}`,
     createdAt: m.occurredAt ?? m.createdAt,
     concept: concept(m),
-    detail: 'Antes de abrir el turno: ya está descontado del fondo inicial',
+    detail: tx('Antes de abrir el turno: ya está descontado del fondo inicial'),
     cashEffect: 0,
   }))
 }

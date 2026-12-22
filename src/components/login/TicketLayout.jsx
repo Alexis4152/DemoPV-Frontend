@@ -5,6 +5,7 @@ import { getMonthTheme, mexicoNow, PLAIN_THEME } from '../../utils/loginThemes'
 import logo from '../../assets/logo.png'
 import SeasonalDecor from './SeasonalDecor'
 import SeasonalIllustration from './SeasonalIllustration'
+import { tx, LANG } from '../../i18n'
 
 /*
  * Piezas compartidas de las pantallas públicas con diseño de ticket (Login, Recuperar
@@ -91,7 +92,7 @@ export function Ticket({ theme, title, subtitle, item, children }) {
   return (
     <div className="login-print login-ticket-zigzag login-mono relative" style={{ background: '#f8fafc', color: '#0f172a', borderRadius: '6px 6px 0 0', padding: '26px 28px 40px' }}>
       <div className="text-center">
-        <img src={logo} alt="Nexora Systems" className="block mx-auto rounded-full" style={{ width: 96, height: 96, marginBottom: 10, boxShadow: '0 6px 18px rgba(15,23,42,.25)' }} />
+        <img src={logo} alt={tx('Nexora Systems')} className="block mx-auto rounded-full" style={{ width: 96, height: 96, marginBottom: 10, boxShadow: '0 6px 18px rgba(15,23,42,.25)' }} />
         <h1 className="font-sans" style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-.01em' }}>{title}</h1>
         <p className="text-xs text-slate-600 mt-0.5">{subtitle}</p>
         <TicketClock />
@@ -100,7 +101,7 @@ export function Ticket({ theme, title, subtitle, item, children }) {
       <Dashes className="mt-3.5 mb-2.5" />
 
       <div className="grid text-xs" style={{ gridTemplateColumns: '36px minmax(0, 1fr) 64px', gap: '4px 8px', lineHeight: 1.45 }}>
-        <span className="text-slate-500">CANT</span><span className="text-slate-500">DESCRIPCIÓN</span><span className="text-slate-500 text-right">IMPORTE</span>
+        <span className="text-slate-500">{tx('CANT')}</span><span className="text-slate-500">{tx('DESCRIPCIÓN')}</span><span className="text-slate-500 text-right">{tx('IMPORTE')}</span>
         <span>1</span><span>{item}</span><span className="text-right">$0.00</span>
         {!theme.plain && (
           <>
@@ -120,7 +121,7 @@ export function Ticket({ theme, title, subtitle, item, children }) {
       <div className="flex items-center gap-3.5">
         <div className="flex-1">
           <div aria-hidden="true" style={{ height: 36, background: 'repeating-linear-gradient(90deg, #0f172a 0 2px, transparent 2px 4px, #0f172a 4px 7px, transparent 7px 9px, #0f172a 9px 10px, transparent 10px 13px)' }} />
-          <p className="mt-1.5 text-center text-slate-600" style={{ fontSize: 11 }}>GRACIAS POR SU PREFERENCIA</p>
+          <p className="mt-1.5 text-center text-slate-600" style={{ fontSize: 11 }}>{tx('GRACIAS POR SU PREFERENCIA')}</p>
         </div>
         {!theme.plain && <MonthStamp theme={theme} />}
       </div>
@@ -168,7 +169,7 @@ function TicketClock() {
   }, [])
   return (
     <p className="text-xs text-slate-600 mt-0.5">
-      {pad2(now.day)}/{pad2(now.month)}/{now.year} · {pad2(now.hour)}:{pad2(now.minute)}:{pad2(now.second)}
+      {LANG === 'en' ? `${pad2(now.month)}/${pad2(now.day)}` : `${pad2(now.day)}/${pad2(now.month)}`}/{now.year} · {pad2(now.hour)}:{pad2(now.minute)}:{pad2(now.second)}
     </p>
   )
 }

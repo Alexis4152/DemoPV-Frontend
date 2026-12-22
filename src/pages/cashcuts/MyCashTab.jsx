@@ -9,6 +9,7 @@ import CutMovementsTable from './CutMovementsTable'
 import { EntryModal, ExitModal } from './MovementModals'
 import { ChooseRegisterModal, ReceiveModal } from './OpenCutModals'
 import { fmt, fmtDate } from './common'
+import { tx } from '../../i18n'
 
 /**
  * Pestaña "Mi caja": el corte del usuario en sesión. Sin corte abierto, ofrece abrir uno
@@ -87,11 +88,11 @@ export default function MyCashTab({ onChanged }) {
       setRegisters(r.data.data ?? [])
       setModal('choose')
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudieron cargar las cajas', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudieron cargar las cajas'), 'error')
     }
   }
 
-  if (!loaded) return <p className="text-sm text-gray-400">Cargando…</p>
+  if (!loaded) return <p className="text-sm text-gray-400">{tx('Cargando…')}</p>
 
   const pendingIds = new Set(pendingReimbursements.map((r) => r.id))
   const outflows = Number(summary?.expensesTotal ?? 0) + Number(summary?.withdrawalsTotal ?? 0) + Number(summary?.reimbursementsTotal ?? 0)
@@ -104,78 +105,78 @@ export default function MyCashTab({ onChanged }) {
           <div>
             {myToday ? (
               <>
-                <p className="font-semibold text-gray-800">Tu corte de hoy — #{myToday.id} (cerrado)</p>
+                <p className="font-semibold text-gray-800">{tx('Tu corte de hoy — #')}{myToday.id}{' '}{tx('(cerrado)')}</p>
                 <p className="text-sm text-gray-500">
-                  {myToday.cashRegister?.name ? `${myToday.cashRegister.name} · ` : ''}{fmtDate(myToday.openedAt)} – {fmtDate(myToday.closedAt)} · Ventas: {fmt(myToday.totalSales)}
-                  {myToday.handoverAmount != null && ` · Dejaste ${fmt(myToday.handoverAmount)} en caja`}
+                  {myToday.cashRegister?.name ? `${myToday.cashRegister.name} · ` : ''}{fmtDate(myToday.openedAt)} – {fmtDate(myToday.closedAt)}{' '}{tx('· Ventas:')}{' '}{fmt(myToday.totalSales)}
+                  {myToday.handoverAmount != null && tx(' · Dejaste {0} en caja', fmt(myToday.handoverAmount))}
                 </p>
               </>
             ) : (
-              <p className="text-sm text-gray-500">No tienes un corte abierto. Abre uno recibiendo una caja para poder cobrar.</p>
+              <p className="text-sm text-gray-500">{tx('No tienes un corte abierto. Abre uno recibiendo una caja para poder cobrar.')}</p>
             )}
           </div>
-          <button className="btn-primary" onClick={startOpen}>Abrir corte</button>
+          <button className="btn-primary" onClick={startOpen}>{tx('Abrir corte')}</button>
         </div>
       ) : (
         <>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <p className="font-semibold text-gray-900">
-                Corte #{openCut.id}{openCut.cashRegister ? ` · ${openCut.cashRegister.name}` : ''}
+               {tx('Corte #')}{openCut.id}{openCut.cashRegister ? ` · ${openCut.cashRegister.name}` : ''}
               </p>
               <p className="text-sm text-gray-500">
-                Abierto desde {fmtDate(openCut.openedAt)}{openCut.previousUserName ? ` · recibido de ${openCut.previousUserName}` : ''}
+               {tx('Abierto desde')}{' '}{fmtDate(openCut.openedAt)}{openCut.previousUserName ? tx(' · recibido de {0}', openCut.previousUserName) : ''}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button className="btn-secondary text-green-700" onClick={() => { setEntryPreset(null); setModal('entry') }}>↑ Entrada de efectivo</button>
+              <button className="btn-secondary text-green-700" onClick={() => { setEntryPreset(null); setModal('entry') }}>{tx('↑ Entrada de efectivo')}</button>
               <button className="btn-secondary text-red-700 flex items-center gap-2" onClick={() => setModal('exit')}>
-                ↓ Salida de efectivo
+               {tx('↓ Salida de efectivo')}
                 {pendingReimbursements.length > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
-                    {pendingReimbursements.length} reembolso{pendingReimbursements.length === 1 ? '' : 's'}
+                    {pendingReimbursements.length}{' '}{pendingReimbursements.length === 1 ? tx('reembolso') : tx('reembolsos')}
                   </span>
                 )}
               </button>
-              <button className="btn-secondary text-red-700" onClick={() => setModal('close')}>Traspaso de caja</button>
-              <button className="btn-danger" onClick={() => setModal('endofday')}>Corte de fin de día</button>
+              <button className="btn-secondary text-red-700" onClick={() => setModal('close')}>{tx('Traspaso de caja')}</button>
+              <button className="btn-danger" onClick={() => setModal('endofday')}>{tx('Corte de fin de día')}</button>
             </div>
           </div>
 
           {openCut.handoverStatus === 'DIFFERENCE' && (
             <p className="text-sm bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3">
-              Recibiste la caja con una diferencia de {fmt(openCut.handoverDifference)} contra lo que te entregaron. El administrador la va a revisar.
+             {tx('Recibiste la caja con una diferencia de')}{' '}{fmt(openCut.handoverDifference)}{' '}{tx('contra lo que te entregaron. El administrador la va a revisar.')}
             </p>
           )}
 
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
-            <div className="card !p-4"><p className="text-sm text-gray-500">Fondo inicial</p><p className="text-2xl font-bold">{fmt(summary?.openingAmount)}</p></div>
+            <div className="card !p-4"><p className="text-sm text-gray-500">{tx('Fondo inicial')}</p><p className="text-2xl font-bold">{fmt(summary?.openingAmount)}</p></div>
             <div className="card !p-4">
-              <p className="text-sm text-gray-500">Ventas en efectivo</p>
-              {blind ? <p className="text-lg font-semibold text-gray-400 pt-1">Oculto</p> : <p className="text-2xl font-bold">{fmt(summary?.cashSales)}</p>}
+              <p className="text-sm text-gray-500">{tx('Ventas en efectivo')}</p>
+              {blind ? <p className="text-lg font-semibold text-gray-400 pt-1">{tx('Oculto')}</p> : <p className="text-2xl font-bold">{fmt(summary?.cashSales)}</p>}
             </div>
             <div className="card !p-4">
-              <p className="text-sm text-gray-500">Entradas</p>
+              <p className="text-sm text-gray-500">{tx('Entradas')}</p>
               <p className="text-2xl font-bold text-green-700">+{fmt(summary?.entriesTotal)}</p>
             </div>
             <div className="card !p-4">
-              <p className="text-sm text-gray-500">Salidas</p>
+              <p className="text-sm text-gray-500">{tx('Salidas')}</p>
               <p className="text-2xl font-bold text-red-700">−{fmt(outflows)}</p>
               <p className="text-xs text-gray-500">
-                Gastos {fmt(summary?.expensesTotal)} · Retiros {fmt(summary?.withdrawalsTotal)}
-                {Number(summary?.loansOutTotal) > 0 && ` · Préstamos a otras cajas ${fmt(summary.loansOutTotal)}`}
-                {Number(summary?.refundsTotal) > 0 && ` · Devoluciones ${fmt(summary.refundsTotal)}`}
+               {tx('Gastos')}{' '}{fmt(summary?.expensesTotal)}{' '}{tx('· Retiros')}{' '}{fmt(summary?.withdrawalsTotal)}
+                {Number(summary?.loansOutTotal) > 0 && tx(' · Préstamos a otras cajas {0}', fmt(summary.loansOutTotal))}
+                {Number(summary?.refundsTotal) > 0 && tx(' · Devoluciones {0}', fmt(summary.refundsTotal))}
               </p>
             </div>
             <div className="rounded-xl p-4 bg-purple-600 text-white">
-              <p className="text-sm font-semibold">Efectivo esperado en caja</p>
+              <p className="text-sm font-semibold">{tx('Efectivo esperado en caja')}</p>
               {blind
-                ? <><p className="text-lg font-semibold pt-1">Oculto</p><p className="text-xs">Conteo ciego: lo verás al cerrar</p></>
+                ? <><p className="text-lg font-semibold pt-1">{tx('Oculto')}</p><p className="text-xs">{tx('Conteo ciego: lo verás al cerrar')}</p></>
                 : <p className="text-2xl font-bold">{fmt(summary?.expectedCash)}</p>}
             </div>
           </div>
           <p className="text-sm text-gray-500 -mt-2">
-            Ventas con tarjeta/transferencia: {fmt(Number(summary?.cardSales ?? 0) + Number(summary?.transferSales ?? 0))} — no son dinero físico, no cuentan en el efectivo esperado.
+           {tx('Ventas con tarjeta/transferencia:')}{' '}{fmt(Number(summary?.cardSales ?? 0) + Number(summary?.transferSales ?? 0))}{' '}{tx('— no son dinero físico, no cuentan en el efectivo esperado.')}
           </p>
 
           <CutMovementsTable cutId={openCut.id} movements={movements} reloadKey={summary} pendingIds={pendingIds} />

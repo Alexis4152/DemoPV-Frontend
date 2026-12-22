@@ -1,3 +1,5 @@
+import { tx } from '../i18n'
+
 /**
  * Traducción de los nombres de rol del SISTEMA (el identificador interno real, usado por
  * el backend para autorización — nunca cambia) a un texto en español para mostrarse en la
@@ -10,11 +12,11 @@
  * su traducción por si una tienda antigua todavía lo tiene.
  */
 const ROLE_LABELS = {
-  SUPER_ADMIN: 'Súper Administrador',
-  SUPERVISOR: 'Supervisor',
-  ADMIN: 'Administrador',
-  CASHIER: 'Cajero',
-  SELLER: 'Vendedor',
+  SUPER_ADMIN: tx('Súper Administrador'),
+  SUPERVISOR: tx('Supervisor'),
+  ADMIN: tx('Administrador'),
+  CASHIER: tx('Cajero'),
+  SELLER: tx('Vendedor'),
 }
 
 /** Nombres de los roles "de gestión": siempre tienen CRUD completo en cualquier sección

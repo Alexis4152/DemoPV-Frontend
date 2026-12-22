@@ -21,8 +21,9 @@ import ModalCloseButton from '../components/ModalCloseButton'
 import useEscapeClose from '../hooks/useEscapeClose'
 import useTableSort from '../hooks/useTableSort'
 import SortableTh from '../components/SortableTh'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
 const emptyForm = { name: '', description: '', barcode: '', price: '', cost: '', stock: '', minStock: 5, unit: 'pieza', categoryId: '', isReservable: false, isMadeToOrder: false, apartadoDiscountPercent: '' }
 const PAGE_SIZES = [10, 20, 50, 100]
@@ -45,13 +46,13 @@ const LOW_STOCK_NAMES_LIMIT = 10
 // Motivos al quitar piezas (mismos valores que StockOutReason en el backend). Las tres
 // primeras cuentan como merma en Movimientos.
 const OUT_REASONS = [
-  { value: 'MERMA_DANADO', label: 'Merma – dañado' },
-  { value: 'MERMA_CADUCADO', label: 'Merma – caducado' },
-  { value: 'MERMA_ROBO', label: 'Merma – robo/extravío' },
-  { value: 'COUNT_DIFFERENCE', label: 'Diferencia de conteo' },
-  { value: 'RETURN_TO_SUPPLIER', label: 'Devolución a proveedor' },
-  { value: 'INTERNAL_USE', label: 'Uso interno' },
-  { value: 'OTHER', label: 'Otro' },
+  { value: 'MERMA_DANADO', label: tx('Merma – dañado') },
+  { value: 'MERMA_CADUCADO', label: tx('Merma – caducado') },
+  { value: 'MERMA_ROBO', label: tx('Merma – robo/extravío') },
+  { value: 'COUNT_DIFFERENCE', label: tx('Diferencia de conteo') },
+  { value: 'RETURN_TO_SUPPLIER', label: tx('Devolución a proveedor') },
+  { value: 'INTERNAL_USE', label: tx('Uso interno') },
+  { value: 'OTHER', label: tx('Otro') },
 ]
 // Nombres que parecen de impresora de etiquetas, para sugerirla/detectarla en QZ Tray.
 const LABEL_PRINTER_PATTERN = /aiyin|ayin|label|etiqueta|zebra|xprinter/i
@@ -72,7 +73,7 @@ async function blobErrorMessage(err, fallback) {
 // cuerpo excede su límite, así que no trae `message` — se explica aquí en vez de dar el
 // error genérico.
 function imageUploadError(err, fallback) {
-  if (err.response?.status === 413) return 'La imagen es demasiado pesada para el servidor'
+  if (err.response?.status === 413) return tx('La imagen es demasiado pesada para el servidor')
   return err.response?.data?.message ?? fallback
 }
 
@@ -268,15 +269,15 @@ export default function Inventory() {
 
   /** Asigna el consecutivo de la tienda a todos los productos sin código (orden alfabético). */
   async function handleGenerateBarcodes() {
-    const msg = `Se asignará un código a ${missingBarcodes} producto${missingBarcodes === 1 ? '' : 's'} sin código, en orden alfabético. Los códigos generados ya no se podrán modificar. ¿Continuar?`
-    if (!(await confirmDialog(msg, { confirmText: 'Generar códigos', danger: false }))) return
+    const msg = tx('Se asignará un código a {0} producto{1} sin código, en orden alfabético. Los códigos generados ya no se podrán modificar. ¿Continuar?', missingBarcodes, missingBarcodes === 1 ? '' : 's')
+    if (!(await confirmDialog(msg, { confirmText: tx('Generar códigos'), danger: false }))) return
     setGeneratingBarcodes(true)
     try {
       const r = await generateBarcodes()
-      notify(r.data.message ?? 'Códigos generados', 'success')
+      notify(r.data.message ?? tx('Códigos generados'), 'success')
       reloadAll()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudieron generar los códigos', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudieron generar los códigos'), 'error')
     } finally {
       setGeneratingBarcodes(false)
     }
@@ -324,7 +325,7 @@ export default function Inventory() {
   function labelRequestBody() {
     const copies = Number(labelCopies)
     if (!Number.isInteger(copies) || copies < 1 || copies > 500) {
-      notify('Las copias deben ser de 1 a 500', 'error')
+      notify(tx('Las copias deben ser de 1 a 500'), 'error')
       return null
     }
     const product = labelModal.product
@@ -341,21 +342,21 @@ export default function Inventory() {
       try {
         printer = await resolveLabelPrinter()
       } catch {
-        throw new Error('No se pudo conectar con QZ Tray en esta computadora. Usa "Descargar PDF".')
+        throw new Error(tx('No se pudo conectar con QZ Tray en esta computadora. Usa "Descargar PDF".'))
       }
       if (!printer) {
         throw new Error(isSuperAdmin
-          ? 'Elige la impresora de etiquetas'
-          : 'No hay impresora de etiquetas configurada en esta computadora. Pide al administrador del portal que la configure, o usa "Descargar PDF".')
+          ? tx('Elige la impresora de etiquetas')
+          : tx('No hay impresora de etiquetas configurada en esta computadora. Pide al administrador del portal que la configure, o usa "Descargar PDF".'))
       }
       setLabelPrinterName(printer)
       const pdf = (await getBarcodeLabelsPdf(body)).data
       const [widthMm, heightMm] = LABEL_SIZE.split('x').map(Number)
       await printLabelsPdf(pdf, { widthMm, heightMm })
-      notify('Etiquetas enviadas a la impresora', 'success')
+      notify(tx('Etiquetas enviadas a la impresora'), 'success')
       setLabelModal(null)
     } catch (err) {
-      notify(err.response ? await blobErrorMessage(err, 'No se pudieron generar las etiquetas') : err.message, 'error')
+      notify(err.response ? await blobErrorMessage(err, tx('No se pudieron generar las etiquetas')) : err.message, 'error')
     } finally {
       setLabelLoading(false)
     }
@@ -372,7 +373,7 @@ export default function Inventory() {
       await openOrDownloadBlob(() => getBarcodeLabelsPdf(body), filename, 'application/pdf')
       setLabelModal(null)
     } catch (err) {
-      notify(await blobErrorMessage(err, 'No se pudieron generar las etiquetas'), 'error')
+      notify(await blobErrorMessage(err, tx('No se pudieron generar las etiquetas')), 'error')
     } finally {
       setLabelLoading(false)
     }
@@ -441,14 +442,14 @@ export default function Inventory() {
     try {
       const file = await resizeImage(original)
       if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-        notify(`La imagen pesa demasiado — el máximo permitido es ${MAX_IMAGE_MB} MB`, 'error')
+        notify(tx('La imagen pesa demasiado — el máximo permitido es {0} MB', MAX_IMAGE_MB), 'error')
         return
       }
       await uploadProductImage(editProduct.id, file)
       const r = await getProductImages(editProduct.id)
       setProductImages(r.data.data ?? [])
     } catch (err) {
-      notify(imageUploadError(err, 'No se pudo subir la foto'), 'error')
+      notify(imageUploadError(err, tx('No se pudo subir la foto')), 'error')
     } finally {
       setUploadingImage(false)
       e.target.value = ''
@@ -466,7 +467,7 @@ export default function Inventory() {
     if (!original) return
     const file = await resizeImage(original)
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-      notify(`La imagen pesa demasiado — el máximo permitido es ${MAX_IMAGE_MB} MB`, 'error')
+      notify(tx('La imagen pesa demasiado — el máximo permitido es {0} MB', MAX_IMAGE_MB), 'error')
       e.target.value = ''
       return
     }
@@ -488,7 +489,7 @@ export default function Inventory() {
   }
 
   async function handleDeleteImage(imageId) {
-    if (!(await confirmDialog('¿Quitar esta foto?', { confirmText: 'Quitar' }))) return
+    if (!(await confirmDialog(tx('¿Quitar esta foto?'), { confirmText: tx('Quitar') }))) return
     await deleteProductImage(editProduct.id, imageId)
     const r = await getProductImages(editProduct.id)
     setProductImages(r.data.data ?? [])
@@ -527,7 +528,7 @@ export default function Inventory() {
       if (code === adjustModal.barcode) {
         setAdjustQty((q) => String((Number(q) || 0) + 1))
       } else {
-        notify(`Código "${code}" no coincide con el producto que estás ajustando`, 'warning')
+        notify(tx('Código "{0}" no coincide con el producto que estás ajustando', code), 'warning')
       }
       return
     }
@@ -536,15 +537,15 @@ export default function Inventory() {
       const canAdjust = hasAction('INVENTORY', 'ADJUST_STOCK')
       if (hasAction('INVENTORY', 'EDIT') || hasAction('INVENTORY', 'DELETE')) setChoiceModal(found)
       else if (canAdjust) openAdjust(found, '1')
-      else notify(`"${found.name}" — stock actual: ${found.stock} ${found.unit}`, 'info')
+      else notify(tx('"{0}" — stock actual: {1} {2}', found.name, found.stock, found.unit), 'info')
     } else if (foreignTiendaOf(code, user?.tienda?.id)) {
       // Código generado de otra tienda: no se ofrece darlo de alta aquí con ese código.
       notify(barcodeNotFoundMessage(code, user?.tienda?.id), 'warning')
     } else if (hasAction('INVENTORY', 'CREATE')) {
-      notify(`Código "${code}" no encontrado — completa los datos para darlo de alta`, 'info')
+      notify(tx('Código "{0}" no encontrado — completa los datos para darlo de alta', code), 'info')
       openNew(code)
     } else {
-      notify(`Código "${code}" no encontrado`, 'warning')
+      notify(tx('Código "{0}" no encontrado', code), 'warning')
     }
   }
 
@@ -650,29 +651,29 @@ export default function Inventory() {
     // alcanzara a correr, tapando por completo nuestro propio manejo de errores. Estos
     // tres checks son quienes ahora cubren "obligatorio", con el mismo texto debajo del
     // campo que usa cualquier otro error.
-    if (!form.name.trim()) errors.name = 'El nombre es obligatorio'
-    else if (form.name.length > 200) errors.name = 'El nombre no puede tener más de 200 caracteres'
-    if (form.barcode.length > 100) errors.barcode = 'El código de producto no puede tener más de 100 caracteres'
-    if (form.unit.length > 20) errors.unit = 'La unidad no puede tener más de 20 caracteres'
-    if (form.description.length > 500) errors.description = 'La descripción no puede tener más de 500 caracteres'
+    if (!form.name.trim()) errors.name = tx('El nombre es obligatorio')
+    else if (form.name.length > 200) errors.name = tx('El nombre no puede tener más de 200 caracteres')
+    if (form.barcode.length > 100) errors.barcode = tx('El código de producto no puede tener más de 100 caracteres')
+    if (form.unit.length > 20) errors.unit = tx('La unidad no puede tener más de 20 caracteres')
+    if (form.description.length > 500) errors.description = tx('La descripción no puede tener más de 500 caracteres')
     // Máximos alineados al límite real de columna en Postgres (ver ProductRequest en el
     // backend): NUMERIC(12,2) para price/cost, INTEGER para stock/minStock — sin esto, un
     // valor absurdamente grande pasaba hasta el backend y tronaba con un error crudo de
     // "numeric field overflow" en vez de un mensaje claro.
-    if (form.price === '') errors.price = 'El precio es obligatorio'
-    else if (Number(form.price) > 9999999999.99) errors.price = 'El precio no puede ser mayor a 9,999,999,999.99'
-    if (form.cost !== '' && Number(form.cost) > 9999999999.99) errors.cost = 'El costo no puede ser mayor a 9,999,999,999.99'
+    if (form.price === '') errors.price = tx('El precio es obligatorio')
+    else if (Number(form.price) > 9999999999.99) errors.price = tx('El precio no puede ser mayor a 9,999,999,999.99')
+    if (form.cost !== '' && Number(form.cost) > 9999999999.99) errors.cost = tx('El costo no puede ser mayor a 9,999,999,999.99')
     // Al crear se exige stock inicial (mínimo 1); al editar el campo ni se envía como
     // cambio (ver "Stock actual" en el modal), así que no se valida. Un producto "por
     // pedido" tampoco exige stock — nunca se fabrica/trae hasta que alguien lo pide.
-    if (!editProduct && !form.isMadeToOrder && (form.stock === '' || Number(form.stock) < 1)) errors.stock = 'Captura el stock inicial (mínimo 1)'
-    else if (form.stock !== '' && Number(form.stock) > 2147483647) errors.stock = 'El stock no puede ser mayor a 2,147,483,647'
-    if (form.minStock !== '' && Number(form.minStock) > 2147483647) errors.minStock = 'El stock mínimo no puede ser mayor a 2,147,483,647'
-    if (!form.categoryId) errors.categoryId = 'Selecciona una categoría'
+    if (!editProduct && !form.isMadeToOrder && (form.stock === '' || Number(form.stock) < 1)) errors.stock = tx('Captura el stock inicial (mínimo 1)')
+    else if (form.stock !== '' && Number(form.stock) > 2147483647) errors.stock = tx('El stock no puede ser mayor a 2,147,483,647')
+    if (form.minStock !== '' && Number(form.minStock) > 2147483647) errors.minStock = tx('El stock mínimo no puede ser mayor a 2,147,483,647')
+    if (!form.categoryId) errors.categoryId = tx('Selecciona una categoría')
     if (form.apartadoDiscountPercent !== '') {
       const pct = Number(form.apartadoDiscountPercent)
-      if (pct < 0) errors.apartadoDiscountPercent = 'El descuento de apartado no puede ser negativo'
-      else if (pct > 100) errors.apartadoDiscountPercent = 'El descuento de apartado no puede ser mayor a 100'
+      if (pct < 0) errors.apartadoDiscountPercent = tx('El descuento de apartado no puede ser negativo')
+      else if (pct > 100) errors.apartadoDiscountPercent = tx('El descuento de apartado no puede ser mayor a 100')
     }
     return errors
   }
@@ -702,13 +703,13 @@ export default function Inventory() {
       // backend (ver el catch de abajo) — aquí todavía no se intentó guardar nada.
       setFieldErrors(validationErrors)
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     const confirmMsg = editProduct
-      ? `¿Deseas guardar los cambios de "${form.name}"?`
-      : `¿Deseas agregar el producto "${form.name}"?`
-    if (!(await confirmDialog(confirmMsg, { confirmText: editProduct ? 'Guardar cambios' : 'Agregar', danger: false }))) return
+      ? tx('¿Deseas guardar los cambios de "{0}"?', form.name)
+      : tx('¿Deseas agregar el producto "{0}"?', form.name)
+    if (!(await confirmDialog(confirmMsg, { confirmText: editProduct ? tx('Guardar cambios') : tx('Agregar'), danger: false }))) return
     setLoading(true)
     setError('')
     setFieldErrors({})
@@ -732,14 +733,14 @@ export default function Inventory() {
           // debe tumbar todo el flujo ni fingir que no pasó nada: se avisa aparte y se
           // sigue con las demás, en vez del `.catch(() => {})` de antes que lo escondía.
           await uploadProductImage(created.id, file)
-            .catch((err) => notify(imageUploadError(err, `No se pudo subir "${file.name}"`), 'error'))
+            .catch((err) => notify(imageUploadError(err, tx('No se pudo subir "{0}"', file.name)), 'error'))
         }
       }
       pendingImages.forEach((p) => URL.revokeObjectURL(p.previewUrl))
       setPendingImages([])
       setShowModal(false)
       reloadAll()
-      notify(editProduct ? 'Producto editado correctamente' : 'Producto guardado correctamente', 'success')
+      notify(editProduct ? tx('Producto editado correctamente') : tx('Producto guardado correctamente'), 'success')
     } catch (err) {
       // Errores de validación (ver GlobalExceptionHandler#handleValidation en el backend)
       // traen { campo: mensaje } en `data` — se reparten a `fieldErrors` para mostrarse
@@ -751,9 +752,9 @@ export default function Inventory() {
         setError('')
       } else {
         setFieldErrors({})
-        setError(err.response?.data?.message ?? 'Error al guardar')
+        setError(err.response?.data?.message ?? tx('Error al guardar'))
       }
-      notify(editProduct ? 'Error al guardar el producto' : 'Error al registrar el producto', 'error')
+      notify(editProduct ? tx('Error al guardar el producto') : tx('Error al registrar el producto'), 'error')
     } finally {
       setLoading(false)
     }
@@ -794,25 +795,25 @@ export default function Inventory() {
     // validateProductForm: sin `required`/`min` nativos (ver el JSX del modal), así que
     // esto es lo único que impide mandar una cantidad en 0 o un motivo demasiado largo.
     const validationErrors = {}
-    if (adjustQtyNum <= 0) validationErrors.quantity = 'La cantidad debe ser mayor a 0'
+    if (adjustQtyNum <= 0) validationErrors.quantity = tx('La cantidad debe ser mayor a 0')
     // Mismo límite que ProductService#adjustStock en el backend: el stock resultante
     // (actual + esta cantidad) no puede pasar el máximo de un INTEGER de Postgres — sin
     // esto, un valor muy alto pasaba hasta el backend y ahí desbordaba la aritmética.
     else if (adjustPreviewExceedsLimit) {
-      validationErrors.quantity = 'El número es excesivamente grande — el máximo permitido es 2,147,483,647'
+      validationErrors.quantity = tx('El número es excesivamente grande — el máximo permitido es 2,147,483,647')
     }
-    if (adjustReason.length > 200) validationErrors.reason = 'El comentario no puede tener más de 200 caracteres'
-    if (adjustDirection === 'OUT' && !adjustOutReason) validationErrors.outReason = 'Elige el motivo de la salida'
+    if (adjustReason.length > 200) validationErrors.reason = tx('El comentario no puede tener más de 200 caracteres')
+    if (adjustDirection === 'OUT' && !adjustOutReason) validationErrors.outReason = tx('Elige el motivo de la salida')
     if (Object.keys(validationErrors).length > 0) {
       setAdjustFieldErrors(validationErrors)
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     setAdjustFieldErrors({})
-    const verb = adjustDirection === 'IN' ? 'agregar' : 'quitar'
-    const prep = adjustDirection === 'IN' ? 'a' : 'de'
-    const confirmMsg = `¿Deseas ${verb} ${adjustQtyNum} ${adjustModal.unit} ${prep} "${adjustModal.name}"?`
-    if (!(await confirmDialog(confirmMsg, { confirmText: 'Confirmar', danger: adjustDirection === 'OUT' }))) return
+    const confirmMsg = adjustDirection === 'IN'
+      ? tx('¿Deseas agregar {0} {1} a "{2}"?', adjustQtyNum, adjustModal.unit, adjustModal.name)
+      : tx('¿Deseas quitar {0} {1} de "{2}"?', adjustQtyNum, adjustModal.unit, adjustModal.name)
+    if (!(await confirmDialog(confirmMsg, { confirmText: tx('Confirmar'), danger: adjustDirection === 'OUT' }))) return
     setLoading(true)
     try {
       const res = await adjustStock(adjustModal.id, {
@@ -827,12 +828,12 @@ export default function Inventory() {
       reloadAll()
       notify(
         adjustDirection === 'IN'
-          ? `${adjustQtyNum} ${adjustModal.unit} agregada(s) a "${adjustModal.name}"`
-          : `${adjustQtyNum} ${adjustModal.unit} descontada(s) de "${adjustModal.name}"`,
+          ? tx('{0} {1} agregada(s) a "{2}"', adjustQtyNum, adjustModal.unit, adjustModal.name)
+          : tx('{0} {1} descontada(s) de "{2}"', adjustQtyNum, adjustModal.unit, adjustModal.name),
         'success'
       )
       if (updated && updated.stock <= updated.minStock) {
-        setAdjustNotice(`⚠️ "${updated.name}" ya está en su nivel mínimo de stock (${updated.stock} ${updated.unit} disponibles)`)
+        setAdjustNotice(tx('⚠️ "{0}" ya está en su nivel mínimo de stock ({1} {2} disponibles)', updated.name, updated.stock, updated.unit))
       }
     } catch (err) {
       const data = err.response?.data?.data
@@ -841,7 +842,7 @@ export default function Inventory() {
       } else {
         setAdjustFieldErrors({})
       }
-      notify(err.response?.data?.message ?? 'Error al ajustar el stock', 'error')
+      notify(err.response?.data?.message ?? tx('Error al ajustar el stock'), 'error')
     } finally {
       setLoading(false)
     }
@@ -855,13 +856,13 @@ export default function Inventory() {
    * que la UI comunica.
    */
   async function handleDelete(p) {
-    if (!(await confirmDialog(`¿Desactivar "${p.name}"?`, { confirmText: 'Desactivar' }))) return
+    if (!(await confirmDialog(tx('¿Desactivar "{0}"?', p.name), { confirmText: tx('Desactivar') }))) return
     try {
       await deleteProduct(p.id)
       reloadAll()
-      notify(`"${p.name}" desactivado correctamente`, 'success')
+      notify(tx('"{0}" desactivado correctamente', p.name), 'success')
     } catch (err) {
-      notify(err.response?.data?.message ?? 'Error al desactivar el producto', 'error')
+      notify(err.response?.data?.message ?? tx('Error al desactivar el producto'), 'error')
     }
   }
 
@@ -903,16 +904,19 @@ export default function Inventory() {
   async function handleBulkReservable(value) {
     const targets = products.filter((p) => selectedIds.has(p.id))
     if (targets.length === 0) return
-    const verb = value ? 'agregar a' : 'quitar de'
-    if (!(await confirmDialog(`¿Deseas ${verb} la tienda pública de apartados ${targets.length} producto${targets.length === 1 ? '' : 's'}?`, { confirmText: 'Confirmar', danger: false }))) return
+    const plural = targets.length === 1 ? '' : 's'
+    const askMsg = value
+      ? tx('¿Deseas agregar a la tienda pública de apartados {0} producto{1}?', targets.length, plural)
+      : tx('¿Deseas quitar de la tienda pública de apartados {0} producto{1}?', targets.length, plural)
+    if (!(await confirmDialog(askMsg, { confirmText: tx('Confirmar'), danger: false }))) return
     setBulkUpdating(true)
     try {
       await Promise.all(targets.map((p) => updateProduct(p.id, { ...baseBulkPayload(p), isReservable: value })))
-      notify(`${targets.length} producto${targets.length === 1 ? '' : 's'} actualizado${targets.length === 1 ? '' : 's'}`, 'success')
+      notify((targets.length === 1 ? tx('{0} producto actualizado', 1) : tx('{0} productos actualizados', targets.length)), 'success')
       setSelectedIds(new Set())
       reloadAll()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo actualizar en lote', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo actualizar en lote'), 'error')
     } finally {
       setBulkUpdating(false)
     }
@@ -929,11 +933,11 @@ export default function Inventory() {
     setBulkUpdating(true)
     try {
       await Promise.all(targets.map((p) => updateProduct(p.id, { ...baseBulkPayload(p), apartadoDiscountPercent: percent })))
-      notify(`Descuento actualizado en ${targets.length} producto${targets.length === 1 ? '' : 's'}`, 'success')
+      notify(tx('Descuento actualizado en {0} producto{1}', targets.length, targets.length === 1 ? '' : 's'), 'success')
       setSelectedIds(new Set())
       reloadAll()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo aplicar el descuento en lote', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo aplicar el descuento en lote'), 'error')
     } finally {
       setBulkUpdating(false)
     }
@@ -955,7 +959,7 @@ export default function Inventory() {
       const res = await getBulkImportTemplate()
       downloadBlob(res.data, 'plantilla-carga-masiva-productos.xlsx')
     } catch (err) {
-      notify('No se pudo descargar la plantilla', 'error')
+      notify(tx('No se pudo descargar la plantilla'), 'error')
     }
   }
 
@@ -986,7 +990,7 @@ export default function Inventory() {
         downloadBlob(res.data, filename)
       }
     } catch (err) {
-      notify('No se pudo generar el inventario', 'error')
+      notify(tx('No se pudo generar el inventario'), 'error')
     } finally {
       setCountSheetLoading(null)
     }
@@ -998,7 +1002,7 @@ export default function Inventory() {
     try {
       await openOrDownloadBlob(getBarcodeSheetPdf, `codigos-${new Date().toISOString().slice(0, 10)}.pdf`, 'application/pdf')
     } catch (err) {
-      notify(await blobErrorMessage(err, 'No se pudo generar la hoja de códigos'), 'error')
+      notify(await blobErrorMessage(err, tx('No se pudo generar la hoja de códigos')), 'error')
     } finally {
       setCountSheetLoading(null)
     }
@@ -1020,7 +1024,7 @@ export default function Inventory() {
       setStockImportResult(r.data.data)
       if (r.data.data?.updated > 0) reloadAll()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo procesar el archivo', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo procesar el archivo'), 'error')
     } finally {
       setStockImporting(false)
     }
@@ -1045,7 +1049,7 @@ export default function Inventory() {
       setBulkImportResult(res.data.data)
       reloadAll()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo procesar el archivo', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo procesar el archivo'), 'error')
     } finally {
       setBulkImporting(false)
     }
@@ -1072,7 +1076,7 @@ export default function Inventory() {
   // (el backend también lo exige, ver InventoryActivityService).
   const tabs = isAdmin && (
     <div className="flex gap-1 bg-gray-100 rounded-full p-1 w-fit mb-4">
-      {[{ id: 'products', label: '📦 Productos' }, { id: 'movements', label: '📜 Movimientos' }].map((t) => (
+      {[{ id: 'products', label: tx('📦 Productos') }, { id: 'movements', label: tx('📜 Movimientos') }].map((t) => (
         <button
           key={t.id} type="button"
           className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${tab === t.id ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
@@ -1085,7 +1089,7 @@ export default function Inventory() {
   if (isAdmin && tab === 'movements') {
     return (
       <div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Inventario</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">{tx('Inventario')}</h2>
         {tabs}
         <InventoryMovements categories={categories} />
       </div>
@@ -1095,28 +1099,28 @@ export default function Inventory() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Inventario</h2>
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Inventario')}</h2>
         <div className="flex flex-wrap gap-2">
-          {hasAction('INVENTORY', 'CREATE') && <button className="btn-primary" onClick={() => openNew()}>+ Nuevo producto</button>}
+          {hasAction('INVENTORY', 'CREATE') && <button className="btn-primary" onClick={() => openNew()}>{tx('+ Nuevo producto')}</button>}
           <div className="relative" ref={moreMenuRef}>
             <button
               type="button" className="btn-secondary text-sm h-full"
               aria-haspopup="menu" aria-expanded={moreOpen}
               onClick={() => setMoreOpen((o) => !o)}
             >
-              {countSheetLoading ? 'Generando…' : 'Más opciones ▾'}
+              {countSheetLoading ? tx('Generando…') : tx('Más opciones ▾')}
             </button>
             {moreOpen && (
               <div role="menu" className="absolute right-0 mt-1 w-60 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-30">
                 {[
-                  { label: '📊 Inventario Excel', onClick: () => handleDownloadCountSheet('xlsx'), show: true, disabled: countSheetLoading !== null },
-                  { label: '📄 Inventario PDF', onClick: () => handleDownloadCountSheet('pdf'), show: true, disabled: countSheetLoading !== null },
-                  { label: `🏷️ Generar códigos${missingBarcodes > 0 ? ` (${missingBarcodes})` : ''}`, onClick: handleGenerateBarcodes, show: canBulkEdit, disabled: missingBarcodes === 0 || generatingBarcodes },
-                  { label: '🖨️ Imprimir todos los códigos', onClick: () => openLabels(null), show: true },
-                  { label: '📑 Hoja de códigos (PDF)', onClick: handleDownloadBarcodeSheet, show: true, disabled: countSheetLoading !== null },
-                  { label: '⬇️ Plantilla de carga masiva', onClick: handleDownloadTemplate, show: canBulkImport },
-                  { label: '📤 Carga masiva', onClick: openBulkImport, show: canBulkImport },
-                  { label: '📥 Actualizar existencias (Excel)', onClick: openStockImport, show: canAdjustStock },
+                  { label: tx('📊 Inventario Excel'), onClick: () => handleDownloadCountSheet('xlsx'), show: true, disabled: countSheetLoading !== null },
+                  { label: tx('📄 Inventario PDF'), onClick: () => handleDownloadCountSheet('pdf'), show: true, disabled: countSheetLoading !== null },
+                  { label: tx('🏷️ Generar códigos{0}', missingBarcodes > 0 ? ` (${missingBarcodes})` : ''), onClick: handleGenerateBarcodes, show: canBulkEdit, disabled: missingBarcodes === 0 || generatingBarcodes },
+                  { label: tx('🖨️ Imprimir todos los códigos'), onClick: () => openLabels(null), show: true },
+                  { label: tx('📑 Hoja de códigos (PDF)'), onClick: handleDownloadBarcodeSheet, show: true, disabled: countSheetLoading !== null },
+                  { label: tx('⬇️ Plantilla de carga masiva'), onClick: handleDownloadTemplate, show: canBulkImport },
+                  { label: tx('📤 Carga masiva'), onClick: openBulkImport, show: canBulkImport },
+                  { label: tx('📥 Actualizar existencias (Excel)'), onClick: openStockImport, show: canAdjustStock },
                 ].filter((o) => o.show).map((o) => (
                   <button
                     key={o.label} type="button" role="menuitem"
@@ -1144,10 +1148,10 @@ export default function Inventory() {
 
       {missingBarcodes > 0 && (
         <div className="bg-blue-50 border border-blue-200 text-blue-800 text-sm rounded-lg px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2">
-          <span>🏷️ {missingBarcodes} producto{missingBarcodes > 1 ? 's' : ''} sin código de producto.</span>
+          <span>🏷️ {missingBarcodes}{' '}{missingBarcodes > 1 ? tx('productos') : tx('producto')}{' '}{tx('sin código de producto.')}</span>
           {canBulkEdit && (
             <button type="button" className="btn-primary text-sm" disabled={generatingBarcodes} onClick={handleGenerateBarcodes}>
-              {generatingBarcodes ? 'Generando…' : 'Generar códigos'}
+              {generatingBarcodes ? tx('Generando…') : tx('Generar códigos')}
             </button>
           )}
         </div>
@@ -1157,7 +1161,7 @@ export default function Inventory() {
           nombres se volvía un bloque enorme. El detalle se ve con el filtro "Stock bajo". */}
       {lowStockItems.length > 0 && (
         <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-lg px-4 py-3 mb-4">
-          ⚠️ {lowStockItems.length} producto{lowStockItems.length > 1 ? 's' : ''} en stock mínimo o por debajo
+          ⚠️ {lowStockItems.length}{' '}{lowStockItems.length > 1 ? tx('productos') : tx('producto')}{' '}{tx('en stock mínimo o por debajo')}
           {lowStockItems.length <= LOW_STOCK_NAMES_LIMIT && <>: {lowStockItems.map((p) => p.name).join(', ')}</>}
         </div>
       )}
@@ -1171,7 +1175,7 @@ export default function Inventory() {
         <input
           ref={scanInputRef}
           className="input pl-9 py-1.5"
-          placeholder="Escanear código de barras (alta / ajuste rápido)"
+          placeholder={tx('Escanear código de barras (alta / ajuste rápido)')}
           value={scanCode}
           onChange={(e) => setScanCode(e.target.value)}
           onKeyDown={handleScanKeyDown}
@@ -1181,10 +1185,10 @@ export default function Inventory() {
       {/* Filters — flex-wrap, con "Limpiar filtros" al final (mismo patrón que Sales.jsx/
           CashCuts.jsx/Users.jsx/Apartados.jsx): solo aparece si hay algo que limpiar. */}
       <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <input className="input flex-1 min-w-[220px]" placeholder="Buscar por nombre o código..." value={search}
+        <input className="input flex-1 min-w-[220px]" placeholder={tx('Buscar por nombre o código...')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(0) }} />
         <select className="input w-52" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(0) }}>
-          <option value="">Todas las categorías</option>
+          <option value="">{tx('Todas las categorías')}</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <button
@@ -1193,22 +1197,22 @@ export default function Inventory() {
             lowStockOnly ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
           onClick={() => { setLowStockOnly((v) => !v); setPage(0) }}
         >
-          ⚠️ Stock bajo
+         {tx('⚠️ Stock bajo')}
         </button>
         <button
           type="button"
           className="px-3 py-2 rounded-lg text-sm font-medium border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 transition-colors"
           onClick={() => setShowSiblingStock(true)}
-          title="Ver si una sucursal de tu mismo grupo tiene existencias de un producto"
+          title={tx('Ver si una sucursal de tu mismo grupo tiene existencias de un producto')}
         >
-          🏬 Buscar en tiendas asociadas
+         {tx('🏬 Buscar en tiendas asociadas')}
         </button>
         {(search || filterCat || lowStockOnly) && (
           <button
             type="button" className="btn-secondary text-sm"
             onClick={() => { setSearch(''); setFilterCat(''); setLowStockOnly(false); setPage(0) }}
           >
-            Limpiar filtros
+           {tx('Limpiar filtros')}
           </button>
         )}
       </div>
@@ -1217,28 +1221,28 @@ export default function Inventory() {
       <div className="card p-0 overflow-hidden">
         {canBulkEdit && selectedIds.size > 0 && (
           <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-gray-100 bg-purple-50">
-            <span className="text-xs text-gray-600">{selectedIds.size} seleccionado{selectedIds.size === 1 ? '' : 's'}</span>
+            <span className="text-xs text-gray-600">{selectedIds.size}{' '}{selectedIds.size === 1 ? tx('seleccionado') : tx('seleccionados')}</span>
             <div className="flex items-center gap-2">
               <button
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors disabled:opacity-50"
                 disabled={bulkUpdating}
                 onClick={() => handleBulkReservable(true)}
               >
-                📷 Agregar a apartados
+               {tx('📷 Agregar a apartados')}
               </button>
               <button
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-purple-600 text-purple-600 hover:bg-purple-100 transition-colors disabled:opacity-50"
                 disabled={bulkUpdating}
                 onClick={() => handleBulkReservable(false)}
               >
-                Quitar de apartados
+               {tx('Quitar de apartados')}
               </button>
               <button
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-purple-600 text-purple-600 hover:bg-purple-100 transition-colors disabled:opacity-50"
                 disabled={bulkUpdating}
                 onClick={() => { setBulkDiscountValue(''); setBulkDiscountModal(true) }}
               >
-                💸 Aplicar descuento
+               {tx('💸 Aplicar descuento')}
               </button>
             </div>
           </div>
@@ -1252,25 +1256,25 @@ export default function Inventory() {
             <tr>
               <th colSpan={(canBulkEdit ? 1 : 0) + 6} className="bg-gray-50"></th>
               <th colSpan={3} className="text-center px-2 py-1 text-[11px] font-semibold text-purple-700 bg-purple-50 border-l-2 border-purple-200">
-                🛍️ Tienda en línea de apartados
+               {tx('🛍️ Tienda en línea de apartados')}
               </th>
               <th className="bg-gray-50"></th>
             </tr>
             <tr>
               {canBulkEdit && (
                 <th className="px-4 py-3 w-8">
-                  <input type="checkbox" checked={products.length > 0 && selectedIds.size === products.length} onChange={toggleSelectAll} aria-label="Seleccionar todos" />
+                  <input type="checkbox" checked={products.length > 0 && selectedIds.size === products.length} onChange={toggleSelectAll} aria-label={tx('Seleccionar todos')} />
                 </th>
               )}
-              <SortableTh label="Producto" sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Categoría" sortKey="category" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Código" sortKey="barcode" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Precio" sortKey="price" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Stock" sortKey="stock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Mín." sortKey="minStock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <th className="text-left px-2 py-3 w-20 font-medium text-purple-700 bg-purple-50/60 border-l-2 border-purple-200">En línea</th>
-              <th className="text-left px-2 py-3 w-20 font-medium text-purple-700 bg-purple-50/60">Descuento</th>
-              <th className="text-left px-4 py-3 font-medium text-purple-700 bg-purple-50/60">Apartados</th>
+              <SortableTh label={tx('Producto')} sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Categoría')} sortKey="category" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Código')} sortKey="barcode" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Precio')} sortKey="price" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Stock')} sortKey="stock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Mín.')} sortKey="minStock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <th className="text-left px-2 py-3 w-20 font-medium text-purple-700 bg-purple-50/60 border-l-2 border-purple-200">{tx('En línea')}</th>
+              <th className="text-left px-2 py-3 w-20 font-medium text-purple-700 bg-purple-50/60">{tx('Descuento')}</th>
+              <th className="text-left px-4 py-3 font-medium text-purple-700 bg-purple-50/60">{tx('Apartados')}</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -1279,13 +1283,13 @@ export default function Inventory() {
               <tr key={p.id} className={`hover:bg-gray-50 ${selectedIds.has(p.id) ? 'bg-purple-50/50' : ''}`}>
                 {canBulkEdit && (
                   <td className="px-4 py-3">
-                    <input type="checkbox" checked={selectedIds.has(p.id)} onChange={() => toggleSelect(p.id)} aria-label={`Seleccionar ${p.name}`} />
+                    <input type="checkbox" checked={selectedIds.has(p.id)} onChange={() => toggleSelect(p.id)} aria-label={tx('Seleccionar {0}', p.name)} />
                   </td>
                 )}
                 <td className="px-4 py-3 font-medium text-gray-900">
                   {p.name}
                   {p.isMadeToOrder && (
-                    <span className="block text-xs font-normal text-amber-600 mt-0.5">🛠️ Por pedido</span>
+                    <span className="block text-xs font-normal text-amber-600 mt-0.5">{tx('🛠️ Por pedido')}</span>
                   )}
                 </td>
                 <td className="px-4 py-3 text-gray-500">{p.category?.name}</td>
@@ -1293,7 +1297,7 @@ export default function Inventory() {
                 <td className="px-4 py-3 text-gray-700">{fmt(p.price)}</td>
                 <td className="px-4 py-3">
                   {p.isMadeToOrder ? (
-                    <span className="text-xs text-gray-400 italic">Sin inventario</span>
+                    <span className="text-xs text-gray-400 italic">{tx('Sin inventario')}</span>
                   ) : (
                     <span className={`font-semibold ${p.stock <= p.minStock ? 'text-red-600' : 'text-green-600'}`}>
                       {p.stock} {p.unit}
@@ -1303,8 +1307,8 @@ export default function Inventory() {
                 <td className="px-4 py-3 text-gray-400">{p.minStock}</td>
                 <td className="px-2 py-3 bg-purple-50/30 border-l-2 border-purple-100">
                   {p.isReservable
-                    ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700">📷 Sí</span>
-                    : <span className="text-xs text-gray-300">No</span>}
+                    ? <span className="text-xs px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700">{tx('📷 Sí')}</span>
+                    : <span className="text-xs text-gray-300">{tx('No')}</span>}
                 </td>
                 <td className="px-2 py-3 bg-purple-50/30">
                   {p.apartadoDiscountPercent > 0
@@ -1319,23 +1323,23 @@ export default function Inventory() {
                 <td className="px-4 py-3">
                   <div className="flex gap-2 justify-end">
                     {p.barcode && (
-                      <IconButton icon={BarcodeIcon} label="Imprimir código" onClick={() => openLabels(p)} />
+                      <IconButton icon={BarcodeIcon} label={tx('Imprimir código')} onClick={() => openLabels(p)} />
                     )}
                     {hasAction('INVENTORY', 'EDIT') && (
-                      <IconButton icon={PencilIcon} label="Editar" variant="primary" onClick={() => openEdit(p)} />
+                      <IconButton icon={PencilIcon} label={tx('Editar')} variant="primary" onClick={() => openEdit(p)} />
                     )}
                     {canAdjustStock && (
-                      <IconButton icon={SlidersIcon} label="Ajustar stock" variant="purple" onClick={() => openAdjust(p)} />
+                      <IconButton icon={SlidersIcon} label={tx('Ajustar stock')} variant="purple" onClick={() => openAdjust(p)} />
                     )}
                     {hasAction('INVENTORY', 'DELETE') && (
-                      <IconButton icon={ArchiveIcon} label="Desactivar" variant="danger" onClick={() => handleDelete(p)} />
+                      <IconButton icon={ArchiveIcon} label={tx('Desactivar')} variant="danger" onClick={() => handleDelete(p)} />
                     )}
                   </div>
                 </td>
               </tr>
             ))}
             {products.length === 0 && (
-              <tr><td colSpan={canBulkEdit ? 11 : 10} className="px-4 py-8 text-center text-gray-400">{tableLoading ? 'Cargando...' : 'Sin productos'}</td></tr>
+              <tr><td colSpan={canBulkEdit ? 11 : 10} className="px-4 py-8 text-center text-gray-400">{tableLoading ? tx('Cargando...') : tx('Sin productos')}</td></tr>
             )}
           </tbody>
         </table>
@@ -1343,7 +1347,7 @@ export default function Inventory() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
           <div className="flex items-center gap-2 text-gray-500">
-            <span>Mostrar</span>
+            <span>{tx('Mostrar')}</span>
             <select
               className="input !w-auto py-1"
               value={size}
@@ -1351,7 +1355,7 @@ export default function Inventory() {
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>por página · {totalElements === 0 ? 'sin resultados' : `${rangeFrom}–${rangeTo} de ${totalElements}`}</span>
+            <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0}–{1} de {2}', rangeFrom, rangeTo, totalElements)}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -1360,15 +1364,15 @@ export default function Inventory() {
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
-              ‹ Anterior
+             {tx('‹ Anterior')}
             </button>
-            <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
+            <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
             <button
               className="btn-secondary py-1 px-3 text-xs disabled:opacity-40"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >
-              Siguiente ›
+             {tx('Siguiente ›')}
             </button>
           </div>
         </div>
@@ -1379,65 +1383,65 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setShowModal(false)} />
-            <h3 className="text-lg font-bold mb-4 pr-8">{editProduct ? 'Editar producto' : 'Nuevo producto'}</h3>
+            <h3 className="text-lg font-bold mb-4 pr-8">{editProduct ? tx('Editar producto') : tx('Nuevo producto')}</h3>
             <form onSubmit={handleSave} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Sin `required` nativo en Nombre/Precio/Categoría a propósito (ver
                     validateProductForm): el globo del navegador se disparaba antes de que
                     este formulario corriera, tapando nuestro propio manejo de errores. */}
-                <div><label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Nombre')}{' '}<span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                   <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                   {fieldErrors.name && <p className="text-red-600 text-xs mt-1">{fieldErrors.name}</p>}</div>
                 {/* Un código generado por el sistema puede estar ya impreso en etiquetas: no
                     se edita (el backend también lo rechaza). Vacío = se genera al guardar. */}
                 {editProduct?.barcodeGenerated ? (
-                  <div><label className="text-xs font-medium text-gray-600">Código de producto</label>
+                  <div><label className="text-xs font-medium text-gray-600">{tx('Código de producto')}</label>
                     <input className="input bg-gray-100 text-gray-500 font-mono" value={form.barcode} disabled />
-                    <p className="text-xs text-gray-400 mt-1">Generado por el sistema, no se puede modificar</p></div>
+                    <p className="text-xs text-gray-400 mt-1">{tx('Generado por el sistema, no se puede modificar')}</p></div>
                 ) : (
-                  <div><label className="text-xs font-medium text-gray-600">Código de producto</label>
-                    <input className="input" value={form.barcode} placeholder="Vacío = se genera automáticamente" onChange={(e) => setForm({ ...form, barcode: e.target.value })} />
+                  <div><label className="text-xs font-medium text-gray-600">{tx('Código de producto')}</label>
+                    <input className="input" value={form.barcode} placeholder={tx('Vacío = se genera automáticamente')} onChange={(e) => setForm({ ...form, barcode: e.target.value })} />
                     {fieldErrors.barcode && <p className="text-red-600 text-xs mt-1">{fieldErrors.barcode}</p>}</div>
                 )}
-                <div><label className="text-xs font-medium text-gray-600">Precio venta <span className={fieldErrors.price ? 'text-red-600' : ''}>*</span></label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Precio venta')}{' '}<span className={fieldErrors.price ? 'text-red-600' : ''}>*</span></label>
                   <input className="input" type="number" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
                   {fieldErrors.price && <p className="text-red-600 text-xs mt-1">{fieldErrors.price}</p>}</div>
-                <div><label className="text-xs font-medium text-gray-600">Costo</label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Costo')}</label>
                   <input className="input" type="number" step="0.01" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} />
                   {fieldErrors.cost && <p className="text-red-600 text-xs mt-1">{fieldErrors.cost}</p>}</div>
                 {/* Al editar, el backend ignora `stock` (ProductService#update): todo cambio de
                     existencias pasa por "Ajustar stock" para quedar registrado como movimiento
                     de inventario. Por eso aquí solo se muestra, con acceso directo al ajuste. */}
                 {editProduct ? (
-                  <div><label className="text-xs font-medium text-gray-600">Stock actual</label>
+                  <div><label className="text-xs font-medium text-gray-600">{tx('Stock actual')}</label>
                     <input className="input bg-gray-100 text-gray-500" type="number" value={form.stock} disabled />
                     {canAdjustStock && (
                       <button
                         type="button"
                         className="text-xs text-blue-600 hover:underline mt-1"
                         onClick={() => { const p = editProduct; setShowModal(false); openAdjust(p) }}
-                      >Cambiar con "Ajustar stock"</button>
+                      >{tx('Cambiar con "Ajustar stock"')}</button>
                     )}</div>
                 ) : (
-                  <div><label className="text-xs font-medium text-gray-600">Stock inicial <span className={fieldErrors.stock ? 'text-red-600' : ''}>*</span></label>
+                  <div><label className="text-xs font-medium text-gray-600">{tx('Stock inicial')}{' '}<span className={fieldErrors.stock ? 'text-red-600' : ''}>*</span></label>
                     <input className="input" type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
                     {fieldErrors.stock && <p className="text-red-600 text-xs mt-1">{fieldErrors.stock}</p>}</div>
                 )}
-                <div><label className="text-xs font-medium text-gray-600">Stock mínimo</label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Stock mínimo')}</label>
                   <input className="input" type="number" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: e.target.value })} />
                   {fieldErrors.minStock && <p className="text-red-600 text-xs mt-1">{fieldErrors.minStock}</p>}</div>
-                <div><label className="text-xs font-medium text-gray-600">Unidad</label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Unidad')}</label>
                   <input className="input" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} />
                   {fieldErrors.unit && <p className="text-red-600 text-xs mt-1">{fieldErrors.unit}</p>}</div>
-                <div><label className="text-xs font-medium text-gray-600">Categoría <span className={fieldErrors.categoryId ? 'text-red-600' : ''}>*</span></label>
+                <div><label className="text-xs font-medium text-gray-600">{tx('Categoría')}{' '}<span className={fieldErrors.categoryId ? 'text-red-600' : ''}>*</span></label>
                   <select className="input" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
-                    <option value="">Seleccionar...</option>
+                    <option value="">{tx('Seleccionar...')}</option>
                     {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                   {fieldErrors.categoryId && <p className="text-red-600 text-xs mt-1">{fieldErrors.categoryId}</p>}
                 </div>
               </div>
-              <div><label className="text-xs font-medium text-gray-600">Descripción</label>
+              <div><label className="text-xs font-medium text-gray-600">{tx('Descripción')}</label>
                 <textarea className="input" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                 {fieldErrors.description && <p className="text-red-600 text-xs mt-1">{fieldErrors.description}</p>}</div>
 
@@ -1447,7 +1451,7 @@ export default function Inventory() {
                   checked={form.isReservable}
                   onChange={(e) => setForm({ ...form, isReservable: e.target.checked })}
                 />
-                <span className="text-sm text-gray-700">📷 Mostrar en la tienda pública de apartados</span>
+                <span className="text-sm text-gray-700">{tx('📷 Mostrar en la tienda pública de apartados')}</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -1456,13 +1460,13 @@ export default function Inventory() {
                   checked={form.isMadeToOrder}
                   onChange={(e) => setForm({ ...form, isMadeToOrder: e.target.checked })}
                 />
-                <span className="text-sm text-gray-700">🛠️ Por pedido (se vende/aparta sin importar el stock, nunca descuenta inventario)</span>
+                <span className="text-sm text-gray-700">{tx('🛠️ Por pedido (se vende/aparta sin importar el stock, nunca descuenta inventario)')}</span>
               </label>
 
               {form.isReservable && (
                 <div>
-                  <label className="text-xs font-medium text-gray-600 block">Descuento en apartados (%)</label>
-                  <p className="text-xs text-gray-400 mb-1">Oferta que se le muestra al cliente en la tienda pública. Déjalo vacío si no hay oferta.</p>
+                  <label className="text-xs font-medium text-gray-600 block">{tx('Descuento en apartados (%)')}</label>
+                  <p className="text-xs text-gray-400 mb-1">{tx('Oferta que se le muestra al cliente en la tienda pública. Déjalo vacío si no hay oferta.')}</p>
                   {/* Sin min/max nativos a propósito: el navegador los valida con su propio
                       globo emergente ANTES de que este formulario alcance a correr — con
                       eso, el rango 0-100 lo reporta el backend (@DecimalMin/@DecimalMax en
@@ -1470,20 +1474,20 @@ export default function Inventory() {
                       debajo del campo (fieldErrors.apartadoDiscountPercent de abajo). */}
                   <input
                     className="input sm:max-w-[160px]" type="number" step="1"
-                    placeholder="Sin oferta"
+                    placeholder={tx('Sin oferta')}
                     value={apartadoDiscountsDisabled ? '' : form.apartadoDiscountPercent}
                     onChange={(e) => setForm({ ...form, apartadoDiscountPercent: e.target.value })}
                     disabled={apartadoDiscountsDisabled}
                   />
                   {apartadoDiscountsDisabled && (
-                    <p className="text-xs text-amber-600 mt-1">Para ofrecer descuento, primero configura un límite de descuento de apartados en "Datos de la tienda".</p>
+                    <p className="text-xs text-amber-600 mt-1">{tx('Para ofrecer descuento, primero configura un límite de descuento de apartados en "Datos de la tienda".')}</p>
                   )}
                   {fieldErrors.apartadoDiscountPercent && <p className="text-red-600 text-xs mt-1">{fieldErrors.apartadoDiscountPercent}</p>}
                 </div>
               )}
 
               <div className="border-t border-gray-100 pt-3">
-                <label className="text-xs font-medium text-gray-600 block mb-2">Fotos</label>
+                <label className="text-xs font-medium text-gray-600 block mb-2">{tx('Fotos')}</label>
                 <div className="flex flex-wrap gap-2 mb-2">
                   {editProduct ? (
                     <>
@@ -1495,15 +1499,15 @@ export default function Inventory() {
                           />
                           <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-1">
                             {!img.isPrimary && (
-                              <button type="button" title="Hacer portada" className="text-white text-xs" onClick={() => handleSetPrimaryImage(img.id)}>⭐</button>
+                              <button type="button" title={tx('Hacer portada')} className="text-white text-xs" onClick={() => handleSetPrimaryImage(img.id)}>⭐</button>
                             )}
-                            <button type="button" title="Quitar" className="text-white text-xs" onClick={() => handleDeleteImage(img.id)}>✕</button>
+                            <button type="button" title={tx('Quitar')} className="text-white text-xs" onClick={() => handleDeleteImage(img.id)}>✕</button>
                           </div>
                         </div>
                       ))}
                       {productImages.length < MAX_IMAGES && (
                       <label className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center cursor-pointer text-gray-400 hover:border-purple-400 hover:text-purple-500 text-xs text-center">
-                        {uploadingImage ? '...' : '+ Foto'}
+                        {uploadingImage ? '...' : tx('+ Foto')}
                         <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleUploadImage} disabled={uploadingImage} />
                       </label>
                       )}
@@ -1517,27 +1521,27 @@ export default function Inventory() {
                         <div key={img.previewUrl} className="relative group">
                           <img src={img.previewUrl} alt="" className={`w-16 h-16 object-cover rounded-lg border-2 ${idx === 0 ? 'border-purple-500' : 'border-gray-200'}`} />
                           <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
-                            <button type="button" title="Quitar" className="text-white text-xs" onClick={() => handleRemovePendingImage(idx)}>✕</button>
+                            <button type="button" title={tx('Quitar')} className="text-white text-xs" onClick={() => handleRemovePendingImage(idx)}>✕</button>
                           </div>
                         </div>
                       ))}
                       {pendingImages.length < MAX_IMAGES && (
                       <label className="w-16 h-16 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center cursor-pointer text-gray-400 hover:border-purple-400 hover:text-purple-500 text-xs text-center">
-                        + Foto
+                       {tx('+ Foto')}
                         <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleStageImage} />
                       </label>
                       )}
                     </>
                   )}
                 </div>
-                <p className="text-xs text-gray-400">La primera foto (borde morado) es la portada del catálogo público.</p>
-                <p className="text-xs text-gray-400">Hasta {MAX_IMAGES} fotos. PNG, JPG o WEBP, máximo {MAX_IMAGE_MB} MB por foto.</p>
+                <p className="text-xs text-gray-400">{tx('La primera foto (borde morado) es la portada del catálogo público.')}</p>
+                <p className="text-xs text-gray-400">{tx('Hasta')}{' '}{MAX_IMAGES}{' '}{tx('fotos. PNG, JPG o WEBP, máximo')}{' '}{MAX_IMAGE_MB}{' '}{tx('MB por foto.')}</p>
               </div>
 
               {error && <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</p>}
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Guardando...' : 'Guardar'}</button>
+                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>{tx('Cancelar')}</button>
+                <button type="submit" className="btn-primary" disabled={loading}>{loading ? tx('Guardando...') : tx('Guardar')}</button>
               </div>
             </form>
           </div>
@@ -1549,32 +1553,32 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setChoiceModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Producto encontrado</h3>
-            <p className="text-sm text-gray-500 mb-4">{choiceModal.name} — código {choiceModal.barcode}</p>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Producto encontrado')}</h3>
+            <p className="text-sm text-gray-500 mb-4">{choiceModal.name}{' '}{tx('— código')}{' '}{choiceModal.barcode}</p>
             <div className="grid grid-cols-1 gap-2">
               {hasAction('INVENTORY', 'EDIT') && (
                 <button
                   type="button"
                   className="btn-secondary"
                   onClick={() => { const p = choiceModal; setChoiceModal(null); openEdit(p) }}
-                >✏️ Editar producto</button>
+                >{tx('✏️ Editar producto')}</button>
               )}
               {canAdjustStock && (
                 <button
                   type="button"
                   className="btn-primary"
                   onClick={() => { const p = choiceModal; setChoiceModal(null); openAdjust(p, '1') }}
-                >➕ Ajustar stock</button>
+                >{tx('➕ Ajustar stock')}</button>
               )}
               {hasAction('INVENTORY', 'DELETE') && (
                 <button
                   type="button"
                   className="btn-secondary text-red-600"
                   onClick={() => { const p = choiceModal; setChoiceModal(null); handleDelete(p) }}
-                >🚫 Desactivar producto</button>
+                >{tx('🚫 Desactivar producto')}</button>
               )}
             </div>
-            <button type="button" className="text-sm text-gray-400 hover:text-gray-600 mt-4 w-full text-center" onClick={() => setChoiceModal(null)}>Cancelar</button>
+            <button type="button" className="text-sm text-gray-400 hover:text-gray-600 mt-4 w-full text-center" onClick={() => setChoiceModal(null)}>{tx('Cancelar')}</button>
           </div>
         </div>
       )}
@@ -1584,28 +1588,28 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setAdjustModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Ajustar stock</h3>
-            <p className="text-sm text-gray-500 mb-4">{adjustModal.name} — actual: {adjustModal.stock} {adjustModal.unit} · mínimo: {adjustModal.minStock} {adjustModal.unit}</p>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Ajustar stock')}</h3>
+            <p className="text-sm text-gray-500 mb-4">{adjustModal.name}{' '}{tx('— actual:')}{' '}{adjustModal.stock} {adjustModal.unit}{' '}{tx('· mínimo:')}{' '}{adjustModal.minStock} {adjustModal.unit}</p>
             <form onSubmit={handleAdjust} className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-600 block mb-1">¿Qué quieres hacer? *</label>
+                <label className="text-xs font-medium text-gray-600 block mb-1">{tx('¿Qué quieres hacer? *')}</label>
                 <div className="grid gap-2 grid-cols-2">
                   <button type="button"
                     className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                       adjustDirection === 'IN' ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                     onClick={() => { setAdjustDirection('IN'); setAdjustFieldErrors({}) }}
-                  >➕ Agregar piezas</button>
+                  >{tx('➕ Agregar piezas')}</button>
                   <button type="button"
                     className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                       adjustDirection === 'OUT' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                     onClick={() => { setAdjustDirection('OUT'); setAdjustFieldErrors({}) }}
-                  >➖ Quitar piezas</button>
+                  >{tx('➖ Quitar piezas')}</button>
                 </div>
               </div>
               {/* Sin `min`/`required` nativos a propósito (ver handleAdjust): el globo del
                   navegador se disparaba antes de que este formulario corriera. */}
               <div>
-                <label className="text-xs font-medium text-gray-600">Cantidad de piezas <span className={adjustFieldErrors.quantity ? 'text-red-600' : ''}>*</span></label>
+                <label className="text-xs font-medium text-gray-600">{tx('Cantidad de piezas')}{' '}<span className={adjustFieldErrors.quantity ? 'text-red-600' : ''}>*</span></label>
                 <div className="flex items-center gap-2">
                   <button type="button" className="w-9 h-9 rounded border text-gray-600 hover:bg-gray-100 text-lg leading-none"
                     onClick={() => setAdjustQty((q) => String(Math.max(0, (Number(q) || 0) - 1)))}>−</button>
@@ -1623,35 +1627,35 @@ export default function Inventory() {
               {adjustQtyNum > 0 && (
                 <div className={`text-sm rounded-lg px-3 py-2 ${(adjustPreviewStock < 0 || adjustPreviewExceedsLimit) ? 'bg-red-50 text-red-700' : 'bg-gray-50 text-gray-700'}`}>
                   {adjustPreviewExceedsLimit ? (
-                    'El número es excesivamente grande — el máximo permitido es 2,147,483,647'
+                    tx('El número es excesivamente grande — el máximo permitido es 2,147,483,647')
                   ) : (
                     <>
-                      Nuevo stock: <span className="font-bold">{adjustPreviewStock}</span> {adjustModal.unit}
-                      {adjustPreviewStock < 0 && ' — no puede ser negativo'}
+                     {tx('Nuevo stock:')}{' '}<span className="font-bold">{adjustPreviewStock}</span> {adjustModal.unit}
+                      {adjustPreviewStock < 0 && tx(' — no puede ser negativo')}
                     </>
                   )}
                 </div>
               )}
               {adjustDirection === 'OUT' && (
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Motivo de la salida <span className={adjustFieldErrors.outReason ? 'text-red-600' : ''}>*</span></label>
+                  <label className="text-xs font-medium text-gray-600">{tx('Motivo de la salida')}{' '}<span className={adjustFieldErrors.outReason ? 'text-red-600' : ''}>*</span></label>
                   <select className="input" value={adjustOutReason} onChange={(e) => setAdjustOutReason(e.target.value)}>
-                    <option value="">Elige el motivo…</option>
+                    <option value="">{tx('Elige el motivo…')}</option>
                     {OUT_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                   </select>
                   {adjustFieldErrors.outReason && <p className="text-red-600 text-xs mt-1">{adjustFieldErrors.outReason}</p>}
                 </div>
               )}
               <div>
-                <label className="text-xs font-medium text-gray-600">{adjustDirection === 'OUT' ? 'Comentario (opcional)' : 'Motivo'}</label>
+                <label className="text-xs font-medium text-gray-600">{adjustDirection === 'OUT' ? tx('Comentario (opcional)') : tx('Motivo')}</label>
                 <input className="input" value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)}
-                  placeholder={adjustDirection === 'OUT' ? 'Ej. se rompió al acomodar' : 'Compra, corrección...'} />
+                  placeholder={adjustDirection === 'OUT' ? tx('Ej. se rompió al acomodar') : tx('Compra, corrección...')} />
                 {adjustFieldErrors.reason && <p className="text-red-600 text-xs mt-1">{adjustFieldErrors.reason}</p>}
               </div>
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setAdjustModal(null)}>Cancelar</button>
+                <button type="button" className="btn-secondary" onClick={() => setAdjustModal(null)}>{tx('Cancelar')}</button>
                 <button type="submit" className="btn-primary" disabled={loading || adjustQtyNum === 0 || adjustPreviewStock < 0 || adjustPreviewExceedsLimit}>
-                  {loading ? 'Guardando...' : 'Guardar'}
+                  {loading ? tx('Guardando...') : tx('Guardar')}
                 </button>
               </div>
             </form>
@@ -1664,29 +1668,29 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setBulkDiscountModal(false)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Aplicar descuento de oferta</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Aplicar descuento de oferta')}</h3>
             <p className="text-sm text-gray-500 mb-4">
-              A {selectedIds.size} producto{selectedIds.size === 1 ? '' : 's'} seleccionado{selectedIds.size === 1 ? '' : 's'} — se le muestra al cliente en la tienda pública.
+              A {selectedIds.size}{' '}{selectedIds.size === 1 ? tx('producto') : tx('productos')}{' '}{selectedIds.size === 1 ? tx('seleccionado') : tx('seleccionados')}{' '}{tx('— se le muestra al cliente en la tienda pública.')}
             </p>
-            <label className="text-xs font-medium text-gray-600">Descuento (%)</label>
+            <label className="text-xs font-medium text-gray-600">{tx('Descuento (%)')}</label>
             <input
-              className="input" type="number" min="0" max="100" step="1" autoFocus placeholder="Ej. 15"
+              className="input" type="number" min="0" max="100" step="1" autoFocus placeholder={tx('Ej. 15')}
               value={bulkDiscountValue}
               onChange={(e) => setBulkDiscountValue(e.target.value)}
             />
             <div className="flex gap-2 justify-end pt-4">
-              <button type="button" className="btn-secondary" onClick={() => setBulkDiscountModal(false)}>Cancelar</button>
+              <button type="button" className="btn-secondary" onClick={() => setBulkDiscountModal(false)}>{tx('Cancelar')}</button>
               <button
                 type="button" className="text-xs font-semibold text-red-600 hover:underline mr-auto"
                 onClick={async () => { await handleBulkDiscount(null); setBulkDiscountModal(false) }}
               >
-                Quitar descuento
+               {tx('Quitar descuento')}
               </button>
               <button
                 type="button" className="btn-primary" disabled={bulkDiscountValue === ''}
                 onClick={async () => { await handleBulkDiscount(Number(bulkDiscountValue)); setBulkDiscountModal(false) }}
               >
-                Aplicar
+               {tx('Aplicar')}
               </button>
             </div>
           </div>
@@ -1702,41 +1706,41 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => !labelLoading && setLabelModal(null)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">🖨️ Imprimir códigos</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('🖨️ Imprimir códigos')}</h3>
             <p className="text-sm text-gray-500 mb-4">
               {labelModal.product
                 ? <>{labelModal.product.name} — <span className="font-mono">{labelModal.product.barcode}</span></>
-                : 'Todos los productos con código, en orden alfabético.'}
+                : tx('Todos los productos con código, en orden alfabético.')}
             </p>
-            <label className="text-xs font-medium text-gray-600">{labelModal.product ? 'Cantidad de etiquetas' : 'Etiquetas por producto'}</label>
+            <label className="text-xs font-medium text-gray-600">{labelModal.product ? tx('Cantidad de etiquetas') : tx('Etiquetas por producto')}</label>
             <input className="input" type="number" min="1" max="500" value={labelCopies} onChange={(e) => setLabelCopies(e.target.value)} />
             {/* Impresora de etiquetas: solo SUPER_ADMIN la ve y la elige (una vez por
                 computadora, se recuerda); para los demás no se muestra. */}
             {!isSuperAdmin ? null : choosingPrinter ? (
               <div className="mt-3">
-                <label className="text-xs font-medium text-gray-600">Impresora de etiquetas</label>
+                <label className="text-xs font-medium text-gray-600">{tx('Impresora de etiquetas')}</label>
                 {labelPrinters === null ? (
-                  <p className="text-sm text-gray-400">Buscando impresoras…</p>
+                  <p className="text-sm text-gray-400">{tx('Buscando impresoras…')}</p>
                 ) : labelPrinters.length === 0 ? (
-                  <p className="text-sm text-amber-700">No se pudo conectar con QZ Tray en esta computadora. Usa "Descargar PDF".</p>
+                  <p className="text-sm text-amber-700">{tx('No se pudo conectar con QZ Tray en esta computadora. Usa "Descargar PDF".')}</p>
                 ) : (
                   <select className="input" value={labelPrinter} onChange={(e) => setLabelPrinter(e.target.value)}>
-                    <option value="">Elige la impresora…</option>
+                    <option value="">{tx('Elige la impresora…')}</option>
                     {labelPrinters.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 )}
               </div>
             ) : (
               <p className="text-xs text-gray-500 mt-3">
-                Impresora: <span className="font-medium">{labelPrinter}</span>{' '}
-                <button type="button" className="text-purple-600 hover:underline" onClick={() => { setChoosingPrinter(true); loadLabelPrinters() }}>Cambiar</button>
+               {tx('Impresora:')}{' '}<span className="font-medium">{labelPrinter}</span>{' '}
+                <button type="button" className="text-purple-600 hover:underline" onClick={() => { setChoosingPrinter(true); loadLabelPrinters() }}>{tx('Cambiar')}</button>
               </p>
             )}
             <div className="flex flex-wrap gap-2 justify-end pt-4">
-              <button type="button" className="btn-secondary" disabled={labelLoading} onClick={() => setLabelModal(null)}>Cancelar</button>
-              <button type="button" className="btn-secondary" disabled={labelLoading} onClick={handleDownloadLabels}>Descargar PDF</button>
+              <button type="button" className="btn-secondary" disabled={labelLoading} onClick={() => setLabelModal(null)}>{tx('Cancelar')}</button>
+              <button type="button" className="btn-secondary" disabled={labelLoading} onClick={handleDownloadLabels}>{tx('Descargar PDF')}</button>
               <button type="button" className="btn-primary" disabled={labelLoading || (isSuperAdmin && !labelPrinter)} onClick={handlePrintLabels}>
-                {labelLoading ? 'Imprimiendo…' : 'Imprimir'}
+                {labelLoading ? tx('Imprimiendo…') : tx('Imprimir')}
               </button>
             </div>
           </div>
@@ -1748,14 +1752,12 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setBulkImportModal(false)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Carga masiva de productos</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Carga masiva de productos')}</h3>
 
             {!bulkImportResult ? (
               <>
                 <p className="text-sm text-gray-500 mb-4">
-                  Sube un Excel con el mismo formato que la plantilla — cada fila válida da de alta un producto nuevo.
-                  Un código de producto repetido (contra el catálogo o dentro del mismo archivo) se reporta como error,
-                  nunca actualiza el producto existente.
+                 {tx('Sube un Excel con el mismo formato que la plantilla — cada fila válida da de alta un producto nuevo. Un código de producto repetido (contra el catálogo o dentro del mismo archivo) se reporta como error, nunca actualiza el producto existente.')}
                 </p>
                 <form onSubmit={handleBulkImportSubmit} className="space-y-3">
                   <input
@@ -1764,9 +1766,9 @@ export default function Inventory() {
                     className="text-sm"
                   />
                   <div className="flex gap-2 justify-end pt-2">
-                    <button type="button" className="btn-secondary" onClick={() => setBulkImportModal(false)} disabled={bulkImporting}>Cancelar</button>
+                    <button type="button" className="btn-secondary" onClick={() => setBulkImportModal(false)} disabled={bulkImporting}>{tx('Cancelar')}</button>
                     <button type="submit" className="btn-primary" disabled={!bulkImportFile || bulkImporting}>
-                      {bulkImporting ? 'Procesando...' : 'Subir archivo'}
+                      {bulkImporting ? tx('Procesando...') : tx('Subir archivo')}
                     </button>
                   </div>
                 </form>
@@ -1774,21 +1776,21 @@ export default function Inventory() {
             ) : (
               <>
                 <p className="text-sm text-gray-700 mb-1">
-                  <span className="font-semibold text-green-700">{bulkImportResult.created}</span> producto{bulkImportResult.created === 1 ? '' : 's'} creado{bulkImportResult.created === 1 ? '' : 's'}
+                  <span className="font-semibold text-green-700">{bulkImportResult.created}</span>{' '}{bulkImportResult.created === 1 ? tx('producto') : tx('productos')}{' '}{bulkImportResult.created === 1 ? tx('creado') : tx('creados')}
                   {bulkImportResult.errorCount > 0 && (
-                    <> — <span className="font-semibold text-red-600">{bulkImportResult.errorCount}</span> con error</>
+                    <> — <span className="font-semibold text-red-600">{bulkImportResult.errorCount}</span>{' '}{tx('con error')}</>
                   )}
                 </p>
                 {bulkImportResult.errorCount > 0 && (
                   <div className="mt-3 space-y-1.5 max-h-64 overflow-y-auto">
                     {bulkImportResult.errors.map((e, i) => (
                       <div key={i} className="text-xs bg-red-50 text-red-700 rounded px-3 py-2">
-                        <span className="font-semibold">Fila {e.row}:</span> {e.message}
+                        <span className="font-semibold">{tx('Fila')}{' '}{e.row}:</span> {e.message}
                       </div>
                     ))}
                     {bulkImportResult.errorCount > bulkImportResult.errors.length && (
                       <p className="text-xs text-gray-400 pt-1">
-                        y {bulkImportResult.errorCount - bulkImportResult.errors.length} error{bulkImportResult.errorCount - bulkImportResult.errors.length === 1 ? '' : 'es'} más — descarga el reporte completo abajo.
+                       {tx('y')}{' '}{bulkImportResult.errorCount - bulkImportResult.errors.length}{' '}{bulkImportResult.errorCount - bulkImportResult.errors.length === 1 ? tx('error') : tx('errores')}{' '}{tx('más — descarga el reporte completo abajo.')}
                       </p>
                     )}
                   </div>
@@ -1796,11 +1798,11 @@ export default function Inventory() {
                 <div className="flex gap-2 justify-end pt-4">
                   {bulkImportResult.errorReportBase64 && (
                     <button type="button" className="btn-secondary text-sm mr-auto" onClick={handleDownloadErrorReport}>
-                      ⬇️ Descargar reporte de errores
+                     {tx('⬇️ Descargar reporte de errores')}
                     </button>
                   )}
-                  <button type="button" className="btn-secondary" onClick={openBulkImport}>Cargar otro archivo</button>
-                  <button type="button" className="btn-primary" onClick={() => setBulkImportModal(false)}>Cerrar</button>
+                  <button type="button" className="btn-secondary" onClick={openBulkImport}>{tx('Cargar otro archivo')}</button>
+                  <button type="button" className="btn-primary" onClick={() => setBulkImportModal(false)}>{tx('Cerrar')}</button>
                 </div>
               </>
             )}
@@ -1814,29 +1816,29 @@ export default function Inventory() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => !stockImporting && setStockImportModal(false)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Actualizar existencias</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Actualizar existencias')}</h3>
 
             {!stockImportResult ? (
               <>
                 <ol className="text-sm text-gray-600 mb-4 list-decimal pl-5 space-y-1">
                   <li>
-                    Descarga la hoja de inventario:{' '}
+                   {tx('Descarga la hoja de inventario:')}{' '}
                     <button type="button" className="text-purple-600 hover:underline font-medium" disabled={countSheetLoading !== null} onClick={() => handleDownloadCountSheet('xlsx')}>
-                      {countSheetLoading === 'xlsx' ? 'Generando…' : 'Inventario Excel'}
+                      {countSheetLoading === 'xlsx' ? tx('Generando…') : tx('Inventario Excel')}
                     </button>
                   </li>
-                  <li>Escribe en <span className="font-medium">"Cantidad real"</span> lo que contaste. Deja vacíos los productos que no quieras cambiar.</li>
-                  <li>Sube el archivo: cada producto queda con su cantidad real.</li>
+                  <li>{tx('Escribe en')}{' '}<span className="font-medium">{tx('"Cantidad real"')}</span>{' '}{tx('lo que contaste. Deja vacíos los productos que no quieras cambiar.')}</li>
+                  <li>{tx('Sube el archivo: cada producto queda con su cantidad real.')}</li>
                 </ol>
                 {missingBarcodes > 0 && (
-                  <p className="text-xs text-amber-700 bg-amber-50 rounded px-3 py-2 mb-3">Hay {missingBarcodes} producto{missingBarcodes > 1 ? 's' : ''} sin código: genera los códigos antes de descargar la hoja, o esas filas no se podrán actualizar.</p>
+                  <p className="text-xs text-amber-700 bg-amber-50 rounded px-3 py-2 mb-3">{tx('Hay')}{' '}{missingBarcodes}{' '}{missingBarcodes > 1 ? tx('productos') : tx('producto')}{' '}{tx('sin código: genera los códigos antes de descargar la hoja, o esas filas no se podrán actualizar.')}</p>
                 )}
                 <form onSubmit={handleStockImportSubmit} className="space-y-3">
                   <input type="file" accept=".xlsx" onChange={(e) => setStockImportFile(e.target.files?.[0] || null)} className="text-sm" />
                   <div className="flex gap-2 justify-end pt-2">
-                    <button type="button" className="btn-secondary" onClick={() => setStockImportModal(false)} disabled={stockImporting}>Cancelar</button>
+                    <button type="button" className="btn-secondary" onClick={() => setStockImportModal(false)} disabled={stockImporting}>{tx('Cancelar')}</button>
                     <button type="submit" className="btn-primary" disabled={!stockImportFile || stockImporting}>
-                      {stockImporting ? 'Procesando...' : 'Subir archivo'}
+                      {stockImporting ? tx('Procesando...') : tx('Subir archivo')}
                     </button>
                   </div>
                 </form>
@@ -1844,30 +1846,30 @@ export default function Inventory() {
             ) : (
               <>
                 <p className="text-sm text-gray-700 mb-1">
-                  <span className="font-semibold text-green-700">{stockImportResult.updated}</span> actualizado{stockImportResult.updated === 1 ? '' : 's'}
-                  {' · '}<span className="font-semibold">{stockImportResult.unchanged}</span> sin cambio
+                  <span className="font-semibold text-green-700">{stockImportResult.updated}</span>{' '}{stockImportResult.updated === 1 ? tx('actualizado') : tx('actualizados')}
+                  {' · '}<span className="font-semibold">{stockImportResult.unchanged}</span>{' '}{tx('sin cambio')}
                   {stockImportResult.errorCount > 0 && (
-                    <> · <span className="font-semibold text-red-600">{stockImportResult.errorCount}</span> con error</>
+                    <> · <span className="font-semibold text-red-600">{stockImportResult.errorCount}</span>{' '}{tx('con error')}</>
                   )}
                 </p>
                 {stockImportResult.totalRows === 0 && (
-                  <p className="text-sm text-gray-500">El archivo no tenía ninguna "Cantidad real" capturada.</p>
+                  <p className="text-sm text-gray-500">{tx('El archivo no tenía ninguna "Cantidad real" capturada.')}</p>
                 )}
                 {stockImportResult.errorCount > 0 && (
                   <div className="mt-3 space-y-1.5 max-h-64 overflow-y-auto">
                     {stockImportResult.errors.map((e, i) => (
                       <div key={i} className="text-xs bg-red-50 text-red-700 rounded px-3 py-2">
-                        <span className="font-semibold">Fila {e.row}:</span> {e.message}
+                        <span className="font-semibold">{tx('Fila')}{' '}{e.row}:</span> {e.message}
                       </div>
                     ))}
                     {stockImportResult.errorCount > stockImportResult.errors.length && (
-                      <p className="text-xs text-gray-400 pt-1">y {stockImportResult.errorCount - stockImportResult.errors.length} error(es) más.</p>
+                      <p className="text-xs text-gray-400 pt-1">{tx('y')}{' '}{stockImportResult.errorCount - stockImportResult.errors.length}{' '}{tx('error(es) más.')}</p>
                     )}
                   </div>
                 )}
                 <div className="flex gap-2 justify-end pt-4">
-                  <button type="button" className="btn-secondary" onClick={openStockImport}>Cargar otro archivo</button>
-                  <button type="button" className="btn-primary" onClick={() => setStockImportModal(false)}>Cerrar</button>
+                  <button type="button" className="btn-secondary" onClick={openStockImport}>{tx('Cargar otro archivo')}</button>
+                  <button type="button" className="btn-primary" onClick={() => setStockImportModal(false)}>{tx('Cerrar')}</button>
                 </div>
               </>
             )}
@@ -1919,23 +1921,23 @@ function SiblingStockModal({ onClose }) {
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg p-6 max-h-[80vh] overflow-y-auto">
         <ModalCloseButton onClick={onClose} />
-        <h3 className="text-lg font-bold mb-1 pr-8">🏬 Buscar en tiendas asociadas</h3>
+        <h3 className="text-lg font-bold mb-1 pr-8">{tx('🏬 Buscar en tiendas asociadas')}</h3>
         <p className="text-sm text-gray-500 mb-4">
-          Busca un producto por nombre o código para ver si hay existencias en otras sucursales de tu mismo grupo.
+         {tx('Busca un producto por nombre o código para ver si hay existencias en otras sucursales de tu mismo grupo.')}
         </p>
         <input
-          className="input" autoFocus placeholder="Nombre o código del producto..."
+          className="input" autoFocus placeholder={tx('Nombre o código del producto...')}
           value={q} onChange={(e) => setQ(e.target.value)}
         />
 
         <div className="mt-4">
           {loading ? (
-            <p className="text-sm text-gray-400 text-center py-6">Buscando...</p>
+            <p className="text-sm text-gray-400 text-center py-6">{tx('Buscando...')}</p>
           ) : !searched ? (
-            <p className="text-sm text-gray-400 text-center py-6">Escribe al menos 2 letras para buscar.</p>
+            <p className="text-sm text-gray-400 text-center py-6">{tx('Escribe al menos 2 letras para buscar.')}</p>
           ) : results.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-6">
-              Sin resultados en tiendas asociadas — puede que ninguna tenga existencias de eso, o que tu tienda no tenga sucursales asociadas todavía.
+             {tx('Sin resultados en tiendas asociadas — puede que ninguna tenga existencias de eso, o que tu tienda no tenga sucursales asociadas todavía.')}
             </p>
           ) : (
             <div className="border border-gray-200 rounded-lg divide-y divide-gray-100">
@@ -1953,7 +1955,7 @@ function SiblingStockModal({ onClose }) {
         </div>
 
         <div className="flex justify-end pt-4">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cerrar</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cerrar')}</button>
         </div>
       </div>
     </div>

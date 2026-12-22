@@ -1,3 +1,5 @@
+import { tx, LOCALE } from '../i18n'
+
 // Plantilla fija del aviso de mantenimiento que ve cualquiera en el Login (cualquier
 // tienda, es de plataforma) — lo único que el SUPER_ADMIN elige al programar una ventana
 // son las fechas/horas (ver Maintenance.jsx); el resto del texto es siempre este mismo,
@@ -6,21 +8,21 @@
 // duplicado (y que nunca se desincronicen entre sí).
 
 function formatDay(iso) {
-  return new Date(iso).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
+  return new Date(iso).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 function formatTime(iso) {
-  return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+  return new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
 }
 
 /** Aviso que se ve ANTES de que empiece la ventana (fase "SCHEDULED"). */
 export function scheduledMaintenanceMessage(startAt, endAt) {
   const sameDay = new Date(startAt).toDateString() === new Date(endAt).toDateString()
   const when = sameDay
-    ? `el ${formatDay(startAt)}, de ${formatTime(startAt)} a ${formatTime(endAt)} hrs`
-    : `del ${formatDay(startAt)} a las ${formatTime(startAt)} hrs, hasta el ${formatDay(endAt)} a las ${formatTime(endAt)} hrs`
-  return `Estimado usuario: tendremos una ventana de mantenimiento programada ${when} (hora aproximada). `
-    + 'Durante ese tiempo el sistema podría no estar disponible. Agradecemos tu paciencia.'
+    ? tx('el {0}, de {1} a {2} hrs', formatDay(startAt), formatTime(startAt), formatTime(endAt))
+    : tx('del {0} a las {1} hrs, hasta el {2} a las {3} hrs', formatDay(startAt), formatTime(startAt), formatDay(endAt), formatTime(endAt))
+  return tx('Estimado usuario: tendremos una ventana de mantenimiento programada {0} (hora aproximada). ', when)
+    + tx('Durante ese tiempo el sistema podría no estar disponible. Agradecemos tu paciencia.')
 }
 
 /**
@@ -30,30 +32,30 @@ export function scheduledMaintenanceMessage(startAt, endAt) {
 export function maintenanceNoticeParts(startAt, endAt, active) {
   const start = new Date(startAt)
   const end = new Date(endAt)
-  const time = (d) => d.toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+  const time = (d) => d.toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' })
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
   const tileDate = active ? new Date() : start
   const sameDay = start.toDateString() === end.toDateString()
-  const shortDay = (d) => d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' }).replace(/\./g, '').replace(',', '')
+  const shortDay = (d) => d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric' }).replace(/\./g, '').replace(',', '')
   return {
-    tileTop: active ? 'HOY' : tileDate.toLocaleDateString('es-MX', { month: 'short' }).replace('.', '').toUpperCase(),
+    tileTop: active ? 'HOY' : tileDate.toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '').toUpperCase(),
     dayNum: tileDate.getDate(),
-    dayAbbr: tileDate.toLocaleDateString('es-MX', { weekday: 'short' }).replace('.', '').toUpperCase(),
-    eyebrow: active ? 'ACCESO DE ADMINISTRADOR' : 'MANTENIMIENTO PROGRAMADO',
-    title: active ? 'Mantenimiento en curso' : cap(formatDay(startAt)),
+    dayAbbr: tileDate.toLocaleDateString(LOCALE, { weekday: 'short' }).replace('.', '').toUpperCase(),
+    eyebrow: active ? tx('ACCESO DE ADMINISTRADOR') : 'MANTENIMIENTO PROGRAMADO',
+    title: active ? tx('Mantenimiento en curso') : cap(formatDay(startAt)),
     range: active
-      ? `Termina aprox. a las ${time(end)}`
+      ? tx('Termina aprox. a las {0}', time(end))
       : sameDay
-        ? `De ${time(start)} a ${time(end)} (aprox.)`
-        : `Del ${shortDay(start)}, ${time(start)}, al ${shortDay(end)}, ${time(end)} (aprox.)`,
+        ? tx('De {0} a {1} (aprox.)', time(start), time(end))
+        : tx('Del {0}, {1}, al {2}, {3} (aprox.)', shortDay(start), time(start), shortDay(end), time(end)),
     body: active
-      ? 'Solo el super admin puede entrar mientras termina el mantenimiento.'
-      : 'El sistema podría no estar disponible en ese horario. Agradecemos tu paciencia.',
+      ? tx('Solo el super admin puede entrar mientras termina el mantenimiento.')
+      : tx('El sistema podría no estar disponible en ese horario. Agradecemos tu paciencia.'),
   }
 }
 
 /** Aviso que se ve MIENTRAS la ventana está en curso (fase "ACTIVE"). */
 export function activeMaintenanceMessage(endAt) {
-  return `Estimado usuario: en este momento estamos realizando mantenimiento al sistema. `
-    + `Hora estimada de finalización: ${formatTime(endAt)} hrs. Agradecemos tu paciencia.`
+  return tx('Estimado usuario: en este momento estamos realizando mantenimiento al sistema. ')
+    + tx('Hora estimada de finalización: {0} hrs. Agradecemos tu paciencia.', formatTime(endAt))
 }

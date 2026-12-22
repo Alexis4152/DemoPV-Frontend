@@ -6,8 +6,9 @@ import { PencilIcon, ArchiveIcon } from '../components/icons'
 import ModalCloseButton from '../components/ModalCloseButton'
 import useTableSort from '../hooks/useTableSort'
 import SortableTh from '../components/SortableTh'
+import { tx, LOCALE } from '../i18n'
 
-const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 
 const emptyForm = { name: '', description: '' }
 const EMPTY_FILTERS = { from: '', to: '', name: '', isActive: '' }
@@ -130,9 +131,9 @@ export default function Categories() {
    */
   function validateCategoryForm() {
     const errors = {}
-    if (!form.name.trim()) errors.name = 'El nombre es obligatorio'
-    else if (form.name.length > 100) errors.name = 'El nombre no puede tener más de 100 caracteres'
-    if (form.description.length > 200) errors.description = 'La descripción no puede tener más de 200 caracteres'
+    if (!form.name.trim()) errors.name = tx('El nombre es obligatorio')
+    else if (form.name.length > 100) errors.name = tx('El nombre no puede tener más de 100 caracteres')
+    if (form.description.length > 200) errors.description = tx('La descripción no puede tener más de 200 caracteres')
     return errors
   }
 
@@ -148,13 +149,13 @@ export default function Categories() {
       // backend (ver el catch de abajo) — aquí todavía no se intentó guardar nada.
       setFieldErrors(validationErrors)
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     const confirmMsg = editCategory
-      ? `¿Deseas guardar los cambios de "${form.name}"?`
-      : `¿Deseas crear la categoría "${form.name}"?`
-    if (!(await confirmDialog(confirmMsg, { confirmText: editCategory ? 'Guardar cambios' : 'Crear', danger: false }))) return
+      ? tx('¿Deseas guardar los cambios de "{0}"?', form.name)
+      : tx('¿Deseas crear la categoría "{0}"?', form.name)
+    if (!(await confirmDialog(confirmMsg, { confirmText: editCategory ? tx('Guardar cambios') : tx('Crear'), danger: false }))) return
     setLoading(true)
     setError('')
     setFieldErrors({})
@@ -163,7 +164,7 @@ export default function Categories() {
       else await createCategory(form)
       setShowModal(false)
       load()
-      notify(editCategory ? 'Categoría editada correctamente' : 'Categoría agregada correctamente', 'success')
+      notify(editCategory ? tx('Categoría editada correctamente') : tx('Categoría agregada correctamente'), 'success')
     } catch (err) {
       // Errores de validación (@Valid, ver GlobalExceptionHandler en el backend) traen
       // { campo: mensaje } en `data` — se reparten a `fieldErrors` para mostrarse justo
@@ -174,9 +175,9 @@ export default function Categories() {
         setError('')
       } else {
         setFieldErrors({})
-        setError(err.response?.data?.message ?? 'Error al guardar')
+        setError(err.response?.data?.message ?? tx('Error al guardar'))
       }
-      notify(editCategory ? 'Error al guardar la categoría' : 'Error al registrar la categoría', 'error')
+      notify(editCategory ? tx('Error al guardar la categoría') : tx('Error al registrar la categoría'), 'error')
     } finally { setLoading(false) }
   }
 
@@ -187,7 +188,7 @@ export default function Categories() {
    * su nombre queda libre para poder reutilizarse en una categoría nueva.
    */
   async function handleDelete(c) {
-    if (!(await confirmDialog(`¿Desactivar la categoría "${c.name}"? Los productos que ya la tengan asignada no se ven afectados.`, { confirmText: 'Desactivar' }))) return
+    if (!(await confirmDialog(tx('¿Desactivar la categoría "{0}"? Los productos que ya la tengan asignada no se ven afectados.', c.name), { confirmText: tx('Desactivar') }))) return
     await deleteCategory(c.id)
     load()
   }
@@ -201,33 +202,33 @@ export default function Categories() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">Categorías</h2>
-        <button className="btn-primary" onClick={openNew}>+ Nueva categoría</button>
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Categorías')}</h2>
+        <button className="btn-primary" onClick={openNew}>{tx('+ Nueva categoría')}</button>
       </div>
 
       <div className="card mb-4 flex flex-wrap gap-3 items-end">
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Desde</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Desde')}</label>
           <input type="date" className="input" value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} />
         </div>
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Hasta</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Hasta')}</label>
           <input type="date" className="input" value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} />
         </div>
         <div className="w-52">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Nombre</label>
-          <input type="text" className="input" placeholder="Nombre" value={filters.name} onChange={(e) => setFilter({ name: e.target.value })} />
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Nombre')}</label>
+          <input type="text" className="input" placeholder={tx('Nombre')} value={filters.name} onChange={(e) => setFilter({ name: e.target.value })} />
         </div>
         <div className="w-36">
-          <label className="text-xs font-medium text-gray-600 block mb-1">Estado</label>
+          <label className="text-xs font-medium text-gray-600 block mb-1">{tx('Estado')}</label>
           <select className="input" value={filters.isActive} onChange={(e) => setFilter({ isActive: e.target.value })}>
-            <option value="">Todos</option>
-            <option value="true">Activa</option>
-            <option value="false">Inactiva</option>
+            <option value="">{tx('Todos')}</option>
+            <option value="true">{tx('Activa')}</option>
+            <option value="false">{tx('Inactiva')}</option>
           </select>
         </div>
         {hasFilters && (
-          <button type="button" className="btn-secondary text-sm" onClick={handleClearFilters}>Limpiar filtros</button>
+          <button type="button" className="btn-secondary text-sm" onClick={handleClearFilters}>{tx('Limpiar filtros')}</button>
         )}
       </div>
 
@@ -236,10 +237,10 @@ export default function Categories() {
         <table className="w-full text-sm min-w-[640px]">
           <thead className="bg-gray-50 border-b border-gray-100">
             <tr>
-              <SortableTh label="Nombre" sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <th className="text-left px-4 py-3 font-medium text-gray-600">Descripción</th>
-              <SortableTh label="Fecha de alta" sortKey="createdAt" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-              <SortableTh label="Estado" sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Nombre')} sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Descripción')}</th>
+              <SortableTh label={tx('Fecha de alta')} sortKey="createdAt" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+              <SortableTh label={tx('Estado')} sortKey="status" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
               <th className="text-left px-4 py-3 font-medium text-gray-600"></th>
             </tr>
           </thead>
@@ -251,21 +252,21 @@ export default function Categories() {
                 <td className="px-4 py-3 text-gray-600">{fmtDate(c.createdAt)}</td>
                 <td className="px-4 py-3">
                   <span className={`text-xs font-medium px-2 py-1 rounded-full ${c.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                    {c.isActive ? 'Activa' : 'Inactiva'}
+                    {c.isActive ? tx('Activa') : tx('Inactiva')}
                   </span>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex gap-2">
-                    <IconButton icon={PencilIcon} label="Editar" variant="primary" onClick={() => openEdit(c)} />
+                    <IconButton icon={PencilIcon} label={tx('Editar')} variant="primary" onClick={() => openEdit(c)} />
                     {c.isActive && (
-                      <IconButton icon={ArchiveIcon} label="Desactivar" variant="danger" onClick={() => handleDelete(c)} />
+                      <IconButton icon={ArchiveIcon} label={tx('Desactivar')} variant="danger" onClick={() => handleDelete(c)} />
                     )}
                   </div>
                 </td>
               </tr>
             ))}
             {categories.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">Sin categorías</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">{tx('Sin categorías')}</td></tr>
             )}
           </tbody>
         </table>
@@ -273,7 +274,7 @@ export default function Categories() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
           <div className="flex items-center gap-2 text-gray-500">
-            <span>Mostrar</span>
+            <span>{tx('Mostrar')}</span>
             <select
               className="input !w-auto py-1"
               value={size}
@@ -281,7 +282,7 @@ export default function Categories() {
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>por página · {totalElements === 0 ? 'sin resultados' : `${from}–${to} de ${totalElements}`}</span>
+            <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0}–{1} de {2}', from, to, totalElements)}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -290,15 +291,15 @@ export default function Categories() {
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
             >
-              ‹ Anterior
+             {tx('‹ Anterior')}
             </button>
-            <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
+            <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
             <button
               className="btn-secondary py-1 px-3 text-xs disabled:opacity-40"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
             >
-              Siguiente ›
+             {tx('Siguiente ›')}
             </button>
           </div>
         </div>
@@ -308,24 +309,24 @@ export default function Categories() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6">
             <ModalCloseButton onClick={() => setShowModal(false)} />
-            <h3 className="text-lg font-bold mb-4 pr-8">{editCategory ? 'Editar categoría' : 'Nueva categoría'}</h3>
+            <h3 className="text-lg font-bold mb-4 pr-8">{editCategory ? tx('Editar categoría') : tx('Nueva categoría')}</h3>
             <form onSubmit={handleSave} className="space-y-3">
               {/* Sin `required` nativo a propósito (ver validateCategoryForm): el globo del
                   navegador se disparaba antes de que este formulario alcanzara a correr. */}
               <div>
-                <label className="text-xs font-medium text-gray-600">Nombre <span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
+                <label className="text-xs font-medium text-gray-600">{tx('Nombre')}{' '}<span className={fieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                 <input className="input" autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 {fieldErrors.name && <p className="text-red-600 text-xs mt-1">{fieldErrors.name}</p>}
               </div>
               <div>
-                <label className="text-xs font-medium text-gray-600">Descripción</label>
+                <label className="text-xs font-medium text-gray-600">{tx('Descripción')}</label>
                 <textarea className="input" rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                 {fieldErrors.description && <p className="text-red-600 text-xs mt-1">{fieldErrors.description}</p>}
               </div>
               {error && <p className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</p>}
               <div className="flex gap-2 justify-end pt-2">
-                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>Cancelar</button>
-                <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Guardando...' : 'Guardar'}</button>
+                <button type="button" className="btn-secondary" onClick={() => setShowModal(false)}>{tx('Cancelar')}</button>
+                <button type="submit" className="btn-primary" disabled={loading}>{loading ? tx('Guardando...') : tx('Guardar')}</button>
               </div>
             </form>
           </div>

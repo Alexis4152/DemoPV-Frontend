@@ -1,3 +1,5 @@
+import { tx } from '../i18n'
+
 // Códigos de producto generados por el sistema: 8 dígitos = tienda (3) + consecutivo (5),
 // ej. 00200001 = tienda 2, producto 1 (ver ProductBarcodeService en el backend). La
 // búsqueda por código ya está acotada a la tienda del usuario; esto solo sirve para que,
@@ -29,5 +31,5 @@ export function foreignTiendaOf(code, tiendaId) {
  */
 export function barcodeNotFoundMessage(code, tiendaId) {
   const owner = foreignTiendaOf(code, tiendaId)
-  return owner ? `El código "${code}" es de otra tienda (tienda ${owner})` : `Código "${code}" no encontrado`
+  return owner ? tx('El código "{0}" es de otra tienda (tienda {1})', code, owner) : tx('Código "{0}" no encontrado', code)
 }

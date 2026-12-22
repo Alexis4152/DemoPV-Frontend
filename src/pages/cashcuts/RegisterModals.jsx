@@ -3,6 +3,7 @@ import { forceCloseCashCut } from '../../api/cashCuts'
 import { addClosedRegisterMovement, createCashRegister, resolveHandover, updateCashRegister } from '../../api/cashRegisters'
 import { useAuth } from '../../context/AuthContext'
 import { useNotify } from '../../context/NotifyContext'
+import { tx } from '../../i18n'
 import {
   AmountField, CountBadge, DestinationSelect, Modal, PersonSelect, ReceiptInput, SummaryRow, fmt, fmtDate, toAmount, MAX_AMOUNT,
 } from './common'
@@ -17,42 +18,42 @@ export function RegisterFormModal({ register, onClose, onSaved }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (!name.trim()) { setError('Escribe el nombre de la caja'); return }
-    if (name.length > 60) { setError('El nombre no puede tener más de 60 caracteres'); return }
+    if (!name.trim()) { setError(tx('Escribe el nombre de la caja')); return }
+    if (name.length > 60) { setError(tx('El nombre no puede tener más de 60 caracteres')); return }
     const msg = register
-      ? (register.isActive && !isActive ? `¿Guardar los cambios y desactivar «${register.name}»? Los cajeros ya no podrán abrirla.` : `¿Guardar los cambios de «${register.name}»?`)
-      : `¿Crear la caja «${name.trim()}»?`
-    if (!(await confirmDialog(msg, { confirmText: register ? 'Guardar' : 'Crear caja', danger: false }))) return
+      ? (register.isActive && !isActive ? tx('¿Guardar los cambios y desactivar «{0}»? Los cajeros ya no podrán abrirla.', register.name) : tx('¿Guardar los cambios de «{0}»?', register.name))
+      : tx('¿Crear la caja «{0}»?', name.trim())
+    if (!(await confirmDialog(msg, { confirmText: register ? tx('Guardar') : tx('Crear caja'), danger: false }))) return
     setLoading(true)
     try {
       if (register) await updateCashRegister(register.id, { name: name.trim(), isActive })
       else await createCashRegister({ name: name.trim() })
-      notify(register ? 'Caja actualizada' : 'Caja creada', 'success')
+      notify(register ? tx('Caja actualizada') : tx('Caja creada'), 'success')
       onSaved()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo guardar la caja', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo guardar la caja'), 'error')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Modal title={register ? 'Editar caja' : 'Nueva caja'} onClose={onClose}>
+    <Modal title={register ? tx('Editar caja') : tx('Nueva caja')} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="register-name" className="text-xs font-medium text-gray-600 block mb-1">Nombre</label>
-          <input id="register-name" className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} placeholder="Ej. Caja 2 · Terraza" />
+          <label htmlFor="register-name" className="text-xs font-medium text-gray-600 block mb-1">{tx('Nombre')}</label>
+          <input id="register-name" className="input" value={name} autoFocus onChange={(e) => setName(e.target.value)} placeholder={tx('Ej. Caja 2 · Terraza')} />
           {error && <p className="text-red-600 text-xs mt-1">{error}</p>}
         </div>
         {register && (
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-            Caja activa (los cajeros pueden abrirla)
+           {tx('Caja activa (los cajeros pueden abrirla)')}
           </label>
         )}
         <div className="flex gap-2 justify-end">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={loading}>{loading ? '...' : 'Guardar'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={loading}>{loading ? '...' : tx('Guardar')}</button>
         </div>
       </form>
     </Modal>
@@ -97,21 +98,21 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (amountNum == null || amountNum <= 0) errs.amount = 'Captura un monto mayor a cero'
+    if (amountNum == null || amountNum <= 0) errs.amount = tx('Captura un monto mayor a cero')
     if (amountNum != null && amountNum > MAX_AMOUNT) errs.amount = ''
-    if (isWithdrawal && !destination) errs.destination = 'Indica el destino del dinero'
-    if (isWithdrawal && destination === 'OTHER' && !destinationOther.trim()) errs.destinationOther = 'Escribe el destino'
-    if (isExpense && !concept.trim()) errs.concept = 'Escribe el concepto del gasto'
-    if (receiving && !personId) errs.person = isExpense ? 'Indica quién hizo el gasto' : 'Indica quién retiró'
-    if (didCount && remainingNum == null) errs.remaining = 'Captura cuánto queda'
+    if (isWithdrawal && !destination) errs.destination = tx('Indica el destino del dinero')
+    if (isWithdrawal && destination === 'OTHER' && !destinationOther.trim()) errs.destinationOther = tx('Escribe el destino')
+    if (isExpense && !concept.trim()) errs.concept = tx('Escribe el concepto del gasto')
+    if (receiving && !personId) errs.person = isExpense ? tx('Indica quién hizo el gasto') : tx('Indica quién retiró')
+    if (didCount && remainingNum == null) errs.remaining = tx('Captura cuánto queda')
     setErrors(errs)
     if (Object.keys(errs).length > 0 || exceeds) return
     const msg = receiving
-      ? `¿Registrar ${isExpense ? 'el gasto' : 'el retiro'} de ${fmt(amountNum)}? Se avisará por correo a los destinatarios del corte.`
+      ? tx('¿Registrar {0} de {1}? Se avisará por correo a los destinatarios del corte.', isExpense ? tx('el gasto') : tx('el retiro'), fmt(amountNum))
       : isWithdrawal
-        ? `¿Retirar ${fmt(amountNum)} de ${register.name}? Quien abra la caja recibirá ${fmt(finalAmount)}.`
-        : `¿Agregar ${fmt(amountNum)} a ${register.name}? Quien abra la caja recibirá ${fmt(finalAmount)}.`
-    if (!(await confirmDialog(msg, { confirmText: isExpense ? 'Registrar gasto' : isWithdrawal ? 'Registrar retiro' : 'Agregar efectivo', danger: isOutflow }))) return
+        ? tx('¿Retirar {0} de {1}? Quien abra la caja recibirá {2}.', fmt(amountNum), register.name, fmt(finalAmount))
+        : tx('¿Agregar {0} a {1}? Quien abra la caja recibirá {2}.', fmt(amountNum), register.name, fmt(finalAmount))
+    if (!(await confirmDialog(msg, { confirmText: isExpense ? tx('Registrar gasto') : isWithdrawal ? tx('Registrar retiro') : tx('Agregar efectivo'), danger: isOutflow }))) return
     setLoading(true)
     try {
       await addClosedRegisterMovement(register.id, {
@@ -124,10 +125,10 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
         receiptPath: isExpense ? receiptPath || null : null,
         countedRemaining: didCount ? remainingNum : null,
       })
-      notify(isExpense ? 'Gasto registrado' : isWithdrawal ? 'Retiro registrado' : 'Entrada registrada', 'success')
+      notify(isExpense ? tx('Gasto registrado') : isWithdrawal ? tx('Retiro registrado') : tx('Entrada registrada'), 'success')
       onSaved()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo registrar el movimiento', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo registrar el movimiento'), 'error')
     } finally {
       setLoading(false)
     }
@@ -135,15 +136,15 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
 
   return (
     <Modal
-      title={receiving ? 'Registrar gasto o retiro' : `${register.name} (cerrada)`}
-      subtitle={receiving ? 'De lo que quedó en la caja y no forma parte de tu fondo.' : 'Movimiento entre turnos. Lo verá el siguiente cajero al recibir.'}
+      title={receiving ? tx('Registrar gasto o retiro') : `${register.name} (cerrada)`}
+      subtitle={receiving ? tx('De lo que quedó en la caja y no forma parte de tu fondo.') : tx('Movimiento entre turnos. Lo verá el siguiente cajero al recibir.')}
       onClose={onClose} wide
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div role="tablist" aria-label="Tipo de movimiento" className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
+        <div role="tablist" aria-label={tx('Tipo de movimiento')} className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
           {(receiving
-            ? [{ key: 'EXPENSE', label: 'Gasto' }, { key: 'WITHDRAWAL', label: 'Retiro' }]
-            : [{ key: 'WITHDRAWAL', label: 'Retirar' }, { key: 'FLOAT', label: 'Agregar efectivo' }]).map((t) => (
+            ? [{ key: 'EXPENSE', label: tx('Gasto') }, { key: 'WITHDRAWAL', label: tx('Retiro') }]
+            : [{ key: 'WITHDRAWAL', label: tx('Retirar') }, { key: 'FLOAT', label: tx('Agregar efectivo') }]).map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={type === t.key}
               className={`min-h-[40px] rounded-lg text-sm font-semibold ${type === t.key ? 'bg-white shadow text-gray-900' : 'text-gray-600'}`}
               onClick={() => setType(t.key)}>{t.label}</button>
@@ -152,14 +153,14 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
 
         <div className="flex justify-between items-center bg-gray-50 rounded-lg p-3">
           <span className="text-sm text-gray-600">
-            {receiving ? 'Excedente' : 'En caja ahora'}
-            {register.pending?.lastUserName && <span className="block text-xs">Dejó {register.pending.lastUserName}</span>}
+            {receiving ? tx('Excedente') : tx('En caja ahora')}
+            {register.pending?.lastUserName && <span className="block text-xs">{tx('Dejó')}{' '}{register.pending.lastUserName}</span>}
           </span>
           <span className="font-bold">{fmt(available)}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <AmountField id="closed-amount" label={isExpense ? 'Monto del gasto ($)' : isWithdrawal ? 'Monto a retirar ($)' : 'Monto a agregar ($)'} value={amount} onChange={setAmount} error={errors.amount} />
+          <AmountField id="closed-amount" label={isExpense ? tx('Monto del gasto ($)') : isWithdrawal ? tx('Monto a retirar ($)') : tx('Monto a agregar ($)')} value={amount} onChange={setAmount} error={errors.amount} />
           {isWithdrawal ? (
             <div>
               <DestinationSelect id="closed-destination" value={destination} onChange={setDestination} other={destinationOther} onOtherChange={setDestinationOther} otherError={errors.destinationOther} />
@@ -167,8 +168,8 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
             </div>
           ) : (
             <div>
-              <label htmlFor="closed-concept" className="text-xs font-medium text-gray-600 block mb-1">{isExpense ? 'Concepto' : 'Motivo (opcional)'}</label>
-              <input id="closed-concept" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={isExpense ? 'Ej. Pago de garrafón' : 'Ej. Cambio para el día'} />
+              <label htmlFor="closed-concept" className="text-xs font-medium text-gray-600 block mb-1">{isExpense ? tx('Concepto') : tx('Motivo (opcional)')}</label>
+              <input id="closed-concept" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={isExpense ? tx('Ej. Pago de garrafón') : tx('Ej. Cambio para el día')} />
               {errors.concept && <p className="text-red-600 text-xs mt-1">{errors.concept}</p>}
             </div>
           )}
@@ -176,34 +177,34 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
         {isOutflow && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <PersonSelect id="closed-person" label={isExpense ? '¿Quién hizo el gasto?' : '¿Quién retira?'} people={people} value={personId} onChange={setPersonId} />
+              <PersonSelect id="closed-person" label={isExpense ? tx('¿Quién hizo el gasto?') : tx('¿Quién retira?')} people={people} value={personId} onChange={setPersonId} />
               {errors.person && <p className="text-red-600 text-xs mt-1">{errors.person}</p>}
             </div>
             <div>
-              <label htmlFor="closed-reference" className="text-xs font-medium text-gray-600 block mb-1">Referencia (opcional)</label>
-              <input id="closed-reference" className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Folio, sobre..." />
+              <label htmlFor="closed-reference" className="text-xs font-medium text-gray-600 block mb-1">{tx('Referencia (opcional)')}</label>
+              <input id="closed-reference" className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={tx('Folio, sobre...')} />
             </div>
           </div>
         )}
         {isExpense && <ReceiptInput value={receiptPath} onChange={setReceiptPath} />}
-        {exceeds && <p className="text-sm text-red-700">{receiving ? `El excedente es de ${fmt(available)}.` : `Solo hay ${fmt(current)} en la caja.`}</p>}
+        {exceeds && <p className="text-sm text-red-700">{receiving ? tx('El excedente es de {0}.', fmt(available)) : tx('Solo hay {0} en la caja.', fmt(current))}</p>}
 
         {!receiving && (
         <div className="border border-gray-200 rounded-xl p-3 space-y-3">
           <label className="flex gap-3 items-start cursor-pointer">
             <input type="checkbox" className="mt-0.5 w-4 h-4" checked={didCount} onChange={(e) => setDidCount(e.target.checked)} />
             <span>
-              <span className="block text-sm font-semibold">Conté lo que queda en la caja</span>
-              <span className="block text-xs text-gray-500">Recomendado: el siguiente cajero recibirá sobre tu conteo.</span>
+              <span className="block text-sm font-semibold">{tx('Conté lo que queda en la caja')}</span>
+              <span className="block text-xs text-gray-500">{tx('Recomendado: el siguiente cajero recibirá sobre tu conteo.')}</span>
             </span>
           </label>
           {didCount && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <AmountField id="closed-remaining" label="Quedan ($)" value={remaining} onChange={setRemaining} error={errors.remaining} />
+              <AmountField id="closed-remaining" label={tx('Quedan ($)')} value={remaining} onChange={setRemaining} error={errors.remaining} />
               {remainingNum != null && (
                 Math.round((remainingNum - expectedRemaining) * 100) === 0
-                  ? <p className="text-sm font-semibold text-green-700 pb-2">✓ Coincide con lo esperado</p>
-                  : <p className="text-sm font-semibold text-amber-800 pb-2">Esperado {fmt(expectedRemaining)}</p>
+                  ? <p className="text-sm font-semibold text-green-700 pb-2">{tx('✓ Coincide con lo esperado')}</p>
+                  : <p className="text-sm font-semibold text-amber-800 pb-2">{tx('Esperado')}{' '}{fmt(expectedRemaining)}</p>
               )}
             </div>
           )}
@@ -212,14 +213,14 @@ export function ClosedMovementModal({ register, initialType, people, excess, onC
 
         {!receiving && amountNum != null && !exceeds && (
           <p className="text-sm text-blue-900 bg-blue-50 rounded-lg p-3">
-            La entrega pendiente de {register.name} queda en <strong>{fmt(finalAmount)}</strong>{didCount ? ' y queda como contada por ti' : ''}. Quien abra la caja verá este movimiento en el desglose.
+           {tx('La entrega pendiente de')}{' '}{register.name}{' '}{tx('queda en')}{' '}<strong>{fmt(finalAmount)}</strong>{didCount ? tx(' y queda como contada por ti') : ''}{tx('. Quien abra la caja verá este movimiento en el desglose.')}
           </p>
         )}
 
         <div className="flex gap-2 justify-end">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
           <button type="submit" className={isOutflow ? 'btn-danger disabled:opacity-50' : 'bg-green-700 hover:bg-green-800 text-white font-medium px-4 py-2 rounded-lg disabled:opacity-50'} disabled={loading || exceeds}>
-            {loading ? '...' : isExpense ? 'Registrar gasto' : isWithdrawal ? 'Registrar retiro' : 'Agregar efectivo'}
+            {loading ? '...' : isExpense ? tx('Registrar gasto') : isWithdrawal ? tx('Registrar retiro') : tx('Agregar efectivo')}
           </button>
         </div>
       </form>
@@ -247,14 +248,14 @@ export function ForceCloseModal({ register, people, onClose, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (method !== 'NOT_COUNTED' && countedNum == null) errs.counted = 'Captura el monto contado'
+    if (method !== 'NOT_COUNTED' && countedNum == null) errs.counted = tx('Captura el monto contado')
     if (countedNum != null && countedNum > MAX_AMOUNT) errs.counted = ''
-    if (method === 'REMOTE_REPORTED' && !reportedById) errs.reported = 'Indica quién reportó'
-    if (!reason.trim()) errs.reason = 'Escribe el motivo del cierre forzado'
-    if (reason.length > 200) errs.reason = 'El motivo no puede tener más de 200 caracteres'
+    if (method === 'REMOTE_REPORTED' && !reportedById) errs.reported = tx('Indica quién reportó')
+    if (!reason.trim()) errs.reason = tx('Escribe el motivo del cierre forzado')
+    if (reason.length > 200) errs.reason = tx('El motivo no puede tener más de 200 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    if (!(await confirmDialog(`¿Forzar el cierre del corte #${cut.id} de ${cut.userName}?`, { confirmText: 'Forzar cierre' }))) return
+    if (!(await confirmDialog(tx('¿Forzar el cierre del corte #{0} de {1}?', cut.id, cut.userName), { confirmText: tx('Forzar cierre') }))) return
     setLoading(true)
     try {
       await forceCloseCashCut(cut.id, {
@@ -264,27 +265,27 @@ export function ForceCloseModal({ register, people, onClose, onSaved }) {
         evidencePath: method === 'REMOTE_REPORTED' ? (evidencePath || null) : null,
         reason: reason.trim(),
       })
-      notify('Corte cerrado', 'success')
+      notify(tx('Corte cerrado'), 'success')
       onSaved()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo cerrar el corte', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo cerrar el corte'), 'error')
     } finally {
       setLoading(false)
     }
   }
 
-  const resultLabel = method === 'ADMIN_IN_PERSON' ? 'Contado por ti (en persona)'
-    : method === 'REMOTE_REPORTED' ? `Reportado por ${reporterName} a distancia` : 'No contado'
+  const resultLabel = method === 'ADMIN_IN_PERSON' ? tx('Contado por ti (en persona)')
+    : method === 'REMOTE_REPORTED' ? tx('Reportado por {0} a distancia', reporterName) : tx('No contado')
 
   return (
-    <Modal title={`Forzar cierre · ${register.name}`} subtitle={`Corte #${cut.id} de ${cut.userName} · efectivo esperado ${fmt(cut.expectedCash)}`} onClose={onClose} wide>
+    <Modal title={tx('Forzar cierre · {0}', register.name)} subtitle={tx('Corte #{0} de {1} · efectivo esperado {2}', cut.id, cut.userName, fmt(cut.expectedCash))} onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-gray-600 mb-1">¿Cómo se contó el efectivo?</legend>
+          <legend className="text-xs font-medium text-gray-600 mb-1">{tx('¿Cómo se contó el efectivo?')}</legend>
           {[
-            { value: 'ADMIN_IN_PERSON', title: 'Contado en persona', desc: 'Lo conté yo frente a la caja.' },
-            { value: 'REMOTE_REPORTED', title: 'Contado a distancia', desc: 'El cajero contó y me reportó la cantidad (llamada, mensaje o foto).' },
-            { value: 'NOT_COUNTED', title: 'No se contó', desc: 'Se entrega el efectivo esperado; el siguiente cajero lo verifica al recibir.' },
+            { value: 'ADMIN_IN_PERSON', title: tx('Contado en persona'), desc: tx('Lo conté yo frente a la caja.') },
+            { value: 'REMOTE_REPORTED', title: tx('Contado a distancia'), desc: tx('El cajero contó y me reportó la cantidad (llamada, mensaje o foto).') },
+            { value: 'NOT_COUNTED', title: tx('No se contó'), desc: tx('Se entrega el efectivo esperado; el siguiente cajero lo verifica al recibir.') },
           ].map((o) => (
             <label key={o.value} className={`flex gap-3 items-start p-3 rounded-xl cursor-pointer ${method === o.value ? 'border-2 border-purple-600 bg-purple-50' : 'border border-gray-200'}`}>
               <input type="radio" name="count-method" className="mt-1 w-4 h-4" checked={method === o.value} onChange={() => setMethod(o.value)} />
@@ -295,32 +296,32 @@ export function ForceCloseModal({ register, people, onClose, onSaved }) {
 
         {method !== 'NOT_COUNTED' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AmountField id="force-counted" label={method === 'REMOTE_REPORTED' ? 'Monto reportado ($)' : 'Monto contado ($)'} value={counted} onChange={setCounted} error={errors.counted} />
+            <AmountField id="force-counted" label={method === 'REMOTE_REPORTED' ? tx('Monto reportado ($)') : tx('Monto contado ($)')} value={counted} onChange={setCounted} error={errors.counted} />
             {method === 'REMOTE_REPORTED' && (
               <div>
-                <PersonSelect id="force-reporter" label="¿Quién lo reportó?" people={people} value={reportedById} onChange={setReportedById} />
+                <PersonSelect id="force-reporter" label={tx('¿Quién lo reportó?')} people={people} value={reportedById} onChange={setReportedById} />
                 {errors.reported && <p className="text-red-600 text-xs mt-1">{errors.reported}</p>}
               </div>
             )}
           </div>
         )}
         {method === 'REMOTE_REPORTED' && (
-          <ReceiptInput value={evidencePath} onChange={setEvidencePath} label="Evidencia (opcional): foto del efectivo o captura del mensaje" />
+          <ReceiptInput value={evidencePath} onChange={setEvidencePath} label={tx('Evidencia (opcional): foto del efectivo o captura del mensaje')} />
         )}
 
         <div>
-          <label htmlFor="force-reason" className="text-xs font-medium text-gray-600 block mb-1">Motivo del cierre forzado <span className="text-red-500">*</span></label>
-          <input id="force-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej. Salió antes y no cerró su corte" />
+          <label htmlFor="force-reason" className="text-xs font-medium text-gray-600 block mb-1">{tx('Motivo del cierre forzado')}{' '}<span className="text-red-500">*</span></label>
+          <input id="force-reason" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx('Ej. Salió antes y no cerró su corte')} />
           {errors.reason && <p className="text-red-600 text-xs mt-1">{errors.reason}</p>}
         </div>
 
         <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">
-          La entrega quedará como <strong>«{resultLabel}»</strong>. Si el siguiente cajero cuenta otra cantidad, la diferencia se asocia a este conteo.
+         {tx('La entrega quedará como')}{' '}<strong>«{resultLabel}»</strong>{tx('. Si el siguiente cajero cuenta otra cantidad, la diferencia se asocia a este conteo.')}
         </p>
 
         <div className="flex gap-2 justify-end">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-danger" disabled={loading}>{loading ? '...' : 'Forzar cierre'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-danger" disabled={loading}>{loading ? '...' : tx('Forzar cierre')}</button>
         </div>
       </form>
     </Modal>
@@ -354,22 +355,22 @@ export function ResolveHandoverModal({ handover, people, onClose, onSaved }) {
     e.preventDefault()
     const errs = {}
     const amountNum = toAmount(amount)
-    if (isShortage && !responsibleId) errs.responsible = 'Indica quién es responsable del faltante'
+    if (isShortage && !responsibleId) errs.responsible = tx('Indica quién es responsable del faltante')
     if (resolution === 'UNREGISTERED_WITHDRAWAL') {
-      if (amountNum == null || amountNum <= 0) errs.amount = 'Captura el monto retirado'
-      if (!destination) errs.destination = 'Indica el destino del dinero'
-      if (destination === 'OTHER' && !destinationOther.trim()) errs.destinationOther = 'Escribe el destino'
+      if (amountNum == null || amountNum <= 0) errs.amount = tx('Captura el monto retirado')
+      if (!destination) errs.destination = tx('Indica el destino del dinero')
+      if (destination === 'OTHER' && !destinationOther.trim()) errs.destinationOther = tx('Escribe el destino')
     }
-    if (!note.trim()) errs.note = 'La nota es obligatoria'
-    if (note.length > 200) errs.note = 'La nota no puede tener más de 200 caracteres'
+    if (!note.trim()) errs.note = tx('La nota es obligatoria')
+    if (note.length > 200) errs.note = tx('La nota no puede tener más de 200 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    const label = resolution === 'UNREGISTERED_WITHDRAWAL' ? 'retiro no registrado'
-      : resolution === 'COUNT_ERROR' ? 'error de conteo' : (diff < 0 ? 'faltante confirmado' : 'sobrante confirmado')
+    const label = resolution === 'UNREGISTERED_WITHDRAWAL' ? tx('retiro no registrado')
+      : resolution === 'COUNT_ERROR' ? tx('error de conteo') : (diff < 0 ? tx('faltante confirmado') : tx('sobrante confirmado'))
     const msg = isShortage
-      ? `¿Resolver como faltante confirmado? Se generará un faltante de ${fmt(Math.abs(diff))} a cargo de ${responsibleName ?? 'la persona elegida'}.`
-      : `¿Resolver la diferencia como «${label}»? Quedará registrada y no se puede deshacer.`
-    if (!(await confirmDialog(msg, { confirmText: 'Resolver', danger: false }))) return
+      ? tx('¿Resolver como faltante confirmado? Se generará un faltante de {0} a cargo de {1}.', fmt(Math.abs(diff)), responsibleName ?? tx('la persona elegida'))
+      : tx('¿Resolver la diferencia como «{0}»? Quedará registrada y no se puede deshacer.', label)
+    if (!(await confirmDialog(msg, { confirmText: tx('Resolver'), danger: false }))) return
     setLoading(true)
     try {
       await resolveHandover(handover.cutId, {
@@ -381,10 +382,10 @@ export function ResolveHandoverModal({ handover, people, onClose, onSaved }) {
           occurredAt: occurredAt ? `${occurredAt}:00` : null,
         }),
       })
-      notify('Diferencia resuelta', 'success')
+      notify(tx('Diferencia resuelta'), 'success')
       onSaved()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo resolver la diferencia', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo resolver la diferencia'), 'error')
     } finally {
       setLoading(false)
     }
@@ -392,29 +393,29 @@ export function ResolveHandoverModal({ handover, people, onClose, onSaved }) {
 
   return (
     <Modal
-      title="Resolver diferencia de entrega"
-      subtitle={`${handover.registerName ?? 'Caja'} · de ${handover.fromUserName ?? '—'} (${fmtDate(handover.fromClosedAt)}) a ${handover.toUserName} (${fmtDate(handover.toOpenedAt)})`}
+      title={tx('Resolver diferencia de entrega')}
+      subtitle={tx('{0} · de {1} ({2}) a {3} ({4})', handover.registerName ?? tx('Caja'), handover.fromUserName ?? '—', fmtDate(handover.fromClosedAt), handover.toUserName, fmtDate(handover.toOpenedAt))}
       onClose={onClose} wide
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
-          <SummaryRow label="Debía recibir">{fmt(handover.expected)}</SummaryRow>
-          <SummaryRow label={`Contó ${handover.toUserName}`}>{fmt(handover.received)}</SummaryRow>
+          <SummaryRow label={tx('Debía recibir')}>{fmt(handover.expected)}</SummaryRow>
+          <SummaryRow label={tx('Contó {0}', handover.toUserName)}>{fmt(handover.received)}</SummaryRow>
           <div className="border-t border-gray-200 pt-1.5">
-            <SummaryRow label="Diferencia" strong><span className={diff < 0 ? 'text-red-700' : 'text-amber-800'}>{diff < 0 ? '−' : '+'}{fmt(Math.abs(diff))}</span></SummaryRow>
+            <SummaryRow label={tx('Diferencia')} strong><span className={diff < 0 ? 'text-red-700' : 'text-amber-800'}>{diff < 0 ? '−' : '+'}{fmt(Math.abs(diff))}</span></SummaryRow>
           </div>
           {/* Quien contó por última vez puede no ser quien entregó (un admin pudo contar al
               retirar con la caja cerrada); solo se nombra cuando es seguro que fue él. */}
           <CountBadge method={handover.receivedCountMethod} name={handover.receivedCountMethod === 'ADMIN_IN_PERSON' ? null : handover.fromUserName} />
-          {handover.receiveNote && <p className="text-gray-600">Nota de {handover.toUserName}: «{handover.receiveNote}»</p>}
+          {handover.receiveNote && <p className="text-gray-600">{tx('Nota de')}{' '}{handover.toUserName}: «{handover.receiveNote}»</p>}
         </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-gray-600 mb-1">¿Qué pasó?</legend>
+          <legend className="text-xs font-medium text-gray-600 mb-1">{tx('¿Qué pasó?')}</legend>
           {[
-            ...(diff < 0 ? [{ value: 'UNREGISTERED_WITHDRAWAL', title: 'Fue un retiro que no se registró', desc: 'Se registra el retiro con su fecha real, marcado como «registrado después».' }] : []),
-            { value: 'SHORTAGE', title: diff < 0 ? 'Faltante confirmado' : 'Sobrante confirmado', desc: diff < 0 ? 'El dinero no apareció: se genera un faltante a cargo de una persona, que podrá pagarlo o abonarlo.' : 'La diferencia queda registrada en esta entrega.' },
-            { value: 'COUNT_ERROR', title: 'Error de conteo', desc: 'Se volvió a contar y el dinero sí coincide; si el corte sigue abierto, su fondo se corrige.' },
+            ...(diff < 0 ? [{ value: 'UNREGISTERED_WITHDRAWAL', title: tx('Fue un retiro que no se registró'), desc: tx('Se registra el retiro con su fecha real, marcado como «registrado después».') }] : []),
+            { value: 'SHORTAGE', title: diff < 0 ? tx('Faltante confirmado') : tx('Sobrante confirmado'), desc: diff < 0 ? tx('El dinero no apareció: se genera un faltante a cargo de una persona, que podrá pagarlo o abonarlo.') : tx('La diferencia queda registrada en esta entrega.') },
+            { value: 'COUNT_ERROR', title: tx('Error de conteo'), desc: tx('Se volvió a contar y el dinero sí coincide; si el corte sigue abierto, su fondo se corrige.') },
           ].map((o) => (
             <label key={o.value} className={`flex gap-3 items-start p-3 rounded-xl cursor-pointer ${resolution === o.value ? 'border-2 border-purple-600 bg-purple-50' : 'border border-gray-200'}`}>
               <input type="radio" name="resolution" className="mt-1 w-4 h-4" checked={resolution === o.value} onChange={() => setResolution(o.value)} />
@@ -425,22 +426,22 @@ export function ResolveHandoverModal({ handover, people, onClose, onSaved }) {
 
         {isShortage && (
           <div className="space-y-2">
-            <PersonSelect id="resolve-responsible" label="¿Quién es responsable del faltante?" people={people} value={responsibleId} onChange={setResponsibleId} />
+            <PersonSelect id="resolve-responsible" label={tx('¿Quién es responsable del faltante?')} people={people} value={responsibleId} onChange={setResponsibleId} />
             {errors.responsible && <p className="text-red-600 text-xs">{errors.responsible}</p>}
             <p className="text-sm text-red-900 bg-red-50 rounded-lg p-3">
-              Se generará un faltante de <strong>{fmt(Math.abs(diff))}</strong>{responsibleName ? <> a cargo de <strong>{responsibleName}</strong></> : ''}. Se cobra desde la pestaña <strong>Faltantes</strong> (pago completo o abonos).
+             {tx('Se generará un faltante de')}{' '}<strong>{fmt(Math.abs(diff))}</strong>{responsibleName ? <>{' '}{tx('a cargo de')}{' '}<strong>{responsibleName}</strong></> : ''}{tx('. Se cobra desde la pestaña')}{' '}<strong>{tx('Faltantes')}</strong>{' '}{tx('(pago completo o abonos).')}
             </p>
           </div>
         )}
 
         {resolution === 'UNREGISTERED_WITHDRAWAL' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <AmountField id="resolve-amount" label="Monto retirado ($)" value={amount} onChange={setAmount} error={errors.amount} />
+            <AmountField id="resolve-amount" label={tx('Monto retirado ($)')} value={amount} onChange={setAmount} error={errors.amount} />
             <div>
-              <label htmlFor="resolve-when" className="text-xs font-medium text-gray-600 block mb-1">¿Cuándo se retiró?</label>
+              <label htmlFor="resolve-when" className="text-xs font-medium text-gray-600 block mb-1">{tx('¿Cuándo se retiró?')}</label>
               <input id="resolve-when" type="datetime-local" className="input" value={occurredAt} onChange={(e) => setOccurredAt(e.target.value)} />
             </div>
-            <PersonSelect id="resolve-person" label="¿Quién retiró?" people={people} value={personId} onChange={setPersonId} />
+            <PersonSelect id="resolve-person" label={tx('¿Quién retiró?')} people={people} value={personId} onChange={setPersonId} />
             <div>
               <DestinationSelect id="resolve-destination" value={destination} onChange={setDestination} other={destinationOther} onOtherChange={setDestinationOther} otherError={errors.destinationOther} />
               {errors.destination && <p className="text-red-600 text-xs mt-1">{errors.destination}</p>}
@@ -449,18 +450,18 @@ export function ResolveHandoverModal({ handover, people, onClose, onSaved }) {
         )}
 
         <div>
-          <label htmlFor="resolve-note" className="text-xs font-medium text-gray-600 block mb-1">Nota <span className="text-red-500">*</span></label>
+          <label htmlFor="resolve-note" className="text-xs font-medium text-gray-600 block mb-1">{tx('Nota')}{' '}<span className="text-red-500">*</span></label>
           <textarea id="resolve-note" className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           {errors.note && <p className="text-red-600 text-xs mt-1">{errors.note}</p>}
         </div>
 
         <p className="text-sm text-gray-700 bg-gray-50 rounded-lg p-3">
-          La diferencia no se borra: queda como <strong>Resuelta</strong>, con quién la resolvió, cuándo y la causa.
+         {tx('La diferencia no se borra: queda como')}{' '}<strong>{tx('Resuelta')}</strong>{tx(', con quién la resolvió, cuándo y la causa.')}
         </p>
 
         <div className="flex gap-2 justify-end">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={loading}>{loading ? '...' : 'Resolver diferencia'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={loading}>{loading ? '...' : tx('Resolver diferencia')}</button>
         </div>
       </form>
     </Modal>

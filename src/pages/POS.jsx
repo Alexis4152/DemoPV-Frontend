@@ -14,8 +14,9 @@ import ModalCloseButton from '../components/ModalCloseButton'
 import { useNotify } from '../context/NotifyContext'
 import { useAuth } from '../context/AuthContext'
 import { todayLocalDateStr } from '../utils/date'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 
 // Mismo patrón simple que Users.jsx para validar formato de correo del lado del cliente —
 // no reemplaza al @Email real del backend, solo adelanta el error más común.
@@ -366,7 +367,7 @@ export default function POS() {
     // Sin piezas suficientes, quien registra anticipos puede agregarlo sobre pedido (salvo con
     // oferta, que no entra en un anticipo). Esa línea ya no se puede cobrar como venta normal.
     const canOrder = canDeposit && !activeOfferFor(product.id)
-    if (!madeToOrder && product.stock <= 0 && !canOrder) { reject(`"${product.name}" no tiene stock disponible`); return }
+    if (!madeToOrder && product.stock <= 0 && !canOrder) { reject(tx('"{0}" no tiene stock disponible', product.name)); return }
     // Si el producto tiene oferta vigente, cada "agregar" se lleva una promoción completa
     // (`offer.buyQuantity` piezas), no una sola — ver `qtyStep`/`displayQty`: la Cantidad
     // que ve el cajero son promociones, nunca piezas sueltas, cuando hay oferta.
@@ -383,16 +384,16 @@ export default function POS() {
       return
     }
     if (!madeToOrder && !canOrder && existingBefore && existingBefore.quantity + step > product.stock) {
-      reject(`Ya no hay más "${product.name}": ya tienes en la venta todo lo disponible (${product.stock})`)
+      reject(tx('Ya no hay más "{0}": ya tienes en la venta todo lo disponible ({1})', product.name, product.stock))
       return
     }
     if (!madeToOrder && !canOrder && !existingBefore && step > product.stock) {
-      reject(`"${product.name}" no tiene suficiente stock para una promoción completa (necesita ${step}, disponible: ${product.stock})`)
+      reject(tx('"{0}" no tiene suficiente stock para una promoción completa (necesita {1}, disponible: {2})', product.name, step, product.stock))
       return
     }
     setError('')
     if (!madeToOrder && (existingBefore?.quantity ?? 0) + step > product.stock && !existingBefore?.onOrder) {
-      notify(`"${product.name}" no tiene piezas suficientes: queda sobre pedido y solo se puede registrar como anticipo`, 'info')
+      notify(tx('"{0}" no tiene piezas suficientes: queda sobre pedido y solo se puede registrar como anticipo', product.name), 'info')
     }
     setCart((prev) => {
       const existing = prev.find((i) => i.productId === product.id)
@@ -420,7 +421,7 @@ export default function POS() {
         skipOffer: false,
       }]
     })
-    notify(`"${product.name}" agregado al carrito`, 'success')
+    notify(tx('"{0}" agregado al carrito', product.name), 'success')
     if (query.trim()) {
       setQuery('')
       setResults([])
@@ -480,11 +481,11 @@ export default function POS() {
   }
 
   function hardMaxMessage(item) {
-    return `La cantidad máxima de "${item.productName}" es ${hardMaxQty(item).toLocaleString('es-MX')} piezas`
+    return tx('La cantidad máxima de "{0}" es {1} piezas', item.productName, hardMaxQty(item).toLocaleString(LOCALE))
   }
 
   function promoLimitMessage(name, offer) {
-    return `La oferta de "${name}" permite máximo ${offer.maxPromosPerSale} promoción(es) por venta; para llevar más, haz otra venta`
+    return tx('La oferta de "{0}" permite máximo {1} promoción(es) por venta; para llevar más, haz otra venta', name, offer.maxPromosPerSale)
   }
 
   /**
@@ -644,11 +645,11 @@ export default function POS() {
    */
   function discountLimitMessage({ capAmount, reason, maxAmount, maxPercent }) {
     if (reason === 'disabled') {
-      return 'Los descuentos están deshabilitados: el administrador debe configurar un límite de descuento en Datos de la tienda.'
+      return tx('Los descuentos están deshabilitados: el administrador debe configurar un límite de descuento en Datos de la tienda.')
     }
     const limits = [maxPercent != null && `${maxPercent}%`, maxAmount != null && fmt(maxAmount)].filter(Boolean)
-    const limitText = limits.length === 2 ? `${limits.join(' o ')} (el que sea menor)` : limits[0]
-    return `Descuento máximo permitido: ${limitText}. En esta línea, hasta ${fmt(capAmount)}.`
+    const limitText = limits.length === 2 ? tx('{0} (el que sea menor)', limits.join(' o ')) : limits[0]
+    return tx('Descuento máximo permitido: {0}. En esta línea, hasta {1}.', limitText, fmt(capAmount))
   }
 
   // Un solo aviso aunque se siga tecleando: el mismo mensaje no se repite en 3 segundos.
@@ -852,7 +853,7 @@ export default function POS() {
    * pero un solo click borra todo, así que conviene preguntar antes). También limpia
    * "¿Con cuánto paga el cliente?" — ver `removeItem`. */
   async function clearCart() {
-    if (!(await confirmDialog('¿Vaciar todo el carrito? Se quitarán todos los productos agregados.', { confirmText: 'Vaciar carrito', danger: true }))) return
+    if (!(await confirmDialog(tx('¿Vaciar todo el carrito? Se quitarán todos los productos agregados.'), { confirmText: tx('Vaciar carrito'), danger: true }))) return
     setCart([])
     setSelectedIds(new Set())
     setAmountReceived('')
@@ -952,10 +953,10 @@ export default function POS() {
   const depositHalf = Math.round(subtotal * 50) / 100
   const depositQuickAmounts = [
     depositMin != null && depositMin > 0 && depositMin < subtotal
-      && { key: 'min', label: `Mínimo ${depositMinPercent} %`, value: depositMin },
+      && { key: 'min', label: tx('Mínimo {0} %', depositMinPercent), value: depositMin },
     depositHalf > 0 && depositHalf < subtotal && (depositMin == null || depositHalf > depositMin)
-      && { key: 'half', label: 'Mitad', value: depositHalf },
-    depositCanPayFull && { key: 'full', label: 'Pago completo', value: subtotal },
+      && { key: 'half', label: tx('Mitad'), value: depositHalf },
+    depositCanPayFull && { key: 'full', label: tx('Pago completo'), value: subtotal },
   ].filter(Boolean).map((a) => ({ ...a, selected: depositAmountNum === a.value }))
   function pickDepositAmount(value) {
     setDepositForm((prev) => ({ ...prev, depositAmount: String(value), amountReceived: '' }))
@@ -970,15 +971,15 @@ export default function POS() {
   const depositCashTarget = depositAmountNum != null && depositAmountNum > 0 && depositAmountNum <= MAX_MONEY
     ? Math.round(depositAmountNum * 100) / 100 : null
   const depositBills = depositCashTarget == null ? [] : [
-    { key: 'exact', label: 'Exacto', value: depositCashTarget, exact: true },
-    ...suggestCashValues(depositCashTarget).map((v) => ({ key: String(v), label: `$${v.toLocaleString('es-MX')}`, value: v })),
+    { key: 'exact', label: tx('Exacto'), value: depositCashTarget, exact: true },
+    ...suggestCashValues(depositCashTarget).map((v) => ({ key: String(v), label: `$${v.toLocaleString(LOCALE)}`, value: v })),
   ].map((b) => ({ ...b, selected: depositReceivedNum === b.value }))
   const depositMoreHasError = !!(depositFieldErrors.customerEmail || depositFieldErrors.notes)
   const depositMoreOpen = showDepositMore || depositMoreHasError
   const depositMoreSummary = [
-    depositForm.ticketType === 'digital' ? 'Ticket digital' : 'Ticket físico',
-    depositForm.customerEmail.trim() ? 'con correo' : 'sin correo',
-    depositForm.notes.trim() ? 'con notas' : 'sin notas',
+    depositForm.ticketType === 'digital' ? tx('Ticket digital') : tx('Ticket físico'),
+    depositForm.customerEmail.trim() ? tx('con correo') : tx('sin correo'),
+    depositForm.notes.trim() ? tx('con notas') : tx('sin notas'),
   ].join(' · ')
   // Nombre y correo del cliente son SIEMPRE opcionales (se puede vender sin capturar
   // ninguno de los dos) — estos chequeos solo importan cuando sí se escribió algo. Máximos
@@ -1001,14 +1002,14 @@ export default function POS() {
   const cashBills = (() => {
     if (sumBills) {
       return [20, 50, 100, 200, 500, 1000].map((v) => ({
-        key: `+${v}`, label: `+ $${v.toLocaleString('es-MX')}`, selected: false,
+        key: `+${v}`, label: `+ $${v.toLocaleString(LOCALE)}`, selected: false,
         // Suma sobre lo ya recibido; si lo que hay escrito no es un número válido (o ya
         // rebasa el tope) se empieza desde este billete. Nunca pasa de MAX_MONEY.
         pick: () => {
           const base = amountReceivedNum != null && Number.isFinite(amountReceivedNum) && amountReceivedNum >= 0 && amountReceivedNum <= MAX_MONEY
             ? amountReceivedNum : 0
           const next = Math.round((base + v) * 100) / 100
-          if (next > MAX_MONEY) { notify('El monto recibido ya es demasiado grande', 'error'); return }
+          if (next > MAX_MONEY) { notify(tx('El monto recibido ya es demasiado grande'), 'error'); return }
           setAmountReceived(String(next))
         },
       }))
@@ -1016,8 +1017,8 @@ export default function POS() {
     if (!(roundedTotal > 0)) return []
     const suggested = suggestCashValues(roundedTotal)
     return [
-      { key: 'exact', label: 'Exacto', value: roundedTotal, exact: true },
-      ...suggested.map((v) => ({ key: String(v), label: `$${v.toLocaleString('es-MX')}`, value: v })),
+      { key: 'exact', label: tx('Exacto'), value: roundedTotal, exact: true },
+      ...suggested.map((v) => ({ key: String(v), label: `$${v.toLocaleString(LOCALE)}`, value: v })),
     ].map((b) => ({ ...b, selected: amountReceivedNum === b.value, pick: () => setAmountReceived(String(b.value)) }))
   })()
 
@@ -1031,8 +1032,8 @@ export default function POS() {
   const moreOptionsHasError = customerNameTooLong || customerEmailTooLong || customerEmailInvalid
   const moreOptionsOpen = showMoreOptions || moreOptionsHasError
   const moreOptionsSummary = [
-    ticketType === 'digital' ? 'Ticket digital' : 'Ticket físico',
-    customerName.trim() || 'sin cliente',
+    ticketType === 'digital' ? tx('Ticket digital') : tx('Ticket físico'),
+    customerName.trim() || tx('sin cliente'),
   ].join(' · ')
 
   /**
@@ -1061,7 +1062,7 @@ export default function POS() {
     if (cart.length === 0 || !cashCut || cashAmountMissing || amountExceedsLimit
       || customerNameTooLong || customerEmailTooLong || customerEmailInvalid) return
     if (cart.some((i) => i.onOrder)) {
-      notify('Hay productos sobre pedido: regístralos como anticipo o quítalos para cobrar', 'error')
+      notify(tx('Hay productos sobre pedido: regístralos como anticipo o quítalos para cobrar'), 'error')
       return
     }
 
@@ -1074,8 +1075,8 @@ export default function POS() {
     if (stackedLines.length > 0) {
       const names = stackedLines.map((i) => i.productName).join(', ')
       const applyBoth = await confirmDialog(
-        `"${names}" ya trae una oferta aplicada. ¿Quieres aplicar TAMBIÉN tu descuento manual encima de la oferta, o solo dejar la oferta?`,
-        { confirmText: 'Aplicar ambos', cancelText: 'Solo la oferta', danger: false }
+        tx('"{0}" ya trae una oferta aplicada. ¿Quieres aplicar TAMBIÉN tu descuento manual encima de la oferta, o solo dejar la oferta?', names),
+        { confirmText: tx('Aplicar ambos'), cancelText: tx('Solo la oferta'), danger: false }
       )
       if (!applyBoth) {
         effectiveCart = cart.map((i) =>
@@ -1086,7 +1087,7 @@ export default function POS() {
     }
 
     const effectiveSubtotal = effectiveCart.reduce((s, i) => s + lineSubtotal(i), 0)
-    if (!(await confirmDialog(`¿Deseas realizar esta venta por ${fmt(effectiveSubtotal)}?`, { confirmText: 'Realizar venta', danger: false }))) return
+    if (!(await confirmDialog(tx('¿Deseas realizar esta venta por {0}?', fmt(effectiveSubtotal)), { confirmText: tx('Realizar venta'), danger: false }))) return
     setLoading(true)
     setError('')
     try {
@@ -1126,7 +1127,7 @@ export default function POS() {
         openDrawerSilently(res.data.data.id)
       }
     } catch (err) {
-      setError(err.response?.data?.message ?? 'Error al registrar venta')
+      setError(err.response?.data?.message ?? tx('Error al registrar venta'))
     } finally {
       setLoading(false)
     }
@@ -1145,7 +1146,7 @@ export default function POS() {
     const withOffer = cart.filter((i) => !i.isConcept && activeOfferFor(i.productId))
     if (withOffer.length > 0) {
       const names = withOffer.map((i) => `"${i.productName}"`).join(', ')
-      notify(`No se puede registrar un anticipo con productos en oferta (${names}). El anticipo es solo para productos sin oferta — quítalos del carrito y véndelos aparte.`, 'error')
+      notify(tx('No se puede registrar un anticipo con productos en oferta ({0}). El anticipo es solo para productos sin oferta — quítalos del carrito y véndelos aparte.', names), 'error')
       return
     }
     // El tipo de ticket arranca con el que el cajero ya eligió en el panel de "Resumen".
@@ -1187,38 +1188,38 @@ export default function POS() {
   function handleAddConcept() {
     const errors = {}
     const name = conceptForm.name.trim()
-    if (!name) errors.name = 'Captura el nombre de lo que vendes'
-    else if (name.length > CONCEPT_NAME_MAX) errors.name = `El nombre no puede tener más de ${CONCEPT_NAME_MAX} caracteres`
+    if (!name) errors.name = tx('Captura el nombre de lo que vendes')
+    else if (name.length > CONCEPT_NAME_MAX) errors.name = tx('El nombre no puede tener más de {0} caracteres', CONCEPT_NAME_MAX)
     const moneyError = (raw, what) => {
       const n = Number(raw)
-      if (raw === '' || Number.isNaN(n) || n <= 0) return `Captura ${what} mayor a 0`
-      if (n > MAX_MONEY) return `El número es excesivamente grande — el máximo permitido es ${fmt(MAX_MONEY)}`
-      if (decimals(raw) > 2) return 'Máximo 2 decimales'
+      if (raw === '' || Number.isNaN(n) || n <= 0) return tx('Captura {0} mayor a 0', what)
+      if (n > MAX_MONEY) return tx('El número es excesivamente grande — el máximo permitido es {0}', fmt(MAX_MONEY))
+      if (decimals(raw) > 2) return tx('Máximo 2 decimales')
       return null
     }
 
     let qty, price, finalName
     if (conceptForm.isWeighed) {
       const grams = Number(conceptForm.weightGrams)
-      if (!grams || grams <= 0) errors.weightGrams = 'Captura el peso marcado por la báscula'
-      else if (grams > CONCEPT_GRAMS_MAX) errors.weightGrams = `El peso máximo es ${CONCEPT_GRAMS_MAX.toLocaleString('es-MX')} g`
-      else if (decimals(conceptForm.weightGrams) > 1) errors.weightGrams = 'Máximo 1 decimal'
-      const totalError = moneyError(conceptForm.totalAmount, 'un total')
+      if (!grams || grams <= 0) errors.weightGrams = tx('Captura el peso marcado por la báscula')
+      else if (grams > CONCEPT_GRAMS_MAX) errors.weightGrams = tx('El peso máximo es {0} g', CONCEPT_GRAMS_MAX.toLocaleString(LOCALE))
+      else if (decimals(conceptForm.weightGrams) > 1) errors.weightGrams = tx('Máximo 1 decimal')
+      const totalError = moneyError(conceptForm.totalAmount, tx('un total'))
       if (totalError) errors.totalAmount = totalError
       qty = 1
       price = Number(conceptForm.totalAmount)
       finalName = grams > 0 ? `${name} (${grams} g)` : name
     } else {
       qty = Number(conceptForm.quantity)
-      if (!qty || qty <= 0) errors.quantity = 'La cantidad debe ser mayor a 0'
-      else if (qty > CONCEPT_QTY_MAX) errors.quantity = `La cantidad máxima es ${CONCEPT_QTY_MAX.toLocaleString('es-MX')}`
-      else if (decimals(conceptForm.quantity) > 3) errors.quantity = 'Máximo 3 decimales'
-      const priceError = moneyError(conceptForm.unitPrice, 'un precio')
+      if (!qty || qty <= 0) errors.quantity = tx('La cantidad debe ser mayor a 0')
+      else if (qty > CONCEPT_QTY_MAX) errors.quantity = tx('La cantidad máxima es {0}', CONCEPT_QTY_MAX.toLocaleString(LOCALE))
+      else if (decimals(conceptForm.quantity) > 3) errors.quantity = tx('Máximo 3 decimales')
+      const priceError = moneyError(conceptForm.unitPrice, tx('un precio'))
       if (priceError) errors.unitPrice = priceError
       price = Number(conceptForm.unitPrice)
       // sale_items.subtotal es NUMERIC(12,2): cantidad × precio tampoco puede pasar del tope.
       if (!errors.quantity && !errors.unitPrice && qty * price > MAX_MONEY) {
-        errors.unitPrice = `Cantidad × precio pasa del máximo permitido (${fmt(MAX_MONEY)})`
+        errors.unitPrice = tx('Cantidad × precio pasa del máximo permitido ({0})', fmt(MAX_MONEY))
       }
       finalName = name
     }
@@ -1234,7 +1235,7 @@ export default function POS() {
       discountType: 'amount', discountValue: '', skipOffer: false,
       isConcept: true,
     }])
-    notify(`"${finalName}" agregado al carrito`, 'success')
+    notify(tx('"{0}" agregado al carrito', finalName), 'success')
     setShowConceptModal(false)
   }
 
@@ -1243,32 +1244,32 @@ export default function POS() {
   function validateDepositForm() {
     const errors = {}
     const name = depositForm.customerName.trim()
-    if (!name) errors.customerName = 'El nombre es obligatorio'
-    else if (name.length > 150) errors.customerName = 'El nombre no puede tener más de 150 caracteres'
-    if (!depositForm.customerPhone) errors.customerPhone = 'El teléfono es obligatorio'
-    else if (!/^[0-9]{10}$/.test(depositForm.customerPhone)) errors.customerPhone = 'El teléfono debe tener 10 dígitos'
+    if (!name) errors.customerName = tx('El nombre es obligatorio')
+    else if (name.length > 150) errors.customerName = tx('El nombre no puede tener más de 150 caracteres')
+    if (!depositForm.customerPhone) errors.customerPhone = tx('El teléfono es obligatorio')
+    else if (!/^[0-9]{10}$/.test(depositForm.customerPhone)) errors.customerPhone = tx('El teléfono debe tener 10 dígitos')
     const email = depositForm.customerEmail.trim()
-    if (email.length > 150) errors.customerEmail = 'El correo no puede tener más de 150 caracteres'
-    else if (email && !EMAIL_RE.test(email)) errors.customerEmail = 'Correo inválido'
-    if (depositForm.notes.length > 200) errors.notes = 'Las notas no pueden tener más de 200 caracteres'
+    if (email.length > 150) errors.customerEmail = tx('El correo no puede tener más de 150 caracteres')
+    else if (email && !EMAIL_RE.test(email)) errors.customerEmail = tx('Correo inválido')
+    if (depositForm.notes.length > 200) errors.notes = tx('Las notas no pueden tener más de 200 caracteres')
     const amount = Number(depositForm.depositAmount)
-    if (depositForm.depositAmount === '') errors.depositAmount = 'Captura cuánto dejó de anticipo'
-    else if (Number.isNaN(amount) || amount <= 0) errors.depositAmount = 'El anticipo debe ser mayor a 0'
-    else if (!MONEY_RE.test(depositForm.depositAmount)) errors.depositAmount = 'Máximo 2 decimales'
-    else if (amount > MAX_MONEY) errors.depositAmount = 'El máximo permitido es 9,999,999,999.99'
-    else if (amount > subtotal) errors.depositAmount = `No puede ser mayor al total del pedido (${fmt(subtotal)})`
-    else if (amount === subtotal && !depositCanPayFull) errors.depositAmount = `Debe ser menor al total del pedido (${fmt(subtotal)})`
-    else if (depositMin != null && amount < depositMin) errors.depositAmount = `El anticipo mínimo es ${fmt(depositMin)} (${depositMinPercent} % del total)`
+    if (depositForm.depositAmount === '') errors.depositAmount = tx('Captura cuánto dejó de anticipo')
+    else if (Number.isNaN(amount) || amount <= 0) errors.depositAmount = tx('El anticipo debe ser mayor a 0')
+    else if (!MONEY_RE.test(depositForm.depositAmount)) errors.depositAmount = tx('Máximo 2 decimales')
+    else if (amount > MAX_MONEY) errors.depositAmount = tx('El máximo permitido es 9,999,999,999.99')
+    else if (amount > subtotal) errors.depositAmount = tx('No puede ser mayor al total del pedido ({0})', fmt(subtotal))
+    else if (amount === subtotal && !depositCanPayFull) errors.depositAmount = tx('Debe ser menor al total del pedido ({0})', fmt(subtotal))
+    else if (depositMin != null && amount < depositMin) errors.depositAmount = tx('El anticipo mínimo es {0} ({1} % del total)', fmt(depositMin), depositMinPercent)
     // Fecha de entrega en lugar de horas de vigencia: el anticipo no vence solo.
-    if (!depositForm.deliveryDate) errors.deliveryDate = 'Elige la fecha de entrega'
-    else if (depositForm.deliveryDate < todayLocalDateStr()) errors.deliveryDate = 'No puede ser anterior a hoy'
+    if (!depositForm.deliveryDate) errors.deliveryDate = tx('Elige la fecha de entrega')
+    else if (depositForm.deliveryDate < todayLocalDateStr()) errors.deliveryDate = tx('No puede ser anterior a hoy')
     if (depositForm.paymentMethod === 'CASH') {
       const received = Number(depositForm.amountReceived)
-      if (depositForm.amountReceived === '') errors.amountReceived = 'Captura con cuánto pagó el cliente'
-      else if (Number.isNaN(received) || received <= 0) errors.amountReceived = 'Captura un monto válido'
-      else if (!MONEY_RE.test(depositForm.amountReceived)) errors.amountReceived = 'Máximo 2 decimales'
-      else if (received > MAX_MONEY) errors.amountReceived = 'El máximo permitido es 9,999,999,999.99'
-      else if (!errors.depositAmount && received < amount) errors.amountReceived = 'Debe alcanzar para cubrir el anticipo'
+      if (depositForm.amountReceived === '') errors.amountReceived = tx('Captura con cuánto pagó el cliente')
+      else if (Number.isNaN(received) || received <= 0) errors.amountReceived = tx('Captura un monto válido')
+      else if (!MONEY_RE.test(depositForm.amountReceived)) errors.amountReceived = tx('Máximo 2 decimales')
+      else if (received > MAX_MONEY) errors.amountReceived = tx('El máximo permitido es 9,999,999,999.99')
+      else if (!errors.depositAmount && received < amount) errors.amountReceived = tx('Debe alcanzar para cubrir el anticipo')
     }
     return errors
   }
@@ -1284,14 +1285,14 @@ export default function POS() {
     const errors = validateDepositForm()
     if (Object.keys(errors).length > 0) {
       setDepositFieldErrors(errors)
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     if (!(await confirmDialog(
       depositIsFull
-        ? `¿Registrar el pago completo de ${fmt(subtotal)} para "${depositForm.customerName}"? Anticipo ${fmt(depositFullSplit)} y saldo ${fmt(subtotal - depositFullSplit)}: el apartado queda pagado y por entregar.`
-        : `¿Registrar un anticipo de ${fmt(Number(depositForm.depositAmount))} para "${depositForm.customerName}"?`,
-      { confirmText: depositIsFull ? 'Registrar pago completo' : 'Registrar anticipo', danger: false }
+        ? tx('¿Registrar el pago completo de {0} para "{1}"? Anticipo {2} y saldo {3}: el apartado queda pagado y por entregar.', fmt(subtotal), depositForm.customerName, fmt(depositFullSplit), fmt(subtotal - depositFullSplit))
+        : tx('¿Registrar un anticipo de {0} para "{1}"?', fmt(Number(depositForm.depositAmount)), depositForm.customerName),
+      { confirmText: depositIsFull ? tx('Registrar pago completo') : tx('Registrar anticipo'), danger: false }
     ))) return
     setDepositLoading(true)
     setDepositFieldErrors({})
@@ -1310,10 +1311,10 @@ export default function POS() {
       })
       // Digital sin correo = anticipo sin ticket (igual que la venta normal, ver handleCheckout).
       const isDigital = depositForm.ticketType === 'digital'
-      const registered = depositIsFull ? 'Pago completo registrado' : 'Anticipo registrado'
+      const registered = depositIsFull ? tx('Pago completo registrado') : 'Anticipo registrado'
       notify(isDigital && depositForm.customerEmail.trim()
-        ? `${registered} — ticket enviado a ${depositForm.customerEmail.trim()}`
-        : `${registered} — el apartado ya quedó ${depositIsFull ? 'pagado y por entregar' : 'activo'}`, 'success')
+        ? tx('{0} — ticket enviado a {1}', registered, depositForm.customerEmail.trim())
+        : tx('{0} — el apartado ya quedó {1}', registered, depositIsFull ? tx('pagado y por entregar') : tx('activo')), 'success')
       // Igual que al cobrar una venta (ver handleCheckout): en físico se imprime el ticket
       // del anticipo, que ya trae el pulso del cajón si fue en efectivo; en digital no se
       // imprime nada, pero si fue en efectivo el cajón se abre aparte para dar el cambio.
@@ -1334,9 +1335,9 @@ export default function POS() {
       const data = err.response?.data?.data
       if (data && typeof data === 'object' && !Array.isArray(data)) {
         setDepositFieldErrors(data)
-        notify('Revisa los campos marcados en rojo', 'error')
+        notify(tx('Revisa los campos marcados en rojo'), 'error')
       } else {
-        notify(err.response?.data?.message ?? 'No se pudo registrar el anticipo', 'error')
+        notify(err.response?.data?.message ?? tx('No se pudo registrar el anticipo'), 'error')
       }
     } finally {
       setDepositLoading(false)
@@ -1354,7 +1355,7 @@ export default function POS() {
     try {
       await printSaleTicket(saleId)
     } catch (err) {
-      notify(err.message ?? 'No se pudo imprimir el ticket', 'error')
+      notify(err.message ?? tx('No se pudo imprimir el ticket'), 'error')
     } finally {
       setPrinting(false)
     }
@@ -1369,7 +1370,7 @@ export default function POS() {
     try {
       await openCashDrawer(saleId)
     } catch (err) {
-      notify(err.message ?? 'No se pudo abrir el cajón', 'error')
+      notify(err.message ?? tx('No se pudo abrir el cajón'), 'error')
     }
   }
 
@@ -1377,7 +1378,7 @@ export default function POS() {
     <div className="flex flex-col lg:flex-row gap-6 h-full">
       {/* Product search */}
       <div className="flex-1 min-w-0">
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">Punto de Venta</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-4">{tx('Punto de Venta')}</h2>
 
         {/* Aviso de la venta recién cobrada: folio, cambio y reimprimir, SIN bloquear el
             POS (antes era una pantalla completa con botón "Nueva venta"). Se quita solo al
@@ -1386,18 +1387,18 @@ export default function POS() {
           <div role="status" className="mb-4 rounded-xl border-2 border-green-300 bg-green-50 px-4 py-3">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <div className="min-w-0">
-                <p className="font-bold text-green-900">✅ Venta #{success.id} registrada · {fmt(success.total)}</p>
+                <p className="font-bold text-green-900">{tx('✅ Venta #')}{success.id}{' '}{tx('registrada ·')}{' '}{fmt(success.total)}</p>
                 <p className="text-sm text-green-800">
-                  {success.amountReceived != null && <>Recibido {fmt(success.amountReceived)} · </>}
-                  {success.discount > 0 && <>Descuento -{fmt(success.discount)} · </>}
+                  {success.amountReceived != null && <>{tx('Recibido')}{' '}{fmt(success.amountReceived)} · </>}
+                  {success.discount > 0 && <>{tx('Descuento -')}{fmt(success.discount)} · </>}
                   {success.ticketType === 'digital'
-                    ? (success.customerEmail ? `Ticket enviado a ${success.customerEmail}` : 'Venta sin ticket')
-                    : 'Ticket físico'}
+                    ? (success.customerEmail ? tx('Ticket enviado a {0}', success.customerEmail) : tx('Venta sin ticket'))
+                    : tx('Ticket físico')}
                 </p>
               </div>
               {success.amountReceived != null && (
                 <div className="flex items-baseline gap-2 sm:border-l sm:border-green-200 sm:pl-6">
-                  <span className="text-xs font-bold text-green-700 uppercase tracking-wide">Cambio</span>
+                  <span className="text-xs font-bold text-green-700 uppercase tracking-wide">{tx('Cambio')}</span>
                   <span className="text-3xl font-extrabold text-green-700">{fmt(success.changeGiven)}</span>
                 </div>
               )}
@@ -1408,11 +1409,11 @@ export default function POS() {
                   onClick={() => printTicket(success.id)}
                   disabled={printing}
                 >
-                  🖨️ {printing ? 'Imprimiendo…' : 'Reimprimir'}
+                  🖨️ {printing ? tx('Imprimiendo…') : tx('Reimprimir')}
                 </button>
                 <button
                   type="button"
-                  aria-label="Cerrar aviso"
+                  aria-label={tx('Cerrar aviso')}
                   className="w-10 h-10 rounded-lg border border-green-300 bg-white text-green-800 text-lg hover:bg-green-100"
                   onClick={() => setSuccess(null)}
                 >✕</button>
@@ -1420,8 +1421,8 @@ export default function POS() {
             </div>
             {success.lowStockWarnings?.length > 0 && (
               <div className="mt-3 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-lg px-3 py-2">
-                ⚠️ Producto{success.lowStockWarnings.length > 1 ? 's' : ''} en nivel mínimo de stock:{' '}
-                {success.lowStockWarnings.map((i) => `${i.productName} (quedan ${i.stock - i.quantity})`).join(', ')}
+               {success.lowStockWarnings.length > 1 ? tx('⚠️ Productos') : tx('⚠️ Producto')}{' '}{tx('en nivel mínimo de stock:')}{' '}
+                {success.lowStockWarnings.map((i) => tx('{0} (quedan {1})', i.productName, i.stock - i.quantity)).join(', ')}
               </div>
             )}
           </div>
@@ -1429,7 +1430,7 @@ export default function POS() {
 
         {!cashCut && (
           <div className="bg-red-50 border border-red-200 text-red-800 text-sm rounded-lg px-4 py-3 mb-4">
-            ⚠️ No hay corte de caja abierto. Debes <Link to="/cash-cuts" className="underline font-semibold">abrir un corte</Link> antes de poder registrar ventas.
+           {tx('⚠️ No hay corte de caja abierto. Debes')}{' '}<Link to="/cash-cuts" className="underline font-semibold">{tx('abrir un corte')}</Link>{' '}{tx('antes de poder registrar ventas.')}
           </div>
         )}
 
@@ -1447,7 +1448,7 @@ export default function POS() {
             <button
               className={`px-3 py-1.5 rounded-full text-xs font-medium border ${!categoryId ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
               onClick={() => selectCategory('')}
-            >Todas</button>
+            >{tx('Todas')}</button>
             {categories.map((c) => (
               <button
                 key={c.id}
@@ -1460,7 +1461,7 @@ export default function POS() {
           {hasActiveOffers && (
             <button
               type="button"
-              title="Mostrar solo productos con oferta vigente"
+              title={tx('Mostrar solo productos con oferta vigente')}
               className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${onlyOffers ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
               onClick={() => {
                 const next = !onlyOffers
@@ -1471,27 +1472,27 @@ export default function POS() {
                   setCatalogVisible(true)
                 }
               }}
-            >🏷️ Ofertas</button>
+            >{tx('🏷️ Ofertas')}</button>
           )}
           <div className="flex gap-1 bg-gray-100 rounded-full p-1 shrink-0">
             <button
               type="button"
-              title="Vista de lista"
+              title={tx('Vista de lista')}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${viewMode === 'list' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => changeViewMode('list')}
-            >📋 Lista</button>
+            >{tx('📋 Lista')}</button>
             <button
               type="button"
-              title="Vista con imágenes"
+              title={tx('Vista con imágenes')}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${viewMode === 'images' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => changeViewMode('images')}
-            >🖼️ Imágenes</button>
+            >{tx('🖼️ Imágenes')}</button>
             <button
               type="button"
-              title="Vista con códigos de barras"
+              title={tx('Vista con códigos de barras')}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${viewMode === 'codes' ? 'bg-white text-purple-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
               onClick={() => changeViewMode('codes')}
-            >🏷️ Códigos</button>
+            >{tx('🏷️ Códigos')}</button>
           </div>
           </div>
         </div>
@@ -1500,7 +1501,7 @@ export default function POS() {
           <input
             ref={searchInputRef}
             className="input pr-10"
-            placeholder="Buscar producto por nombre o código... (↑↓ + Enter para seleccionar)"
+            placeholder={tx('Buscar producto por nombre o código... (↑↓ + Enter para seleccionar)')}
             value={query}
             onChange={(e) => { setQuery(e.target.value); setCatalogVisible(true) }}
             onFocus={() => setCatalogVisible(true)}
@@ -1508,7 +1509,7 @@ export default function POS() {
           />
           {catalogVisible && offerCatalog && offerCatalog.length === 0 && (
             <p className="text-sm text-gray-500 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 mt-2">
-              No hay productos con oferta vigente {categoryId ? 'en esta categoría' : ''}{query.trim() ? ' que coincidan con la búsqueda' : ''}.
+             {tx('No hay productos con oferta vigente')}{' '}{categoryId ? tx('en esta categoría') : ''}{query.trim() ? tx(' que coincidan con la búsqueda') : ''}.
             </p>
           )}
           {catalogVisible && displayResults.length > 0 && (
@@ -1536,17 +1537,17 @@ export default function POS() {
                     >
                       {offer && (
                         <span className="absolute top-1.5 left-1.5 bg-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                          {offer.buyQuantity}x{offer.payQuantity}
+                          {offer.buyQuantity}{tx('x')}{offer.payQuantity}
                         </span>
                       )}
                       <p className="font-medium text-gray-900 text-sm leading-snug line-clamp-2 w-full">{p.name}</p>
                       <div className="flex items-center justify-between w-full mt-1 mb-2">
                         <span className="font-bold text-purple-700 text-sm">{fmt(p.price)}</span>
-                        <span className={`text-xs ${p.stock <= p.minStock ? 'text-red-500' : 'text-gray-400'}`}>Disp: {p.stock}</span>
+                        <span className={`text-xs ${p.stock <= p.minStock ? 'text-red-500' : 'text-gray-400'}`}>{tx('Disp:')}{' '}{p.stock}</span>
                       </div>
                       {p.barcode
                         ? <Barcode value={p.barcode} height={44} />
-                        : <span className="text-xs text-gray-400 py-6">Sin código</span>}
+                        : <span className="text-xs text-gray-400 py-6">{tx('Sin código')}</span>}
                     </button>
                     )
                   })}
@@ -1566,7 +1567,7 @@ export default function POS() {
                     >
                       {offer && (
                         <span className="absolute top-1.5 left-1.5 z-10 bg-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                          {offer.buyQuantity}x{offer.payQuantity}
+                          {offer.buyQuantity}{tx('x')}{offer.payQuantity}
                         </span>
                       )}
                       <div className="aspect-square bg-gray-50 flex items-center justify-center overflow-hidden">
@@ -1581,7 +1582,7 @@ export default function POS() {
                         <div className="flex items-center justify-between mt-1">
                           <span className="font-bold text-purple-700 text-sm">{fmt(p.price)}</span>
                           <span className={`text-xs ${p.stock <= p.minStock ? 'text-red-500' : 'text-gray-400'}`}>
-                            Disp: {p.stock}
+                           {tx('Disp:')}{' '}{p.stock}
                           </span>
                         </div>
                       </div>
@@ -1607,16 +1608,16 @@ export default function POS() {
                         {p.name}
                         {offer && (
                           <span className="bg-purple-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                            {offer.buyQuantity}x{offer.payQuantity}
+                            {offer.buyQuantity}{tx('x')}{offer.payQuantity}
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-gray-400">{p.barcode} · Categoría: {p.category?.name ?? '—'}</p>
+                      <p className="text-xs text-gray-400">{p.barcode}{' '}{tx('· Categoría:')}{' '}{p.category?.name ?? '—'}</p>
                     </div>
                     <div className="text-right">
                       <span className="font-bold text-purple-700 text-sm block">{fmt(p.price)}</span>
                       <span className={`text-xs ${p.stock <= p.minStock ? 'text-red-500' : 'text-gray-400'}`}>
-                        Disponibles: {p.stock}
+                       {tx('Disponibles:')}{' '}{p.stock}
                       </span>
                     </div>
                   </button>
@@ -1632,50 +1633,50 @@ export default function POS() {
         {cart.length === 0 ? (
           <div className="card text-center text-gray-400 py-16">
             <p className="text-3xl mb-2">🛒</p>
-            <p>Busca productos para agregar al carrito</p>
+            <p>{tx('Busca productos para agregar al carrito')}</p>
             {/* Con el carrito vacío, "Por concepto" sigue a la mano (Anticipo no: necesita productos). */}
             <button
               type="button"
               className="mt-4 px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               disabled={!cashCut}
-              title={!cashCut ? 'Abre un corte de caja para poder cobrar' : 'Para algo que vendes pero no está en tu inventario, ej. 2 jitomates'}
+              title={!cashCut ? tx('Abre un corte de caja para poder cobrar') : tx('Para algo que vendes pero no está en tu inventario, ej. 2 jitomates')}
               onClick={openConceptModal}
-            >📋 Por concepto</button>
+            >{tx('📋 Por concepto')}</button>
           </div>
         ) : (
           <div className="card p-0 overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-b border-gray-100 bg-gray-50">
               <span className="text-xs text-gray-500">
-                {selectedIds.size > 0 ? `${selectedIds.size} seleccionado${selectedIds.size === 1 ? '' : 's'}` : `${cart.length} producto${cart.length === 1 ? '' : 's'}`}
+                {selectedIds.size > 0 ? (selectedIds.size === 1 ? tx('{0} seleccionado', selectedIds.size) : tx('{0} seleccionados', selectedIds.size)) : (cart.length === 1 ? tx('{0} producto', cart.length) : tx('{0} productos', cart.length))}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   disabled={!cashCut}
-                  title={!cashCut ? 'Abre un corte de caja para poder cobrar' : 'Para algo que vendes pero no está en tu inventario, ej. 2 jitomates'}
+                  title={!cashCut ? tx('Abre un corte de caja para poder cobrar') : tx('Para algo que vendes pero no está en tu inventario, ej. 2 jitomates')}
                   onClick={openConceptModal}
-                >📋 Por concepto</button>
+                >{tx('📋 Por concepto')}</button>
                 {canDeposit && <button
                   type="button"
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-purple-300 text-purple-700 bg-purple-50 hover:bg-purple-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   disabled={!cashCut}
-                  title={!cashCut ? 'Abre un corte de caja para poder cobrar' : undefined}
+                  title={!cashCut ? tx('Abre un corte de caja para poder cobrar') : undefined}
                   onClick={openDepositModal}
-                >💰 Anticipo</button>}
+                >{tx('💰 Anticipo')}</button>}
                 {selectedIds.size > 0 && (
                   <button
                     className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-600 text-white hover:bg-purple-700 transition-colors"
                     onClick={removeSelected}
                   >
-                    Quitar seleccionados ({selectedIds.size})
+                   {tx('Quitar seleccionados (')}{selectedIds.size})
                   </button>
                 )}
                 <button
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-purple-600 text-purple-600 hover:bg-purple-50 transition-colors"
                   onClick={clearCart}
                 >
-                  Vaciar carrito
+                 {tx('Vaciar carrito')}
                 </button>
               </div>
             </div>
@@ -1688,10 +1689,10 @@ export default function POS() {
                       type="checkbox"
                       checked={cart.length > 0 && selectedIds.size === cart.length}
                       onChange={toggleSelectAll}
-                      aria-label="Seleccionar todos los productos"
+                      aria-label={tx('Seleccionar todos los productos')}
                     />
                   </th>
-                  {['Producto', 'Precio', 'Disp.', 'Cantidad', 'Descuento', 'Subtotal', ''].map((h) => (
+                  {[tx('Producto'), 'Precio', 'Disp.', 'Cantidad', 'Descuento', 'Subtotal', ''].map((h) => (
                     <th key={h} className="text-left px-4 py-3 font-medium text-gray-600">{h}</th>
                   ))}
                 </tr>
@@ -1708,22 +1709,22 @@ export default function POS() {
                         type="checkbox"
                         checked={selectedIds.has(item.productId)}
                         onChange={() => toggleSelect(item.productId)}
-                        aria-label={`Seleccionar ${item.productName}`}
+                        aria-label={tx('Seleccionar {0}', item.productName)}
                       />
                     </td>
                     <td className="px-4 py-3 font-medium text-gray-900">
                       {item.productName}
-                      {item.onOrder && <span className="block text-xs font-medium text-amber-700">Sobre pedido</span>}
+                      {item.onOrder && <span className="block text-xs font-medium text-amber-700">{tx('Sobre pedido')}</span>}
                       {item.isConcept && (
-                        <span className="block text-xs font-normal text-amber-600 mt-0.5">📋 Por concepto</span>
+                        <span className="block text-xs font-normal text-amber-600 mt-0.5">{tx('📋 Por concepto')}</span>
                       )}
                       {offer && (
                         <span
                           className={`block text-xs font-normal mt-0.5 ${item.skipOffer ? 'text-gray-400 line-through' : 'text-purple-600'}`}
                           title={offer.name}
                         >
-                          🏷️ Lleva {offer.buyQuantity}, paga {offer.payQuantity}
-                          {breakdown ? ` — ${breakdown.piezasGratis} gratis` : ''}
+                         {tx('🏷️ Lleva')}{' '}{offer.buyQuantity}{tx(', paga')}{' '}{offer.payQuantity}
+                          {breakdown ? tx(' — {0} gratis', breakdown.piezasGratis) : ''}
                         </span>
                       )}
                       {offer && (
@@ -1733,7 +1734,7 @@ export default function POS() {
                             checked={!!item.skipOffer}
                             onChange={() => toggleSkipOffer(item.productId)}
                           />
-                          No aplicar oferta
+                         {tx('No aplicar oferta')}
                         </label>
                       )}
                     </td>
@@ -1745,7 +1746,7 @@ export default function POS() {
                         </>
                       ) : fmt(item.unitPrice)}
                     </td>
-                    <td className="px-4 py-3 text-gray-400">{item.isConcept ? '—' : item.isMadeToOrder ? <span className="italic text-xs">Por pedido</span> : item.stock}</td>
+                    <td className="px-4 py-3 text-gray-400">{item.isConcept ? '—' : item.isMadeToOrder ? <span className="italic text-xs">{tx('Por pedido')}</span> : item.stock}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <button className="w-6 h-6 rounded border text-gray-600 hover:bg-gray-100 select-none touch-manipulation"
@@ -1763,13 +1764,13 @@ export default function POS() {
                           onChange={(e) => handleQtyInputChange(item.productId, e.target.value)}
                           onBlur={() => commitQtyInput(item.productId)}
                           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-                          aria-label={`${offer ? 'Promociones' : 'Cantidad'} de ${item.productName}`}
-                          title={offer ? `Cada promoción son ${offer.buyQuantity} piezas` : undefined}
+                          aria-label={tx('{0} de {1}', offer ? tx('Promociones') : tx('Cantidad'), item.productName)}
+                          title={offer ? tx('Cada promoción son {0} piezas', offer.buyQuantity) : undefined}
                         />
                         <button className="w-6 h-6 rounded border text-gray-600 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed select-none touch-manipulation"
                           disabled={(!item.isMadeToOrder && item.stock != null && item.quantity + qtyStep(item) > item.stock) || item.quantity + qtyStep(item) > maxQtyFor(item) || item.quantity + qtyStep(item) > hardMaxQty(item)}
-                          title={item.quantity + qtyStep(item) > maxQtyFor(item) ? `Máximo ${offer?.maxPromosPerSale} promoción(es) por venta`
-                            : item.quantity + qtyStep(item) > hardMaxQty(item) ? `Máximo ${hardMaxQty(item).toLocaleString('es-MX')} piezas` : undefined}
+                          title={item.quantity + qtyStep(item) > maxQtyFor(item) ? tx('Máximo {0} promoción(es) por venta', offer?.maxPromosPerSale)
+                            : item.quantity + qtyStep(item) > hardMaxQty(item) ? tx('Máximo {0} piezas', hardMaxQty(item).toLocaleString(LOCALE)) : undefined}
                           onMouseDown={() => startQtyHold(item.productId, 1)}
                           onMouseUp={() => endQtyHold(item.productId, 1)}
                           onMouseLeave={clearQtyHold}
@@ -1783,9 +1784,9 @@ export default function POS() {
                       {discountsDisabled ? (
                         <span
                           className="text-xs text-gray-400 italic"
-                          title="El administrador debe configurar un límite de descuento en Datos de la tienda para poder usar esta opción"
+                          title={tx('El administrador debe configurar un límite de descuento en Datos de la tienda para poder usar esta opción')}
                         >
-                          No disponible
+                         {tx('No disponible')}
                         </span>
                       ) : (
                         <div className="flex items-center gap-1">
@@ -1833,24 +1834,24 @@ export default function POS() {
               cambio → Cobrar. Lo opcional (ticket, cliente, correo) queda plegado abajo. */}
           <div className="rounded-xl bg-purple-50 px-4 py-3 mb-4">
             <div className="flex justify-between text-sm text-gray-600">
-              <span>Subtotal</span><span>{fmt(subtotal + totalDiscount)}</span>
+              <span>{tx('Subtotal')}</span><span>{fmt(subtotal + totalDiscount)}</span>
             </div>
             {totalDiscount > 0 && (
               <div className="flex justify-between text-sm text-green-700">
-                <span>Descuento</span><span>-{fmt(totalDiscount)}</span>
+                <span>{tx('Descuento')}</span><span>-{fmt(totalDiscount)}</span>
               </div>
             )}
             <div className="flex justify-between items-baseline mt-1">
-              <span className="font-bold text-purple-900">Total</span>
+              <span className="font-bold text-purple-900">{tx('Total')}</span>
               <span className="text-3xl font-extrabold text-purple-700 break-all">{fmt(subtotal)}</span>
             </div>
           </div>
 
           <div className="space-y-3 mb-4">
             <div>
-              <p className="text-xs font-medium text-gray-600">Método de pago</p>
+              <p className="text-xs font-medium text-gray-600">{tx('Método de pago')}</p>
               <div className="grid grid-cols-3 gap-2 mt-1">
-                {[['CASH', '💵 Efectivo'], ['CARD', '💳 Tarjeta'], ['TRANSFER', '🏦 Transfer.']].map(([value, label]) => (
+                {[['CASH', tx('💵 Efectivo')], ['CARD', tx('💳 Tarjeta')], ['TRANSFER', tx('🏦 Transfer.')]].map(([value, label]) => (
                   <button
                     key={value}
                     type="button"
@@ -1866,15 +1867,15 @@ export default function POS() {
             {paymentMethod === 'CASH' && (
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-gray-600">¿Con cuánto paga el cliente?</p>
+                  <p className="text-xs font-medium text-gray-600">{tx('¿Con cuánto paga el cliente?')}</p>
                   <button
                     type="button"
                     aria-pressed={sumBills}
                     className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
                       sumBills ? 'bg-purple-100 text-purple-800 border-purple-400' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                     onClick={toggleSumBills}
-                    title="Para cuando el cliente paga con varios billetes: cada botón suma"
-                  >{sumBills ? 'Sumando billetes' : 'Sumar billetes'}</button>
+                    title={tx('Para cuando el cliente paga con varios billetes: cada botón suma')}
+                  >{sumBills ? tx('Sumando billetes') : tx('Sumar billetes')}</button>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-2">
                   {cashBills.map((b) => (
@@ -1892,11 +1893,11 @@ export default function POS() {
                 </div>
                 {sumBills && amountReceived !== '' && (
                   <div className="flex justify-between items-start gap-2 text-sm text-gray-600 mt-2">
-                    <span className="min-w-0 break-all">Recibido: <strong className="text-gray-900">{amountExceedsLimit ? '—' : fmt(amountReceivedNum)}</strong></span>
-                    <button type="button" className="shrink-0 text-purple-700 font-semibold px-1" onClick={() => setAmountReceived('')}>Limpiar</button>
+                    <span className="min-w-0 break-all">{tx('Recibido:')}{' '}<strong className="text-gray-900">{amountExceedsLimit ? '—' : fmt(amountReceivedNum)}</strong></span>
+                    <button type="button" className="shrink-0 text-purple-700 font-semibold px-1" onClick={() => setAmountReceived('')}>{tx('Limpiar')}</button>
                   </div>
                 )}
-                <label className="text-xs font-medium text-gray-500 block mt-2">Otro monto</label>
+                <label className="text-xs font-medium text-gray-500 block mt-2">{tx('Otro monto')}</label>
                 <input
                   className="input mt-1 disabled:opacity-60 disabled:bg-gray-100 disabled:cursor-not-allowed"
                   type="number"
@@ -1908,17 +1909,17 @@ export default function POS() {
                   disabled={cart.length === 0}
                 />
                 {amountExceedsLimit && (
-                  <p className="text-red-600 text-xs mt-1">El número es excesivamente grande — el máximo permitido es 9,999,999,999.99</p>
+                  <p className="text-red-600 text-xs mt-1">{tx('El número es excesivamente grande — el máximo permitido es 9,999,999,999.99')}</p>
                 )}
                 {!amountExceedsLimit && cart.length > 0 && amountReceived !== '' && (
                   change != null && change >= 0 ? (
                     <div className="mt-2 rounded-xl border-2 border-green-200 bg-green-50 px-4 py-3 text-center overflow-hidden">
-                      <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">Cambio a entregar</p>
+                      <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">{tx('Cambio a entregar')}</p>
                       <p className="font-bold text-green-700 text-3xl mt-0.5 break-words">{fmt(change)}</p>
                     </div>
                   ) : (
                     <div className="mt-2 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-center overflow-hidden">
-                      <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">Falta por cobrar</p>
+                      <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">{tx('Falta por cobrar')}</p>
                       <p className="font-bold text-red-600 text-3xl mt-0.5 break-words">{fmt(subtotal - amountReceivedNum)}</p>
                     </div>
                   )
@@ -1934,15 +1935,15 @@ export default function POS() {
             onClick={handleCheckout}
             disabled={cart.length === 0 || loading || !cashCut || cashAmountMissing || amountExceedsLimit
               || customerNameTooLong || customerEmailTooLong || customerEmailInvalid}
-            title={!cashCut ? 'Abre un corte de caja para poder cobrar' : amountExceedsLimit ? 'El monto capturado es excesivamente grande' : cashAmountMissing ? 'Captura cuánto pagó el cliente en efectivo' : customerEmailInvalid ? 'El correo capturado no es válido' : (customerNameTooLong || customerEmailTooLong) ? 'Revisa los campos marcados en rojo' : undefined}
+            title={!cashCut ? tx('Abre un corte de caja para poder cobrar') : amountExceedsLimit ? tx('El monto capturado es excesivamente grande') : cashAmountMissing ? tx('Captura cuánto pagó el cliente en efectivo') : customerEmailInvalid ? tx('El correo capturado no es válido') : (customerNameTooLong || customerEmailTooLong) ? tx('Revisa los campos marcados en rojo') : undefined}
           >
-            {loading ? 'Procesando...'
-              : !cashCut ? 'Abre un corte para cobrar'
-              : amountExceedsLimit ? 'El monto es excesivamente grande'
-              : cashAmountMissing ? 'Captura el monto recibido'
-              : customerEmailInvalid ? 'Revisa el correo del cliente'
-              : (customerNameTooLong || customerEmailTooLong) ? 'Revisa los campos marcados en rojo'
-              : `Cobrar ${fmt(subtotal)}`}
+            {loading ? tx('Procesando...')
+              : !cashCut ? tx('Abre un corte para cobrar')
+              : amountExceedsLimit ? tx('El monto es excesivamente grande')
+              : cashAmountMissing ? tx('Captura el monto recibido')
+              : customerEmailInvalid ? tx('Revisa el correo del cliente')
+              : (customerNameTooLong || customerEmailTooLong) ? tx('Revisa los campos marcados en rojo')
+              : tx('Cobrar {0}', fmt(subtotal))}
           </button>
 
           <div className="border-t border-gray-100 mt-4 pt-2">
@@ -1952,53 +1953,53 @@ export default function POS() {
               className="w-full flex items-center justify-between gap-2 py-2 text-sm font-semibold text-gray-700"
               onClick={() => setShowMoreOptions((v) => !v)}
             >
-              <span>{moreOptionsOpen ? '▾' : '▸'} Más opciones</span>
-              <span className="text-xs font-normal text-gray-500 truncate">{moreOptionsOpen ? 'Ocultar' : moreOptionsSummary}</span>
+              <span>{moreOptionsOpen ? '▾' : '▸'}{' '}{tx('Más opciones')}</span>
+              <span className="text-xs font-normal text-gray-500 truncate">{moreOptionsOpen ? tx('Ocultar') : moreOptionsSummary}</span>
             </button>
             {moreOptionsOpen && (
               <div className="space-y-3 mt-1">
                 <div>
-                  <p className="text-xs font-medium text-gray-600">Ticket</p>
+                  <p className="text-xs font-medium text-gray-600">{tx('Ticket')}</p>
                   <div className="grid grid-cols-2 gap-2 mt-1">
                     <button
                       type="button"
                       className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                         ticketType === 'physical' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                       onClick={() => setTicketType('physical')}
-                    >🖨️ Físico</button>
+                    >{tx('🖨️ Físico')}</button>
                     <button
                       type="button"
                       className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                         ticketType === 'digital' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
                       onClick={() => setTicketType('digital')}
-                    >📧 Digital</button>
+                    >{tx('📧 Digital')}</button>
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Cliente (opcional)</label>
-                  <input className="input mt-1" placeholder="Nombre del cliente" value={customerName}
+                  <label className="text-xs font-medium text-gray-600">{tx('Cliente (opcional)')}</label>
+                  <input className="input mt-1" placeholder={tx('Nombre del cliente')} value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)} />
                   {customerNameTooLong && (
-                    <p className="text-xs text-red-500 mt-1">El nombre no puede tener más de 150 caracteres</p>
+                    <p className="text-xs text-red-500 mt-1">{tx('El nombre no puede tener más de 150 caracteres')}</p>
                   )}
                 </div>
                 <div>
                   <label className="text-xs font-medium text-gray-600">
-                    Correo para enviar el ticket (opcional)
+                   {tx('Correo para enviar el ticket (opcional)')}
                   </label>
                   {/* Sin type="email" ni required nativos a propósito: el navegador metía su
                       propio globo de validación de formato antes de que este formulario
                       alcanzara a correr, tapando nuestro manejo de errores de abajo. */}
                   <input
-                    className="input mt-1" type="text" placeholder="cliente@correo.com"
+                    className="input mt-1" type="text" placeholder={tx('cliente@correo.com')}
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                   />
-                  <p className="text-xs text-gray-400 mt-1">Ej. cliente@gmail.com, cliente@outlook.com</p>
+                  <p className="text-xs text-gray-400 mt-1">{tx('Ej. cliente@gmail.com, cliente@outlook.com')}</p>
                   {customerEmailInvalid ? (
-                    <p className="text-xs text-red-500 mt-1">El correo no tiene un formato válido</p>
+                    <p className="text-xs text-red-500 mt-1">{tx('El correo no tiene un formato válido')}</p>
                   ) : customerEmailTooLong ? (
-                    <p className="text-xs text-red-500 mt-1">El correo no puede tener más de 150 caracteres</p>
+                    <p className="text-xs text-red-500 mt-1">{tx('El correo no puede tener más de 150 caracteres')}</p>
                   ) : null}
                 </div>
               </div>
@@ -2011,15 +2012,15 @@ export default function POS() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
             <ModalCloseButton onClick={() => setShowConceptModal(false)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Agregar por concepto</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Agregar por concepto')}</h3>
             <p className="text-xs text-gray-500 mb-4">
-              Para algo que vendes pero que no está en tu catálogo/inventario, ej. "2 jitomates" o "3 huevos". Se agrega como una línea más del carrito — puedes seguir agregando productos normales después.
+             {tx('Para algo que vendes pero que no está en tu catálogo/inventario, ej. "2 jitomates" o "3 huevos". Se agrega como una línea más del carrito — puedes seguir agregando productos normales después.')}
             </p>
             <div className="space-y-3">
               <div>
-                <label className="text-xs font-medium text-gray-600">Nombre del producto <span className={conceptFieldErrors.name ? 'text-red-600' : ''}>*</span></label>
+                <label className="text-xs font-medium text-gray-600">{tx('Nombre del producto')}{' '}<span className={conceptFieldErrors.name ? 'text-red-600' : ''}>*</span></label>
                 <input
-                  className="input" placeholder="Ej. Jitomates" autoFocus maxLength={CONCEPT_NAME_MAX}
+                  className="input" placeholder={tx('Ej. Jitomates')} autoFocus maxLength={CONCEPT_NAME_MAX}
                   value={conceptForm.name}
                   onChange={(e) => setConceptForm({ ...conceptForm, name: e.target.value })}
                 />
@@ -2033,22 +2034,22 @@ export default function POS() {
                   checked={conceptForm.isWeighed}
                   onChange={(e) => setConceptForm({ ...conceptForm, isWeighed: e.target.checked })}
                 />
-                Se vende por peso (ej. azúcar, cecina)
+               {tx('Se vende por peso (ej. azúcar, cecina)')}
               </label>
 
               {conceptForm.isWeighed ? (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Peso (gramos) <span className={conceptFieldErrors.weightGrams ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Peso (gramos)')}{' '}<span className={conceptFieldErrors.weightGrams ? 'text-red-600' : ''}>*</span></label>
                     <input
-                      type="number" min="0" step="any" className="input" placeholder="Ej. 350"
+                      type="number" min="0" step="any" className="input" placeholder={tx('Ej. 350')}
                       value={conceptForm.weightGrams}
                       onChange={(e) => setConceptForm({ ...conceptForm, weightGrams: e.target.value })}
                     />
                     {conceptFieldErrors.weightGrams && <p className="text-red-600 text-xs mt-1">{conceptFieldErrors.weightGrams}</p>}
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Total cobrado <span className={conceptFieldErrors.totalAmount ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Total cobrado')}{' '}<span className={conceptFieldErrors.totalAmount ? 'text-red-600' : ''}>*</span></label>
                     <input
                       type="number" min="0" step="0.01" className="input" placeholder="0.00"
                       value={conceptForm.totalAmount}
@@ -2060,7 +2061,7 @@ export default function POS() {
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Cantidad <span className={conceptFieldErrors.quantity ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Cantidad')}{' '}<span className={conceptFieldErrors.quantity ? 'text-red-600' : ''}>*</span></label>
                     <input
                       type="number" min="0" step="any" className="input"
                       value={conceptForm.quantity}
@@ -2069,7 +2070,7 @@ export default function POS() {
                     {conceptFieldErrors.quantity && <p className="text-red-600 text-xs mt-1">{conceptFieldErrors.quantity}</p>}
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Precio unitario <span className={conceptFieldErrors.unitPrice ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Precio unitario')}{' '}<span className={conceptFieldErrors.unitPrice ? 'text-red-600' : ''}>*</span></label>
                     <input
                       type="number" min="0" step="0.01" className="input" placeholder="0.00"
                       value={conceptForm.unitPrice}
@@ -2081,8 +2082,8 @@ export default function POS() {
               )}
             </div>
             <div className="flex gap-2 mt-5">
-              <button type="button" className="btn-secondary flex-1" onClick={() => setShowConceptModal(false)}>Cancelar</button>
-              <button type="button" className="btn-primary flex-1" onClick={handleAddConcept}>Agregar</button>
+              <button type="button" className="btn-secondary flex-1" onClick={() => setShowConceptModal(false)}>{tx('Cancelar')}</button>
+              <button type="button" className="btn-primary flex-1" onClick={handleAddConcept}>{tx('Agregar')}</button>
             </div>
           </div>
         </div>
@@ -2092,49 +2093,49 @@ export default function POS() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
             <ModalCloseButton onClick={() => setShowDepositModal(false)} />
-            <h3 className="text-lg font-bold mb-1 pr-8">Registrar anticipo</h3>
+            <h3 className="text-lg font-bold mb-1 pr-8">{tx('Registrar anticipo')}</h3>
             <p className="text-xs text-gray-500 mb-3">
-              Se registra como un apartado activo y una venta aparte solo por el anticipo.
+             {tx('Se registra como un apartado activo y una venta aparte solo por el anticipo.')}
             </p>
             <div className="flex justify-between items-baseline rounded-xl bg-purple-50 px-4 py-3 mb-4">
-              <span className="text-sm font-bold text-purple-900">Total del pedido</span>
+              <span className="text-sm font-bold text-purple-900">{tx('Total del pedido')}</span>
               <span className="text-2xl font-extrabold text-purple-700 break-all">{fmt(subtotal)}</span>
             </div>
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Nombre del cliente <span className={depositFieldErrors.customerName ? 'text-red-600' : ''}>*</span></label>
+                  <label className="text-xs font-medium text-gray-600">{tx('Nombre del cliente')}{' '}<span className={depositFieldErrors.customerName ? 'text-red-600' : ''}>*</span></label>
                   <input className="input" value={depositForm.customerName} onChange={(e) => setDepositForm({ ...depositForm, customerName: e.target.value })} />
                   {depositFieldErrors.customerName && <p className="text-red-600 text-xs mt-1">{depositFieldErrors.customerName}</p>}
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Teléfono <span className={depositFieldErrors.customerPhone ? 'text-red-600' : ''}>*</span></label>
-                  <input className="input" inputMode="numeric" placeholder="10 dígitos" value={depositForm.customerPhone}
+                  <label className="text-xs font-medium text-gray-600">{tx('Teléfono')}{' '}<span className={depositFieldErrors.customerPhone ? 'text-red-600' : ''}>*</span></label>
+                  <input className="input" inputMode="numeric" placeholder={tx('10 dígitos')} value={depositForm.customerPhone}
                     onChange={(e) => setDepositForm({ ...depositForm, customerPhone: e.target.value.replace(/\D/g, '').slice(0, 10) })} />
                   {depositFieldErrors.customerPhone && <p className="text-red-600 text-xs mt-1">{depositFieldErrors.customerPhone}</p>}
                 </div>
               </div>
               <div>
-                <label className="text-xs font-medium text-gray-600">Fecha de entrega <span className={depositFieldErrors.deliveryDate ? 'text-red-600' : ''}>*</span></label>
+                <label className="text-xs font-medium text-gray-600">{tx('Fecha de entrega')}{' '}<span className={depositFieldErrors.deliveryDate ? 'text-red-600' : ''}>*</span></label>
                 <input className="input" type="date" value={depositForm.deliveryDate}
                   onChange={(e) => setDepositForm({ ...depositForm, deliveryDate: e.target.value })} />
                 {depositFieldErrors.deliveryDate && <p className="text-red-600 text-xs mt-1">{depositFieldErrors.deliveryDate}</p>}
               </div>
               {(depositStockLines.length > 0 || depositMadeToOrderLines.length > 0) && (
                 <div>
-                  <p className="text-xs font-medium text-gray-600 mb-1">Inventario</p>
+                  <p className="text-xs font-medium text-gray-600 mb-1">{tx('Inventario')}</p>
                   <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                     {depositMadeToOrderLines.map((i) => (
                       <div key={i.productId} className="border border-gray-100 bg-gray-50 rounded-lg p-2">
-                        <p className="text-sm font-medium text-gray-800 [overflow-wrap:anywhere]">{i.productName} <span className="text-xs font-normal text-gray-500">· {Number(i.quantity)} pza.</span></p>
-                        <p className="text-xs text-gray-500 mt-0.5">Por pedido: no maneja inventario</p>
+                        <p className="text-sm font-medium text-gray-800 [overflow-wrap:anywhere]">{i.productName} <span className="text-xs font-normal text-gray-500">· {Number(i.quantity)}{' '}{tx('pza.')}</span></p>
+                        <p className="text-xs text-gray-500 mt-0.5">{tx('Por pedido: no maneja inventario')}</p>
                       </div>
                     ))}
                     {depositStockLines.map((i) => {
                       const noStock = Number(i.quantity) > Number(i.stock ?? 0)
                       return (
                         <div key={i.productId} className="border border-gray-200 rounded-lg p-2">
-                          <p className="text-sm font-medium text-gray-800 [overflow-wrap:anywhere]">{i.productName} <span className="text-xs font-normal text-gray-500">· {Number(i.quantity)} pza. · hay {i.stock ?? 0}</span></p>
+                          <p className="text-sm font-medium text-gray-800 [overflow-wrap:anywhere]">{i.productName} <span className="text-xs font-normal text-gray-500">· {Number(i.quantity)}{' '}{tx('pza. · hay')}{' '}{i.stock ?? 0}</span></p>
                           <div className="grid grid-cols-2 gap-1 mt-1">
                             {[[false, 'Descontar ahora'], [true, 'Sobre pedido']].map(([value, label]) => (
                               <button
@@ -2149,12 +2150,12 @@ export default function POS() {
                     })}
                   </div>
                   {depositIsFull && depositStockLines.some((i) => i.onOrder) && (
-                    <p className="text-xs text-amber-800 mt-1">Con pago completo, lo sobre pedido queda sin descontar del inventario.</p>
+                    <p className="text-xs text-amber-800 mt-1">{tx('Con pago completo, lo sobre pedido queda sin descontar del inventario.')}</p>
                   )}
                 </div>
               )}
               <div className="border-t border-gray-100 pt-3">
-                <p className="text-xs font-medium text-gray-600">¿Cuánto deja de anticipo? <span className={depositFieldErrors.depositAmount ? 'text-red-600' : ''}>*</span></p>
+                <p className="text-xs font-medium text-gray-600">{tx('¿Cuánto deja de anticipo?')}{' '}<span className={depositFieldErrors.depositAmount ? 'text-red-600' : ''}>*</span></p>
                 {depositQuickAmounts.length > 0 && (
                   <div className={`grid gap-2 mt-1 ${depositQuickAmounts.length === 3 ? 'grid-cols-3' : depositQuickAmounts.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     {depositQuickAmounts.map((a) => (
@@ -2172,7 +2173,7 @@ export default function POS() {
                     ))}
                   </div>
                 )}
-                <label className="text-xs font-medium text-gray-500 block mt-2">Otro monto</label>
+                <label className="text-xs font-medium text-gray-500 block mt-2">{tx('Otro monto')}</label>
                 <input className="input mt-1" type="text" inputMode="decimal" placeholder="0.00" value={depositForm.depositAmount}
                   onChange={(e) => {
                     setDepositForm({ ...depositForm, depositAmount: onlyMoney(e.target.value) })
@@ -2180,18 +2181,18 @@ export default function POS() {
                   }} />
                 {depositFieldErrors.depositAmount && <p className="text-red-600 text-xs mt-1">{depositFieldErrors.depositAmount}</p>}
                 {depositMin != null && !depositFieldErrors.depositAmount && (
-                  <p className="text-xs text-gray-500 mt-1">Mínimo {fmt(depositMin)} ({depositMinPercent} % del total, no reembolsable)</p>
+                  <p className="text-xs text-gray-500 mt-1">{tx('Mínimo')}{' '}{fmt(depositMin)} ({depositMinPercent}{' '}{tx('% del total, no reembolsable)')}</p>
                 )}
                 {depositIsFull && !depositFieldErrors.depositAmount && (
                   <p className="text-sm text-blue-900 bg-blue-50 rounded-lg p-2 mt-2">
-                    Pago completo: se registra el anticipo de <strong>{fmt(depositFullSplit)}</strong> y el saldo de <strong>{fmt(subtotal - depositFullSplit)}</strong>. El apartado queda pagado y por entregar: la entrega se registra en Apartados cuando el cliente lo recoja.
+                   {tx('Pago completo: se registra el anticipo de')}{' '}<strong>{fmt(depositFullSplit)}</strong>{' '}{tx('y el saldo de')}{' '}<strong>{fmt(subtotal - depositFullSplit)}</strong>{tx('. El apartado queda pagado y por entregar: la entrega se registra en Apartados cuando el cliente lo recoja.')}
                   </p>
                 )}
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-600">Método de pago</p>
+                <p className="text-xs font-medium text-gray-600">{tx('Método de pago')}</p>
                 <div className="grid grid-cols-3 gap-2 mt-1">
-                  {[['CASH', '💵 Efectivo'], ['CARD', '💳 Tarjeta'], ['TRANSFER', '🏦 Transfer.']].map(([value, label]) => (
+                  {[['CASH', tx('💵 Efectivo')], ['CARD', tx('💳 Tarjeta')], ['TRANSFER', tx('🏦 Transfer.')]].map(([value, label]) => (
                     <button
                       key={value}
                       type="button"
@@ -2209,8 +2210,8 @@ export default function POS() {
               {depositForm.paymentMethod === 'CASH' && (
                 <div>
                   <p className="text-xs font-medium text-gray-600">
-                    ¿Con cuánto paga el cliente? <span className={depositFieldErrors.amountReceived ? 'text-red-600' : ''}>*</span>
-                    {depositCashTarget != null && <span className="font-normal text-gray-500"> · sobre {fmt(depositCashTarget)}</span>}
+                   {tx('¿Con cuánto paga el cliente?')}{' '}<span className={depositFieldErrors.amountReceived ? 'text-red-600' : ''}>*</span>
+                    {depositCashTarget != null && <span className="font-normal text-gray-500">{' '}{tx('· sobre')}{' '}{fmt(depositCashTarget)}</span>}
                   </p>
                   {depositBills.length > 0 ? (
                     <div className="grid grid-cols-3 gap-2 mt-1">
@@ -2227,29 +2228,29 @@ export default function POS() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-gray-500 mt-1">Elige primero cuánto deja de anticipo.</p>
+                    <p className="text-xs text-gray-500 mt-1">{tx('Elige primero cuánto deja de anticipo.')}</p>
                   )}
                   {/* Mismo comportamiento en vivo que "¿Con cuánto paga el cliente?" de la venta:
                       tope de monto mientras se escribe y cambio/falta por cobrar al instante. */}
-                  <label className="text-xs font-medium text-gray-500 block mt-2">Otro monto</label>
+                  <label className="text-xs font-medium text-gray-500 block mt-2">{tx('Otro monto')}</label>
                   <input className="input mt-1" type="text" inputMode="decimal" placeholder="0.00" value={depositForm.amountReceived}
                     onChange={(e) => {
                       setDepositForm({ ...depositForm, amountReceived: onlyMoney(e.target.value) })
                       setDepositFieldErrors(({ amountReceived, ...rest }) => rest)
                     }} />
                   {depositReceivedExceeds ? (
-                    <p className="text-red-600 text-xs mt-1">El número es excesivamente grande — el máximo permitido es 9,999,999,999.99</p>
+                    <p className="text-red-600 text-xs mt-1">{tx('El número es excesivamente grande — el máximo permitido es 9,999,999,999.99')}</p>
                   ) : depositFieldErrors.amountReceived ? (
                     <p className="text-red-600 text-xs mt-1">{depositFieldErrors.amountReceived}</p>
                   ) : depositChange != null && (
                     depositChange >= 0 ? (
                       <div className="mt-2 rounded-xl border-2 border-green-200 bg-green-50 px-4 py-3 text-center overflow-hidden">
-                        <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">Cambio a entregar</p>
+                        <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">{tx('Cambio a entregar')}</p>
                         <p className="font-bold text-green-700 text-3xl mt-0.5 break-words">{fmt(depositChange)}</p>
                       </div>
                     ) : (
                       <div className="mt-2 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-center overflow-hidden">
-                        <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">Falta por cobrar</p>
+                        <p className="text-xs font-semibold text-red-700 uppercase tracking-wide">{tx('Falta por cobrar')}</p>
                         <p className="font-bold text-red-600 text-3xl mt-0.5 break-words">{fmt(-depositChange)}</p>
                       </div>
                     )
@@ -2263,15 +2264,15 @@ export default function POS() {
                   className="w-full flex items-center justify-between gap-2 py-2 text-sm font-semibold text-gray-700"
                   onClick={() => setShowDepositMore((v) => !v)}
                 >
-                  <span>{depositMoreOpen ? '▾' : '▸'} Más opciones</span>
-                  <span className="text-xs font-normal text-gray-500 truncate">{depositMoreOpen ? 'Ocultar' : depositMoreSummary}</span>
+                  <span>{depositMoreOpen ? '▾' : '▸'}{' '}{tx('Más opciones')}</span>
+                  <span className="text-xs font-normal text-gray-500 truncate">{depositMoreOpen ? tx('Ocultar') : depositMoreSummary}</span>
                 </button>
                 {depositMoreOpen && (
                   <div className="space-y-3 mt-1">
                     <div>
-                      <p className="text-xs font-medium text-gray-600">Ticket</p>
+                      <p className="text-xs font-medium text-gray-600">{tx('Ticket')}</p>
                       <div className="grid grid-cols-2 gap-2 mt-1">
-                        {[['physical', '🖨️ Físico'], ['digital', '📧 Digital']].map(([value, label]) => (
+                        {[['physical', tx('🖨️ Físico')], ['digital', '📧 Digital']].map(([value, label]) => (
                           <button key={value} type="button"
                             className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${
                               depositForm.ticketType === value ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
@@ -2282,13 +2283,13 @@ export default function POS() {
                     </div>
                     <div>
                       <label className="text-xs font-medium text-gray-600">
-                        {depositForm.ticketType === 'digital' ? 'Correo para enviar el ticket (opcional)' : 'Correo (opcional)'}
+                        {depositForm.ticketType === 'digital' ? tx('Correo para enviar el ticket (opcional)') : tx('Correo (opcional)')}
                       </label>
                       <input className="input" value={depositForm.customerEmail} onChange={(e) => setDepositForm({ ...depositForm, customerEmail: e.target.value })} />
                       {depositFieldErrors.customerEmail && <p className="text-red-600 text-xs mt-1">{depositFieldErrors.customerEmail}</p>}
                     </div>
                     <div>
-                      <label className="text-xs font-medium text-gray-600">Notas (opcional)</label>
+                      <label className="text-xs font-medium text-gray-600">{tx('Notas (opcional)')}</label>
                       <textarea className="input" rows={2} value={depositForm.notes} onChange={(e) => setDepositForm({ ...depositForm, notes: e.target.value })} />
                       <p className={`text-xs text-right ${depositForm.notes.length > 200 ? 'text-red-600' : 'text-gray-400'}`}>{depositForm.notes.length}/200</p>
                       {depositFieldErrors.notes && <p className="text-red-600 text-xs mt-1">{depositFieldErrors.notes}</p>}
@@ -2298,12 +2299,12 @@ export default function POS() {
               </div>
             </div>
             <div className="flex gap-2 justify-end pt-4">
-              <button type="button" className="btn-secondary" onClick={() => setShowDepositModal(false)}>Cancelar</button>
+              <button type="button" className="btn-secondary" onClick={() => setShowDepositModal(false)}>{tx('Cancelar')}</button>
               <button type="button" className="btn-primary" disabled={depositLoading} onClick={handleRegisterDeposit}>
-                {depositLoading ? 'Guardando...'
-                  : depositIsFull ? `Registrar pago completo ${fmt(subtotal)}`
-                  : depositAmountNum != null && depositAmountNum > 0 && depositAmountNum <= MAX_MONEY ? `Registrar anticipo ${fmt(depositAmountNum)}`
-                  : 'Registrar anticipo'}
+                {depositLoading ? tx('Guardando...')
+                  : depositIsFull ? tx('Registrar pago completo {0}', fmt(subtotal))
+                  : depositAmountNum != null && depositAmountNum > 0 && depositAmountNum <= MAX_MONEY ? tx('Registrar anticipo {0}', fmt(depositAmountNum))
+                  : tx('Registrar anticipo')}
               </button>
             </div>
           </div>

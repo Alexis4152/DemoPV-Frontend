@@ -13,9 +13,10 @@ import ModalCloseButton from '../components/ModalCloseButton'
 import useEscapeClose from '../hooks/useEscapeClose'
 import useTableSort from '../hooks/useTableSort'
 import SortableTh from '../components/SortableTh'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
-const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 const pzs = (n) => `${n} pza${Number(n) === 1 ? '' : 's'}`
 const PAGE_SIZES = [10, 20, 50, 100]
 const MAX_INT = 2147483647
@@ -61,7 +62,7 @@ export default function RawMaterials() {
     setLoading(true)
     getRawMaterialsPage({ q: search.trim() || undefined, categoryId: filterCat || undefined, lowStock: lowStockOnly || undefined, ...tableSort.params, page, size })
       .then((r) => setPageData(r.data.data ?? { content: [], totalElements: 0, totalPages: 0 }))
-      .catch((err) => notify(err.response?.data?.message ?? 'No se pudo cargar la materia prima', 'error'))
+      .catch((err) => notify(err.response?.data?.message ?? tx('No se pudo cargar la materia prima'), 'error'))
       .finally(() => setLoading(false))
   }
 
@@ -86,13 +87,13 @@ export default function RawMaterials() {
   }
 
   async function handleDelete(m) {
-    if (!(await confirmDialog(`¿Desactivar "${m.name}"? Su historial se conserva.`, { confirmText: 'Desactivar' }))) return
+    if (!(await confirmDialog(tx('¿Desactivar "{0}"? Su historial se conserva.', m.name), { confirmText: tx('Desactivar') }))) return
     try {
       await deleteRawMaterial(m.id)
-      notify(`"${m.name}" desactivada`, 'success')
+      notify(tx('"{0}" desactivada', m.name), 'success')
       afterChange()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo desactivar', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo desactivar'), 'error')
     }
   }
 
@@ -105,23 +106,23 @@ export default function RawMaterials() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <h2 className="text-2xl font-bold text-gray-900">Materia prima</h2>
-        {canCreate && <button className="btn-primary" onClick={() => setModal({ kind: 'form', item: null })}>+ Nueva materia prima</button>}
+        <h2 className="text-2xl font-bold text-gray-900">{tx('Materia prima')}</h2>
+        {canCreate && <button className="btn-primary" onClick={() => setModal({ kind: 'form', item: null })}>{tx('+ Nueva materia prima')}</button>}
       </div>
-      <p className="text-sm text-gray-500 mb-6">Piezas que no están a la venta. Cuando quieras venderlas, pásalas a inventario.</p>
+      <p className="text-sm text-gray-500 mb-6">{tx('Piezas que no están a la venta. Cuando quieras venderlas, pásalas a inventario.')}</p>
 
       {lowStockItems.length > 0 && (
         <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm rounded-lg px-4 py-3 mb-4">
-          ⚠️ {lowStockItems.length} materia{lowStockItems.length > 1 ? 's' : ''} prima{lowStockItems.length > 1 ? 's' : ''} en stock mínimo o por debajo: {' '}
+          ⚠️ {lowStockItems.length}{' '}{lowStockItems.length > 1 ? tx('materias') : tx('materia')}{' '}{lowStockItems.length > 1 ? tx('primas') : tx('prima')}{' '}{tx('en stock mínimo o por debajo:')}{' '}{' '}
           {lowStockItems.map((m) => m.name).join(', ')}
         </div>
       )}
 
       <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <input className="input flex-1 min-w-[220px]" placeholder="Buscar por nombre o código..." value={search}
+        <input className="input flex-1 min-w-[220px]" placeholder={tx('Buscar por nombre o código...')} value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(0) }} />
         <select className="input w-52" value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(0) }}>
-          <option value="">Todas las categorías</option>
+          <option value="">{tx('Todas las categorías')}</option>
           {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <button
@@ -130,11 +131,11 @@ export default function RawMaterials() {
             lowStockOnly ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
           onClick={() => { setLowStockOnly((v) => !v); setPage(0) }}
         >
-          ⚠️ Stock bajo
+         {tx('⚠️ Stock bajo')}
         </button>
         {(search || filterCat || lowStockOnly) && (
           <button type="button" className="btn-secondary text-sm" onClick={() => { setSearch(''); setFilterCat(''); setLowStockOnly(false); setPage(0) }}>
-            Limpiar filtros
+           {tx('Limpiar filtros')}
           </button>
         )}
       </div>
@@ -144,13 +145,13 @@ export default function RawMaterials() {
           <table className="w-full text-sm min-w-[760px]">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
-                <SortableTh label="Materia prima" sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Categoría" sortKey="category" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Código" sortKey="barcode" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Costo" sortKey="cost" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Stock" sortKey="stock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <SortableTh label="Mín." sortKey="minStock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
-                <th className="text-left px-4 py-3 font-medium text-gray-600">Se pasa a</th>
+                <SortableTh label={tx('Materia prima')} sortKey="name" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Categoría')} sortKey="category" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Código')} sortKey="barcode" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Costo')} sortKey="cost" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Stock')} sortKey="stock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <SortableTh label={tx('Mín.')} sortKey="minStock" sort={tableSort.sort} onSort={onSort} className="text-left px-4 py-3 font-medium text-gray-600" align="left" />
+                <th className="text-left px-4 py-3 font-medium text-gray-600">{tx('Se pasa a')}</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
@@ -173,22 +174,22 @@ export default function RawMaterials() {
                           type="button"
                           className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-purple-200 text-purple-700 text-xs font-semibold hover:bg-purple-50 disabled:opacity-40"
                           disabled={m.stock <= 0}
-                          title={m.stock <= 0 ? 'Sin piezas para pasar' : undefined}
+                          title={m.stock <= 0 ? tx('Sin piezas para pasar') : undefined}
                           onClick={() => setModal({ kind: 'transfer', item: m })}
                         >
-                          <BoxesIcon className="w-4 h-4" /> Pasar a inventario
+                          <BoxesIcon className="w-4 h-4" />{' '}{tx('Pasar a inventario')}
                         </button>
                       )}
-                      <IconButton icon={ClockHistoryIcon} label="Historial" onClick={() => setModal({ kind: 'history', item: m })} />
-                      {canEdit && <IconButton icon={PencilIcon} label="Editar" variant="primary" onClick={() => setModal({ kind: 'form', item: m })} />}
-                      {canEdit && <IconButton icon={SlidersIcon} label="Ajustar stock" variant="purple" onClick={() => setModal({ kind: 'adjust', item: m })} />}
-                      {canDelete && <IconButton icon={ArchiveIcon} label="Desactivar" variant="danger" onClick={() => handleDelete(m)} />}
+                      <IconButton icon={ClockHistoryIcon} label={tx('Historial')} onClick={() => setModal({ kind: 'history', item: m })} />
+                      {canEdit && <IconButton icon={PencilIcon} label={tx('Editar')} variant="primary" onClick={() => setModal({ kind: 'form', item: m })} />}
+                      {canEdit && <IconButton icon={SlidersIcon} label={tx('Ajustar stock')} variant="purple" onClick={() => setModal({ kind: 'adjust', item: m })} />}
+                      {canDelete && <IconButton icon={ArchiveIcon} label={tx('Desactivar')} variant="danger" onClick={() => handleDelete(m)} />}
                     </div>
                   </td>
                 </tr>
               ))}
               {items.length === 0 && (
-                <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400">{loading ? 'Cargando...' : 'Sin materia prima'}</td></tr>
+                <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400">{loading ? tx('Cargando...') : tx('Sin materia prima')}</td></tr>
               )}
             </tbody>
           </table>
@@ -196,16 +197,16 @@ export default function RawMaterials() {
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-100 text-sm">
           <div className="flex items-center gap-2 text-gray-500">
-            <span>Mostrar</span>
+            <span>{tx('Mostrar')}</span>
             <select className="input !w-auto py-1" value={size} onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }}>
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
-            <span>por página · {totalElements === 0 ? 'sin resultados' : `${rangeFrom}–${rangeTo} de ${totalElements}`}</span>
+            <span>{tx('por página ·')}{' '}{totalElements === 0 ? tx('sin resultados') : tx('{0}–{1} de {2}', rangeFrom, rangeTo, totalElements)}</span>
           </div>
           <div className="flex items-center gap-2">
-            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>‹ Anterior</button>
-            <span className="text-gray-500 text-xs">Página {totalPages === 0 ? 0 : page + 1} de {totalPages}</span>
-            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>Siguiente ›</button>
+            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>{tx('‹ Anterior')}</button>
+            <span className="text-gray-500 text-xs">{tx('Página')}{' '}{totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{totalPages}</span>
+            <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)}>{tx('Siguiente ›')}</button>
           </div>
         </div>
       </div>
@@ -248,18 +249,18 @@ function FormModal({ item, categories, onClose, onSaved }) {
   async function handleSave(e) {
     e.preventDefault()
     const errs = {}
-    if (!form.name.trim()) errs.name = 'El nombre es obligatorio'
-    else if (form.name.length > 200) errs.name = 'El nombre no puede tener más de 200 caracteres'
-    if (form.barcode.length > 100) errs.barcode = 'El código de producto no puede tener más de 100 caracteres'
-    if (form.description.length > 500) errs.description = 'La descripción no puede tener más de 500 caracteres'
-    if (form.cost !== '' && (Number.isNaN(Number(form.cost)) || Number(form.cost) < 0)) errs.cost = 'Captura un costo válido'
-    else if (form.cost !== '' && Number(form.cost) > 9999999999.99) errs.cost = 'El costo no puede ser mayor a 9,999,999,999.99'
-    if (form.stock !== '' && Number(form.stock) > MAX_INT) errs.stock = 'El stock no puede ser mayor a 2,147,483,647'
-    if (form.minStock !== '' && Number(form.minStock) > MAX_INT) errs.minStock = 'El stock mínimo no puede ser mayor a 2,147,483,647'
+    if (!form.name.trim()) errs.name = tx('El nombre es obligatorio')
+    else if (form.name.length > 200) errs.name = tx('El nombre no puede tener más de 200 caracteres')
+    if (form.barcode.length > 100) errs.barcode = tx('El código de producto no puede tener más de 100 caracteres')
+    if (form.description.length > 500) errs.description = tx('La descripción no puede tener más de 500 caracteres')
+    if (form.cost !== '' && (Number.isNaN(Number(form.cost)) || Number(form.cost) < 0)) errs.cost = tx('Captura un costo válido')
+    else if (form.cost !== '' && Number(form.cost) > 9999999999.99) errs.cost = tx('El costo no puede ser mayor a 9,999,999,999.99')
+    if (form.stock !== '' && Number(form.stock) > MAX_INT) errs.stock = tx('El stock no puede ser mayor a 2,147,483,647')
+    if (form.minStock !== '' && Number(form.minStock) > MAX_INT) errs.minStock = tx('El stock mínimo no puede ser mayor a 2,147,483,647')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    const msg = item ? `¿Guardar los cambios de "${form.name.trim()}"?` : `¿Agregar "${form.name.trim()}" a materia prima${form.stock ? ` con ${pzs(form.stock)}` : ''}?`
-    if (!(await confirmDialog(msg, { confirmText: item ? 'Guardar cambios' : 'Agregar', danger: false }))) return
+    const msg = item ? tx('¿Guardar los cambios de "{0}"?', form.name.trim()) : tx('¿Agregar "{0}" a materia prima{1}?', form.name.trim(), form.stock ? tx(' con {0}', pzs(form.stock)) : '')
+    if (!(await confirmDialog(msg, { confirmText: item ? tx('Guardar cambios') : tx('Agregar'), danger: false }))) return
     setSaving(true)
     const payload = {
       name: form.name.trim(), description: form.description.trim() || null, barcode: form.barcode.trim() || null,
@@ -270,63 +271,63 @@ function FormModal({ item, categories, onClose, onSaved }) {
     try {
       if (item) await updateRawMaterial(item.id, payload)
       else await createRawMaterial(payload)
-      notify(item ? 'Materia prima actualizada' : 'Materia prima agregada', 'success')
+      notify(item ? tx('Materia prima actualizada') : tx('Materia prima agregada'), 'success')
       onSaved()
     } catch (err) {
       setErrors(fieldErrorsOf(err))
-      notify(err.response?.data?.message ?? 'No se pudo guardar', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo guardar'), 'error')
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Modal title={item ? 'Editar materia prima' : 'Nueva materia prima'} subtitle="Se maneja por piezas" onClose={onClose} wide>
+    <Modal title={item ? tx('Editar materia prima') : tx('Nueva materia prima')} subtitle={tx('Se maneja por piezas')} onClose={onClose} wide>
       <form onSubmit={handleSave} className="space-y-3">
         <div>
-          <label className="text-xs font-medium text-gray-600">Nombre *</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Nombre *')}</label>
           <input className="input" value={form.name} onChange={set('name')} />
           <FieldError msg={errors.name} />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-xs font-medium text-gray-600">Código de producto</label>
+            <label className="text-xs font-medium text-gray-600">{tx('Código de producto')}</label>
             <input className="input" value={form.barcode} onChange={set('barcode')} />
             <FieldError msg={errors.barcode} />
           </div>
           <div>
-            <label className="text-xs font-medium text-gray-600">Categoría (opcional)</label>
+            <label className="text-xs font-medium text-gray-600">{tx('Categoría (opcional)')}</label>
             <select className="input" value={form.categoryId} onChange={set('categoryId')}>
-              <option value="">Sin categoría</option>
+              <option value="">{tx('Sin categoría')}</option>
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="text-xs font-medium text-gray-600">Costo por pieza ($)</label>
+            <label className="text-xs font-medium text-gray-600">{tx('Costo por pieza ($)')}</label>
             <input className="input" type="text" inputMode="decimal" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value.replace(/[^0-9.]/g, '') })} />
             <FieldError msg={errors.cost} />
           </div>
           {!item && (
             <div>
-              <label className="text-xs font-medium text-gray-600">Piezas iniciales</label>
+              <label className="text-xs font-medium text-gray-600">{tx('Piezas iniciales')}</label>
               <input className="input" type="text" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: onlyDigits(e.target.value) })} placeholder="0" />
               <FieldError msg={errors.stock} />
             </div>
           )}
           <div>
-            <label className="text-xs font-medium text-gray-600">Stock mínimo (piezas)</label>
+            <label className="text-xs font-medium text-gray-600">{tx('Stock mínimo (piezas)')}</label>
             <input className="input" type="text" inputMode="numeric" value={form.minStock} onChange={(e) => setForm({ ...form, minStock: onlyDigits(e.target.value) })} />
             <FieldError msg={errors.minStock} />
           </div>
         </div>
         <div>
-          <label className="text-xs font-medium text-gray-600">Descripción</label>
+          <label className="text-xs font-medium text-gray-600">{tx('Descripción')}</label>
           <textarea className="input" rows={2} value={form.description} onChange={set('description')} />
           <FieldError msg={errors.description} />
         </div>
         <div className="flex gap-2 justify-end pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving}>{saving ? 'Guardando...' : item ? 'Guardar cambios' : 'Agregar'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={saving}>{saving ? tx('Guardando...') : item ? tx('Guardar cambios') : tx('Agregar')}</button>
         </div>
       </form>
     </Modal>
@@ -347,54 +348,54 @@ function AdjustModal({ item, isAdmin, onClose, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (qtyNum <= 0) errs.quantity = 'La cantidad debe ser mayor a 0'
-    else if (preview > MAX_INT) errs.quantity = 'El número es excesivamente grande — el máximo permitido es 2,147,483,647'
-    else if (preview < 0) errs.quantity = `Solo hay ${pzs(item.stock)}`
-    if (reason.length > 255) errs.reason = 'El motivo no puede tener más de 255 caracteres'
+    if (qtyNum <= 0) errs.quantity = tx('La cantidad debe ser mayor a 0')
+    else if (preview > MAX_INT) errs.quantity = tx('El número es excesivamente grande — el máximo permitido es 2,147,483,647')
+    else if (preview < 0) errs.quantity = tx('Solo hay {0}', pzs(item.stock))
+    if (reason.length > 255) errs.reason = tx('El motivo no puede tener más de 255 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    const msg = direction === 'IN' ? `¿Agregar ${pzs(qtyNum)} a "${item.name}"?` : `¿Quitar ${pzs(qtyNum)} de "${item.name}"?`
-    if (!(await confirmDialog(msg, { confirmText: 'Confirmar', danger: direction === 'OUT' }))) return
+    const msg = direction === 'IN' ? tx('¿Agregar {0} a "{1}"?', pzs(qtyNum), item.name) : tx('¿Quitar {0} de "{1}"?', pzs(qtyNum), item.name)
+    if (!(await confirmDialog(msg, { confirmText: tx('Confirmar'), danger: direction === 'OUT' }))) return
     setSaving(true)
     try {
       await adjustRawMaterialStock(item.id, { quantity: direction === 'IN' ? qtyNum : -qtyNum, reason: reason.trim() || null })
-      notify(direction === 'IN' ? `${pzs(qtyNum)} agregada(s) a "${item.name}"` : `${pzs(qtyNum)} descontada(s) de "${item.name}"`, 'success')
+      notify(direction === 'IN' ? tx('{0} agregada(s) a "{1}"', pzs(qtyNum), item.name) : tx('{0} descontada(s) de "{1}"', pzs(qtyNum), item.name), 'success')
       onSaved()
     } catch (err) {
       setErrors(fieldErrorsOf(err))
-      notify(err.response?.data?.message ?? 'No se pudo ajustar el stock', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo ajustar el stock'), 'error')
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Modal title="Ajustar stock" subtitle={`${item.name} — actual: ${pzs(item.stock)} · mínimo: ${item.minStock}`} onClose={onClose}>
+    <Modal title={tx('Ajustar stock')} subtitle={tx('{0} — actual: {1} · mínimo: {2}', item.name, pzs(item.stock), item.minStock)} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className={`grid gap-2 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <button type="button"
             className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${direction === 'IN' ? 'bg-green-600 text-white border-green-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
-            onClick={() => { setDirection('IN'); setErrors({}) }}>➕ Agregar piezas</button>
+            onClick={() => { setDirection('IN'); setErrors({}) }}>{tx('➕ Agregar piezas')}</button>
           {isAdmin && (
             <button type="button"
               className={`py-2 rounded-lg text-sm font-semibold border transition-colors ${direction === 'OUT' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
-              onClick={() => { setDirection('OUT'); setErrors({}) }}>➖ Quitar piezas</button>
+              onClick={() => { setDirection('OUT'); setErrors({}) }}>{tx('➖ Quitar piezas')}</button>
           )}
         </div>
         <QtyStepper value={qty} onChange={setQty} error={errors.quantity} />
         {qtyNum > 0 && preview <= MAX_INT && (
           <div className={`text-sm rounded-lg px-3 py-2 ${preview < 0 ? 'bg-red-50 text-red-700' : 'bg-gray-50 text-gray-700'}`}>
-            Nuevo stock: <span className="font-bold">{preview}</span> pzas{preview < 0 && ' — no puede ser negativo'}
+           {tx('Nuevo stock:')}{' '}<span className="font-bold">{preview}</span>{' '}{tx('pzas')}{preview < 0 && tx(' — no puede ser negativo')}
           </div>
         )}
         <div>
-          <label className="text-xs font-medium text-gray-600">Motivo</label>
-          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Compra, merma, uso interno..." />
+          <label className="text-xs font-medium text-gray-600">{tx('Motivo')}</label>
+          <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tx('Compra, merma, uso interno...')} />
           <FieldError msg={errors.reason} />
         </div>
         <div className="flex gap-2 justify-end pt-2">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving || qtyNum === 0 || preview < 0}>{saving ? 'Guardando...' : 'Guardar'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={saving || qtyNum === 0 || preview < 0}>{saving ? tx('Guardando...') : tx('Guardar')}</button>
         </div>
       </form>
     </Modal>
@@ -455,13 +456,13 @@ function QtyStepper({ value, onChange, error, max }) {
   const step = (delta) => onChange((prev) => String(clamp((Number(prev) || 0) + delta)))
   return (
     <div>
-      <label className="text-xs font-medium text-gray-600">Cantidad de piezas *</label>
+      <label className="text-xs font-medium text-gray-600">{tx('Cantidad de piezas *')}</label>
       <div className="flex items-center gap-2">
-        <HoldButton label="Quitar una" onStep={() => step(-1)}>−</HoldButton>
+        <HoldButton label={tx('Quitar una')} onStep={() => step(-1)}>−</HoldButton>
         <input className="input text-center" type="text" inputMode="numeric" value={value} onChange={(e) => onChange(onlyDigits(e.target.value))} />
-        <HoldButton label="Agregar una" onStep={() => step(1)}>+</HoldButton>
+        <HoldButton label={tx('Agregar una')} onStep={() => step(1)}>+</HoldButton>
       </div>
-      <p className="text-xs text-gray-400 mt-1">Mantén presionado − o + para avanzar rápido.</p>
+      <p className="text-xs text-gray-400 mt-1">{tx('Mantén presionado − o + para avanzar rápido.')}</p>
       <FieldError msg={error} />
     </div>
   )
@@ -500,24 +501,24 @@ function TransferModal({ item, categories, onClose, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (qtyNum <= 0) errs.quantity = 'La cantidad debe ser mayor a 0'
-    else if (qtyNum > item.stock) errs.quantity = `Solo hay ${pzs(item.stock)}`
-    if (mode === 'existing' && !product) errs.product = 'Elige el producto que recibe las piezas'
+    if (qtyNum <= 0) errs.quantity = tx('La cantidad debe ser mayor a 0')
+    else if (qtyNum > item.stock) errs.quantity = tx('Solo hay {0}', pzs(item.stock))
+    if (mode === 'existing' && !product) errs.product = tx('Elige el producto que recibe las piezas')
     if (mode === 'new') {
-      if (!newProduct.name.trim()) errs.newProductName = 'El nombre es obligatorio'
-      else if (newProduct.name.length > 200) errs.newProductName = 'El nombre no puede tener más de 200 caracteres'
-      if (newProduct.price === '' || Number.isNaN(Number(newProduct.price))) errs.newProductPrice = 'Captura el precio de venta'
-      else if (Number(newProduct.price) > 9999999999.99) errs.newProductPrice = 'El precio no puede ser mayor a 9,999,999,999.99'
-      if (!newProduct.categoryId) errs.newProductCategoryId = 'Elige la categoría'
-      if (newProduct.barcode.length > 100) errs.barcode = 'El código de producto no puede tener más de 100 caracteres'
+      if (!newProduct.name.trim()) errs.newProductName = tx('El nombre es obligatorio')
+      else if (newProduct.name.length > 200) errs.newProductName = tx('El nombre no puede tener más de 200 caracteres')
+      if (newProduct.price === '' || Number.isNaN(Number(newProduct.price))) errs.newProductPrice = tx('Captura el precio de venta')
+      else if (Number(newProduct.price) > 9999999999.99) errs.newProductPrice = tx('El precio no puede ser mayor a 9,999,999,999.99')
+      if (!newProduct.categoryId) errs.newProductCategoryId = tx('Elige la categoría')
+      if (newProduct.barcode.length > 100) errs.barcode = tx('El código de producto no puede tener más de 100 caracteres')
     }
-    if (note.length > 255) errs.reason = 'La nota no puede tener más de 255 caracteres'
+    if (note.length > 255) errs.reason = tx('La nota no puede tener más de 255 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     const msg = mode === 'existing'
-      ? `¿Pasar ${pzs(qtyNum)} de "${item.name}" al producto "${targetName}"? Saldrán de materia prima y quedarán a la venta.`
-      : `¿Crear el producto "${targetName}" a ${fmt(newProduct.price)} y pasarle ${pzs(qtyNum)} de "${item.name}"? Quedarán a la venta.`
-    if (!(await confirmDialog(msg, { confirmText: 'Pasar a inventario', danger: false }))) return
+      ? tx('¿Pasar {0} de "{1}" al producto "{2}"? Saldrán de materia prima y quedarán a la venta.', pzs(qtyNum), item.name, targetName)
+      : tx('¿Crear el producto "{0}" a {1} y pasarle {2} de "{3}"? Quedarán a la venta.', targetName, fmt(newProduct.price), pzs(qtyNum), item.name)
+    if (!(await confirmDialog(msg, { confirmText: tx('Pasar a inventario'), danger: false }))) return
     setSaving(true)
     try {
       await transferRawMaterialToInventory(item.id, {
@@ -530,24 +531,24 @@ function TransferModal({ item, categories, onClose, onSaved }) {
               newProductCategoryId: Number(newProduct.categoryId), newProductBarcode: newProduct.barcode.trim() || null,
             }),
       })
-      notify(`${pzs(qtyNum)} pasada(s) a "${targetName}"`, 'success')
+      notify(tx('{0} pasada(s) a "{1}"', pzs(qtyNum), targetName), 'success')
       onSaved()
     } catch (err) {
       setErrors(fieldErrorsOf(err))
-      notify(err.response?.data?.message ?? 'No se pudo pasar a inventario', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo pasar a inventario'), 'error')
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Modal title="Pasar a inventario" subtitle={`${item.name} — hay ${pzs(item.stock)}`} onClose={onClose} wide>
+    <Modal title={tx('Pasar a inventario')} subtitle={tx('{0} — hay {1}', item.name, pzs(item.stock))} onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         <QtyStepper value={qty} onChange={setQty} error={errors.quantity} max={item.stock} />
 
         {canExisting && canNew && (
-          <div role="tablist" aria-label="Producto que recibe" className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
-            {[{ key: 'existing', label: 'Producto existente' }, { key: 'new', label: 'Producto nuevo' }].map((t) => (
+          <div role="tablist" aria-label={tx('Producto que recibe')} className="grid grid-cols-2 gap-1 p-1 bg-gray-100 rounded-xl">
+            {[{ key: 'existing', label: tx('Producto existente') }, { key: 'new', label: tx('Producto nuevo') }].map((t) => (
               <button key={t.key} type="button" role="tab" aria-selected={mode === t.key}
                 className={`min-h-[40px] rounded-lg text-sm font-semibold ${mode === t.key ? 'bg-white shadow text-gray-900' : 'text-gray-600'}`}
                 onClick={() => { setMode(t.key); setErrors({}) }}>{t.label}</button>
@@ -559,13 +560,13 @@ function TransferModal({ item, categories, onClose, onSaved }) {
           <div className="space-y-2">
             {product ? (
               <div className="flex items-center justify-between gap-2 p-3 rounded-xl border-2 border-purple-600 bg-purple-50">
-                <span className="text-sm"><span className="font-semibold">{product.name}</span>{product.stock != null && <span className="text-gray-600"> · hay {pzs(product.stock)}</span>}</span>
-                <button type="button" className="text-sm text-purple-700 font-semibold hover:underline" onClick={() => setProduct(null)}>Cambiar</button>
+                <span className="text-sm"><span className="font-semibold">{product.name}</span>{product.stock != null && <span className="text-gray-600">{' '}{tx('· hay')}{' '}{pzs(product.stock)}</span>}</span>
+                <button type="button" className="text-sm text-purple-700 font-semibold hover:underline" onClick={() => setProduct(null)}>{tx('Cambiar')}</button>
               </div>
             ) : (
               <>
-                <label htmlFor="transfer-search" className="text-xs font-medium text-gray-600 block">Producto que recibe las piezas *</label>
-                <input id="transfer-search" className="input" placeholder="Buscar producto por nombre o código..." value={q} onChange={(e) => setQ(e.target.value)} />
+                <label htmlFor="transfer-search" className="text-xs font-medium text-gray-600 block">{tx('Producto que recibe las piezas *')}</label>
+                <input id="transfer-search" className="input" placeholder={tx('Buscar producto por nombre o código...')} value={q} onChange={(e) => setQ(e.target.value)} />
                 {results.length > 0 && (
                   <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-56 overflow-y-auto">
                     {results.map((p) => (
@@ -577,7 +578,7 @@ function TransferModal({ item, categories, onClose, onSaved }) {
                     ))}
                   </div>
                 )}
-                {q.trim() && results.length === 0 && <p className="text-xs text-gray-500">Sin coincidencias.{canNew && ' Puedes crearlo en "Producto nuevo".'}</p>}
+                {q.trim() && results.length === 0 && <p className="text-xs text-gray-500">{tx('Sin coincidencias.')}{canNew && tx(' Puedes crearlo en "Producto nuevo".')}</p>}
               </>
             )}
             <FieldError msg={errors.product} />
@@ -585,49 +586,49 @@ function TransferModal({ item, categories, onClose, onSaved }) {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
-              <label className="text-xs font-medium text-gray-600">Nombre del producto *</label>
+              <label className="text-xs font-medium text-gray-600">{tx('Nombre del producto *')}</label>
               <input className="input" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} />
               <FieldError msg={errors.newProductName ?? errors.name} />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-600">Precio de venta ($) *</label>
+              <label className="text-xs font-medium text-gray-600">{tx('Precio de venta ($) *')}</label>
               <input className="input" type="text" inputMode="decimal" value={newProduct.price}
                 onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value.replace(/[^0-9.]/g, '') })} />
               <FieldError msg={errors.newProductPrice ?? errors.price} />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-600">Categoría *</label>
+              <label className="text-xs font-medium text-gray-600">{tx('Categoría *')}</label>
               <select className="input" value={newProduct.categoryId} onChange={(e) => setNewProduct({ ...newProduct, categoryId: e.target.value })}>
-                <option value="">Elige la categoría</option>
+                <option value="">{tx('Elige la categoría')}</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <FieldError msg={errors.newProductCategoryId} />
             </div>
             <div className="sm:col-span-2">
-              <label className="text-xs font-medium text-gray-600">Código del producto</label>
+              <label className="text-xs font-medium text-gray-600">{tx('Código del producto')}</label>
               <input className="input" value={newProduct.barcode} onChange={(e) => setNewProduct({ ...newProduct, barcode: e.target.value })} />
               <FieldError msg={errors.barcode} />
-              <p className="text-xs text-gray-500 mt-1">Costo: {fmt(item.cost)} por pieza (el de la materia prima).</p>
+              <p className="text-xs text-gray-500 mt-1">{tx('Costo:')}{' '}{fmt(item.cost)}{' '}{tx('por pieza (el de la materia prima).')}</p>
             </div>
           </div>
         )}
 
         <div>
-          <label className="text-xs font-medium text-gray-600">Nota (opcional)</label>
-          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej. Para la temporada" />
+          <label className="text-xs font-medium text-gray-600">{tx('Nota (opcional)')}</label>
+          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tx('Ej. Para la temporada')} />
           <FieldError msg={errors.reason} />
         </div>
 
         {qtyNum > 0 && qtyNum <= item.stock && targetName && (
           <div className="text-sm rounded-lg px-3 py-2 bg-blue-50 text-blue-900 space-y-0.5">
-            <p>Materia prima: {item.stock} → <span className="font-bold">{item.stock - qtyNum}</span> pzas</p>
-            <p>{targetName}: <span className="font-bold">+{qtyNum}</span> pzas a la venta</p>
+            <p>{tx('Materia prima:')}{' '}{item.stock} → <span className="font-bold">{item.stock - qtyNum}</span>{' '}{tx('pzas')}</p>
+            <p>{targetName}: <span className="font-bold">+{qtyNum}</span>{' '}{tx('pzas a la venta')}</p>
           </div>
         )}
 
         <div className="flex gap-2 justify-end pt-1">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={saving || item.stock <= 0}>{saving ? 'Guardando...' : 'Pasar a inventario'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={saving || item.stock <= 0}>{saving ? tx('Guardando...') : tx('Pasar a inventario')}</button>
         </div>
       </form>
     </Modal>
@@ -635,9 +636,9 @@ function TransferModal({ item, categories, onClose, onSaved }) {
 }
 
 const MOVE_LABELS = {
-  IN: { label: 'Entrada', cls: 'bg-green-100 text-green-800', sign: '+' },
-  OUT: { label: 'Salida', cls: 'bg-red-100 text-red-800', sign: '−' },
-  TO_INVENTORY: { label: 'A inventario', cls: 'bg-purple-100 text-purple-800', sign: '−' },
+  IN: { label: tx('Entrada'), cls: 'bg-green-100 text-green-800', sign: '+' },
+  OUT: { label: tx('Salida'), cls: 'bg-red-100 text-red-800', sign: '−' },
+  TO_INVENTORY: { label: tx('A inventario'), cls: 'bg-purple-100 text-purple-800', sign: '−' },
 }
 
 /** Historial paginado de movimientos de una materia prima. */
@@ -651,22 +652,22 @@ function HistoryModal({ item, onClose }) {
     setLoading(true)
     getRawMaterialMovements(item.id, { page, size: 10 })
       .then((r) => setData(r.data.data ?? { content: [], totalPages: 0 }))
-      .catch((err) => notify(err.response?.data?.message ?? 'No se pudo cargar el historial', 'error'))
+      .catch((err) => notify(err.response?.data?.message ?? tx('No se pudo cargar el historial'), 'error'))
       .finally(() => setLoading(false))
   }, [item.id, page]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = data.content ?? []
   return (
-    <Modal title="Historial" subtitle={`${item.name} — hay ${pzs(item.stock)}`} onClose={onClose} wide>
+    <Modal title={tx('Historial')} subtitle={tx('{0} — hay {1}', item.name, pzs(item.stock))} onClose={onClose} wide>
       <div className="overflow-x-auto">
         <table className="w-full text-sm min-w-[560px]">
           <thead className="text-xs text-gray-500">
             <tr>
-              <th className="text-left py-2 pr-2 font-medium">Fecha</th>
-              <th className="text-left py-2 pr-2 font-medium">Tipo</th>
-              <th className="text-left py-2 pr-2 font-medium">Detalle</th>
-              <th className="text-right py-2 pr-2 font-medium">Piezas</th>
-              <th className="text-right py-2 font-medium">Antes → después</th>
+              <th className="text-left py-2 pr-2 font-medium">{tx('Fecha')}</th>
+              <th className="text-left py-2 pr-2 font-medium">{tx('Tipo')}</th>
+              <th className="text-left py-2 pr-2 font-medium">{tx('Detalle')}</th>
+              <th className="text-right py-2 pr-2 font-medium">{tx('Piezas')}</th>
+              <th className="text-right py-2 font-medium">{tx('Antes → después')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -682,17 +683,17 @@ function HistoryModal({ item, onClose }) {
                 </tr>
               )
             })}
-            {rows.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-gray-400">{loading ? 'Cargando...' : 'Sin movimientos'}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-gray-400">{loading ? tx('Cargando...') : tx('Sin movimientos')}</td></tr>}
           </tbody>
         </table>
       </div>
       <div className="flex items-center justify-between pt-3 text-sm">
-        <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>‹ Anterior</button>
-        <span className="text-xs text-gray-500">Página {data.totalPages === 0 ? 0 : page + 1} de {data.totalPages}</span>
-        <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= data.totalPages} onClick={() => setPage((p) => p + 1)}>Siguiente ›</button>
+        <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>{tx('‹ Anterior')}</button>
+        <span className="text-xs text-gray-500">{tx('Página')}{' '}{data.totalPages === 0 ? 0 : page + 1}{' '}{tx('de')}{' '}{data.totalPages}</span>
+        <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= data.totalPages} onClick={() => setPage((p) => p + 1)}>{tx('Siguiente ›')}</button>
       </div>
       <div className="flex justify-end pt-3">
-        <button type="button" className="btn-secondary" onClick={onClose}>Cerrar</button>
+        <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cerrar')}</button>
       </div>
     </Modal>
   )

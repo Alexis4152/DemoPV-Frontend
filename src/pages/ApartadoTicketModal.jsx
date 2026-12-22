@@ -4,16 +4,17 @@ import { useNotify } from '../context/NotifyContext'
 import useEscapeClose from '../hooks/useEscapeClose'
 import ModalCloseButton from '../components/ModalCloseButton'
 import { loadPayments } from './ApartadoPayments'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Nombre del ticket de un cobro del apartado: anticipo, abono, liquidación o pago. */
 export function ticketLabel(p) {
   const kind = p.kind === 'DEPOSIT' ? (p.installment ? 'Abono' : 'Anticipo')
-    : 'Liquidación'
+    : tx('Liquidación')
   const state = p.status === 'CANCELLED' ? ' (cancelada)' : p.refundedAt ? ' (devuelta)' : ''
-  return `${kind} · Venta #${p.folio}${state}`
+  return tx('{0} · Venta #{1}{2}', kind, p.folio, state)
 }
 
 /** Tickets de un apartado (uno por cobro), del más antiguo al más reciente. */
@@ -75,14 +76,14 @@ export default function ApartadoTicketModal({ apartado, sale, mode = 'view', onC
 
   async function send() {
     const to = email.trim()
-    if (!to) return setEmailError('Captura un correo')
-    if (!EMAIL_RE.test(to)) return setEmailError('Correo inválido')
+    if (!to) return setEmailError(tx('Captura un correo'))
+    if (!EMAIL_RE.test(to)) return setEmailError(tx('Correo inválido'))
     setSending(true)
     try {
       const res = await sendSaleTicket(selected, to)
-      notify(res.data.message ?? `Ticket enviado a ${to}`, 'success')
+      notify(res.data.message ?? tx('Ticket enviado a {0}', to), 'success')
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo enviar el ticket', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo enviar el ticket'), 'error')
     } finally {
       setSending(false)
     }
@@ -95,16 +96,16 @@ export default function ApartadoTicketModal({ apartado, sale, mode = 'view', onC
       <div className={`relative bg-white rounded-xl shadow-xl w-full p-6 max-h-[95vh] overflow-y-auto ${mode === 'view' ? 'max-w-md' : 'max-w-sm'}`}>
         <ModalCloseButton onClick={() => !sending && onClose()} />
         <h3 className="text-lg font-bold mb-1 pr-8">
-          {mode === 'view' ? 'Ticket digital' : 'Reimprimir ticket'} · {apartado ? `Apartado #${apartado.folio}` : `Venta #${sale.folio}`}
+          {mode === 'view' ? tx('Ticket digital') : tx('Reimprimir ticket')} · {apartado ? tx('Apartado #{0}', apartado.folio) : tx('Venta #{0}', sale.folio)}
         </h3>
         <p className="text-sm text-gray-500 mb-4 [overflow-wrap:anywhere]">{apartado ? apartado.customerName : null}</p>
 
-        {tickets === null && <p className="text-sm text-gray-500">Cargando…</p>}
-        {tickets?.length === 0 && <p className="text-sm text-gray-500">Este apartado todavía no tiene tickets.</p>}
+        {tickets === null && <p className="text-sm text-gray-500">{tx('Cargando…')}</p>}
+        {tickets?.length === 0 && <p className="text-sm text-gray-500">{tx('Este apartado todavía no tiene tickets.')}</p>}
 
         {tickets?.length > 0 && mode === 'print' && (
           <div className="space-y-2">
-            <p className="text-xs font-medium text-gray-600">Elige qué ticket reimprimir</p>
+            <p className="text-xs font-medium text-gray-600">{tx('Elige qué ticket reimprimir')}</p>
             {tickets.map((t) => (
               <button key={t.saleId} type="button" disabled={printing}
                 className="w-full flex items-center justify-between gap-3 p-3 border border-gray-200 rounded-lg text-left hover:bg-gray-50 disabled:opacity-50"
@@ -130,31 +131,31 @@ export default function ApartadoTicketModal({ apartado, sale, mode = 'view', onC
               </div>
             )}
             <div className="border border-gray-200 rounded-lg bg-gray-50 h-[50vh] flex items-center justify-center overflow-hidden">
-              {pdfError ? <p className="text-sm text-red-600 px-4 text-center">No se pudo cargar el ticket</p>
-                : pdfUrl ? <iframe title={current ? ticketLabel(current) : 'Ticket'} src={pdfUrl} className="w-full h-full" />
-                : <p className="text-sm text-gray-500">Cargando ticket…</p>}
+              {pdfError ? <p className="text-sm text-red-600 px-4 text-center">{tx('No se pudo cargar el ticket')}</p>
+                : pdfUrl ? <iframe title={current ? ticketLabel(current) : tx('Ticket')} src={pdfUrl} className="w-full h-full" />
+                : <p className="text-sm text-gray-500">{tx('Cargando ticket…')}</p>}
             </div>
             {pdfUrl && (
               <a href={pdfUrl} target="_blank" rel="noreferrer" className="inline-block mt-1 text-xs text-blue-600 hover:underline">
-                Abrir en otra pestaña
+               {tx('Abrir en otra pestaña')}
               </a>
             )}
 
-            <label htmlFor="ticket-email" className="block text-sm font-medium text-gray-700 mt-4 mb-1">Enviar por correo</label>
+            <label htmlFor="ticket-email" className="block text-sm font-medium text-gray-700 mt-4 mb-1">{tx('Enviar por correo')}</label>
             <div className="flex gap-2">
               <input id="ticket-email" type="email" className="input flex-1 min-w-0" placeholder="cliente@gmail.com"
                 value={email} maxLength={150}
                 onChange={(e) => { setEmail(e.target.value); setEmailError('') }} />
               <button type="button" className="btn-primary shrink-0 disabled:opacity-40" disabled={sending || !selected} onClick={send}>
-                {sending ? 'Enviando…' : 'Enviar'}
+                {sending ? tx('Enviando…') : tx('Enviar')}
               </button>
             </div>
             {emailError && <p className="text-red-600 text-xs mt-1">{emailError}</p>}
 
             <div className="flex gap-2 justify-end pt-4">
-              <button type="button" className="btn-secondary" onClick={onClose} disabled={sending}>Cerrar</button>
+              <button type="button" className="btn-secondary" onClick={onClose} disabled={sending}>{tx('Cerrar')}</button>
               <button type="button" className="btn-secondary disabled:opacity-40" disabled={printing || !selected} onClick={() => onPrint(selected)}>
-                {printing ? 'Imprimiendo…' : 'Imprimir'}
+                {printing ? tx('Imprimiendo…') : tx('Imprimir')}
               </button>
             </div>
           </>

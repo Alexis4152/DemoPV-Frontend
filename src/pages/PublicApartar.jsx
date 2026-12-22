@@ -8,20 +8,21 @@ import useEscapeClose from '../hooks/useEscapeClose'
 import PublicFooter from '../components/PublicFooter'
 import defaultLogo from '../assets/logo.png'
 import ModalCloseButton from '../components/ModalCloseButton'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
-const fmtDateTime = (d) => new Date(d).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmtDateTime = (d) => new Date(d).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 
 // Texto/color por estado para la vista "Consultar mi apartado" — mismos 5 estados que
 // ApartadoStatus en el backend.
 const STATUS_INFO = {
-  PENDING: { label: 'Pendiente de revisión', color: 'bg-amber-100 text-amber-700', icon: '⏳' },
-  ACTIVE: { label: 'Confirmado', color: 'bg-green-100 text-green-700', icon: '✅' },
-  COMPLETED: { label: 'Completado', color: 'bg-blue-100 text-blue-700', icon: '🎉' },
-  PAID: { label: 'Pagado, por entregar', color: 'bg-teal-100 text-teal-700', icon: '📦' },
-  PAID_PARTIAL: { label: 'Pagado, entregado en parte', color: 'bg-teal-100 text-teal-700', icon: '📦' },
-  CANCELLED: { label: 'Cancelado', color: 'bg-red-100 text-red-700', icon: '❌' },
-  EXPIRED: { label: 'Vencido', color: 'bg-gray-200 text-gray-600', icon: '⏰' },
+  PENDING: { label: tx('Pendiente de revisión'), color: 'bg-amber-100 text-amber-700', icon: '⏳' },
+  ACTIVE: { label: tx('Confirmado'), color: 'bg-green-100 text-green-700', icon: '✅' },
+  COMPLETED: { label: tx('Completado'), color: 'bg-blue-100 text-blue-700', icon: '🎉' },
+  PAID: { label: tx('Pagado, por entregar'), color: 'bg-teal-100 text-teal-700', icon: '📦' },
+  PAID_PARTIAL: { label: tx('Pagado, entregado en parte'), color: 'bg-teal-100 text-teal-700', icon: '📦' },
+  CANCELLED: { label: tx('Cancelado'), color: 'bg-red-100 text-red-700', icon: '❌' },
+  EXPIRED: { label: tx('Vencido'), color: 'bg-gray-200 text-gray-600', icon: '⏰' },
 }
 // Mismo patrón que Users.jsx/POS.jsx para validar formato de correo del lado del cliente.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -42,12 +43,12 @@ const cartStorageKey = (slug) => `apartado_cart_${slug}`
 // la pantalla de confirmación — en días si son horas exactas de un día completo (ej. 48h
 // -> "2 días"), si no en horas.
 function fmtPlazo(hours) {
-  if (!hours) return 'un plazo que la tienda te confirmará'
+  if (!hours) return tx('un plazo que la tienda te confirmará')
   if (hours % 24 === 0) {
     const days = hours / 24
-    return `${days} día${days === 1 ? '' : 's'}`
+    return tx('{0} día{1}', days, days === 1 ? '' : 's')
   }
-  return `${hours} hora${hours === 1 ? '' : 's'}`
+  return tx('{0} hora{1}', hours, hours === 1 ? '' : 's')
 }
 
 /**
@@ -206,7 +207,7 @@ export default function PublicApartar() {
         setCart(reconciled)
         if (unavailable.length > 0) {
           notify(
-            `${unavailable.join(', ')} ya no ${unavailable.length === 1 ? 'está disponible' : 'están disponibles'} y se quitó de tu apartado guardado`,
+            tx('{0} ya no {1} y se quitó de tu apartado guardado', unavailable.join(', '), unavailable.length === 1 ? tx('está disponible') : tx('están disponibles')),
             'error',
           )
         }
@@ -271,7 +272,7 @@ export default function PublicApartar() {
         stock: product.stock, quantity: 1,
       }]
     })
-    notify(`"${product.name}" agregado a tu apartado`, 'success')
+    notify(tx('"{0}" agregado a tu apartado', product.name), 'success')
   }
 
   function updateQty(productId, qty) {
@@ -298,20 +299,20 @@ export default function PublicApartar() {
    * aquí, deja de mostrarse aunque el backend lo hubiera marcado en el intento anterior.
    */
   const liveFieldErrors = {}
-  if (!customerName.trim()) liveFieldErrors.customerName = 'El nombre es obligatorio'
-  else if (customerName.length > 150) liveFieldErrors.customerName = 'El nombre no puede tener más de 150 caracteres'
-  if (!customerPhone) liveFieldErrors.customerPhone = 'El teléfono es obligatorio'
-  else if (customerPhone.length !== PHONE_DIGITS) liveFieldErrors.customerPhone = `El teléfono debe tener ${PHONE_DIGITS} dígitos`
+  if (!customerName.trim()) liveFieldErrors.customerName = tx('El nombre es obligatorio')
+  else if (customerName.length > 150) liveFieldErrors.customerName = tx('El nombre no puede tener más de 150 caracteres')
+  if (!customerPhone) liveFieldErrors.customerPhone = tx('El teléfono es obligatorio')
+  else if (customerPhone.length !== PHONE_DIGITS) liveFieldErrors.customerPhone = tx('El teléfono debe tener {0} dígitos', PHONE_DIGITS)
   if (customerEmail.trim() !== '') {
-    if (!EMAIL_RE.test(customerEmail.trim())) liveFieldErrors.customerEmail = 'El correo no tiene un formato válido'
-    else if (customerEmail.length > 150) liveFieldErrors.customerEmail = 'El correo no puede tener más de 150 caracteres'
+    if (!EMAIL_RE.test(customerEmail.trim())) liveFieldErrors.customerEmail = tx('El correo no tiene un formato válido')
+    else if (customerEmail.length > 150) liveFieldErrors.customerEmail = tx('El correo no puede tener más de 150 caracteres')
   }
-  if (notes.length > 100) liveFieldErrors.notes = 'Las notas no pueden tener más de 100 caracteres'
+  if (notes.length > 100) liveFieldErrors.notes = tx('Las notas no pueden tener más de 100 caracteres')
   const fieldErrors = { ...backendFieldErrors, ...liveFieldErrors }
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (cart.length === 0) { setError('Agrega al menos un producto'); return }
+    if (cart.length === 0) { setError(tx('Agrega al menos un producto')); return }
     // La validación ya se refleja en vivo en `fieldErrors` (ver arriba) — aquí solo se
     // decide si BLOQUEA el envío, sin volver a calcularla. Marca Nombre/Teléfono como
     // "tocados" por si acaso (ver `touched`): así, si de algún modo se intenta enviar sin
@@ -319,15 +320,15 @@ export default function PublicApartar() {
     if (Object.keys(liveFieldErrors).length > 0) {
       setTouched((t) => ({ ...t, customerName: true, customerPhone: true }))
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     // Mismo patrón que el resto del portal (Inventory.jsx/Roles.jsx/etc.): confirmación
     // explícita antes de mandar algo que ya no se puede deshacer desde aquí (una vez
     // enviada, la solicitud solo se puede cancelar llamando a la tienda).
     if (!(await confirmDialog(
-      `¿Confirmas que quieres apartar ${cart.length} producto${cart.length === 1 ? '' : 's'} por un total de ${fmt(total)}?`,
-      { confirmText: 'Sí, apartar', danger: false },
+      tx('¿Confirmas que quieres apartar {0} producto{1} por un total de {2}?', cart.length, cart.length === 1 ? '' : 's', fmt(total)),
+      { confirmText: tx('Sí, apartar'), danger: false },
     ))) return
     setBackendFieldErrors({})
     setSubmitting(true)
@@ -356,7 +357,7 @@ export default function PublicApartar() {
         setError('')
       } else {
         setBackendFieldErrors({})
-        setError(err.response?.data?.message ?? 'No se pudo registrar tu apartado')
+        setError(err.response?.data?.message ?? tx('No se pudo registrar tu apartado'))
       }
     } finally {
       setSubmitting(false)
@@ -373,7 +374,7 @@ export default function PublicApartar() {
   async function handleLookup(e) {
     e.preventDefault()
     if (!lookupId.trim() || !lookupPhone.trim()) {
-      setLookupError('Captura el folio y el teléfono')
+      setLookupError(tx('Captura el folio y el teléfono'))
       return
     }
     setLookupLoading(true)
@@ -384,7 +385,7 @@ export default function PublicApartar() {
       setLookupVerifiedPhone(lookupPhone)
     } catch (err) {
       setLookupResult(null)
-      setLookupError(err.response?.data?.message ?? 'No se pudo consultar tu apartado')
+      setLookupError(err.response?.data?.message ?? tx('No se pudo consultar tu apartado'))
     } finally {
       setLookupLoading(false)
     }
@@ -399,7 +400,7 @@ export default function PublicApartar() {
   async function handlePhoneOnlySearch(e) {
     e.preventDefault()
     if (!phoneOnlyPhone.trim()) {
-      setPhoneOnlyError('Captura tu teléfono')
+      setPhoneOnlyError(tx('Captura tu teléfono'))
       return
     }
     setPhoneOnlyLoading(true)
@@ -409,7 +410,7 @@ export default function PublicApartar() {
       setPhoneOnlyResults(res.data.data ?? [])
     } catch (err) {
       setPhoneOnlyResults(null)
-      setPhoneOnlyError(err.response?.data?.message ?? 'No se pudo buscar')
+      setPhoneOnlyError(err.response?.data?.message ?? tx('No se pudo buscar'))
     } finally {
       setPhoneOnlyLoading(false)
     }
@@ -436,14 +437,14 @@ export default function PublicApartar() {
    * (ya CANCELLED) en vez de cerrar la vista, para que vea de inmediato que sí se aplicó.
    */
   async function handleSelfCancel() {
-    if (!(await confirmDialog('¿Seguro que quieres cancelar tu apartado?', { confirmText: 'Sí, cancelar' }))) return
+    if (!(await confirmDialog(tx('¿Seguro que quieres cancelar tu apartado?'), { confirmText: tx('Sí, cancelar') }))) return
     setSelfActionLoading(true)
     try {
       const res = await selfCancelPublicApartado(slug, { folio: lookupResult.folio, phone: lookupVerifiedPhone })
       setLookupResult(res.data.data)
-      notify('Tu apartado fue cancelado', 'success')
+      notify(tx('Tu apartado fue cancelado'), 'success')
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo cancelar tu apartado', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo cancelar tu apartado'), 'error')
     } finally {
       setSelfActionLoading(false)
     }
@@ -459,8 +460,8 @@ export default function PublicApartar() {
    */
   async function handleSelfEdit() {
     if (!(await confirmDialog(
-      '¿Editar este apartado? Se cancelará el actual y podrás armar uno nuevo con los mismos productos.',
-      { confirmText: 'Sí, editar', danger: false },
+      tx('¿Editar este apartado? Se cancelará el actual y podrás armar uno nuevo con los mismos productos.'),
+      { confirmText: tx('Sí, editar'), danger: false },
     ))) return
     setSelfActionLoading(true)
     try {
@@ -471,13 +472,13 @@ export default function PublicApartar() {
       const { cart: reconciled, unavailable } = await reconcileItemsToCart(items)
       setCart(reconciled)
       if (unavailable.length > 0) {
-        notify(`${unavailable.join(', ')} ya no ${unavailable.length === 1 ? 'está disponible' : 'están disponibles'}`, 'error')
+        notify(tx('{0} ya no {1}', unavailable.join(', '), unavailable.length === 1 ? tx('está disponible') : tx('están disponibles')), 'error')
       }
       resetLookup()
       setView('cart')
-      notify('Apartado cancelado — ajusta los productos y envía tu nueva solicitud', 'success')
+      notify(tx('Apartado cancelado — ajusta los productos y envía tu nueva solicitud'), 'success')
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo editar tu apartado', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo editar tu apartado'), 'error')
     } finally {
       setSelfActionLoading(false)
     }
@@ -488,8 +489,8 @@ export default function PublicApartar() {
       <div className="min-h-screen flex items-center justify-center bg-purple-50/40 px-4">
         <div className="text-center">
           <p className="text-4xl mb-3">🔍</p>
-          <h1 className="text-xl font-bold text-gray-800">Tienda no encontrada</h1>
-          <p className="text-gray-500 text-sm mt-1">Revisa el link, o esta tienda todavía no tiene apartados habilitados.</p>
+          <h1 className="text-xl font-bold text-gray-800">{tx('Tienda no encontrada')}</h1>
+          <p className="text-gray-500 text-sm mt-1">{tx('Revisa el link, o esta tienda todavía no tiene apartados habilitados.')}</p>
         </div>
       </div>
     )
@@ -500,31 +501,31 @@ export default function PublicApartar() {
       <div className="min-h-screen flex items-center justify-center bg-purple-50/40 px-4">
         <div className="card max-w-md w-full text-center border-t-2 border-t-purple-400">
           <div className="text-5xl mb-4">✅</div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">¡Apartado registrado!</h2>
-          <p className="text-gray-500 text-sm mb-4">Folio #{success.folio}</p>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">{tx('¡Apartado registrado!')}</h2>
+          <p className="text-gray-500 text-sm mb-4">{tx('Folio #')}{success.folio}</p>
           <div className="text-left bg-gray-50 border border-gray-100 rounded-lg p-4 mb-4 text-xs text-gray-600 space-y-2">
-            <p className="font-semibold text-gray-800 text-sm">¿Qué sigue?</p>
-            <p>Tu solicitud queda <span className="font-medium">pendiente de revisión</span>.</p>
-            <p>✅ Si hay disponibilidad, la tienda la <span className="font-medium">confirma</span>: desde ahí tienes {fmtPlazo(tienda?.defaultApartadoHours)} para recogerlo y pagarlo en la tienda.</p>
-            <p>❌ Si algún producto ya no está disponible, la tienda te avisará por teléfono o correo (si dejaste uno).</p>
-            <p>⏰ Si se confirma y no lo recoges dentro del plazo, el apartado se libera solo y el producto vuelve a estar disponible.</p>
+            <p className="font-semibold text-gray-800 text-sm">{tx('¿Qué sigue?')}</p>
+            <p>{tx('Tu solicitud queda')}{' '}<span className="font-medium">{tx('pendiente de revisión')}</span>.</p>
+            <p>{tx('✅ Si hay disponibilidad, la tienda la')}{' '}<span className="font-medium">{tx('confirma')}</span>{tx(': desde ahí tienes')}{' '}{fmtPlazo(tienda?.defaultApartadoHours)}{' '}{tx('para recogerlo y pagarlo en la tienda.')}</p>
+            <p>{tx('❌ Si algún producto ya no está disponible, la tienda te avisará por teléfono o correo (si dejaste uno).')}</p>
+            <p>{tx('⏰ Si se confirma y no lo recoges dentro del plazo, el apartado se libera solo y el producto vuelve a estar disponible.')}</p>
           </div>
           <div className="text-left bg-purple-50/60 rounded-lg p-4 mb-4 text-sm">
             {success.items.map((i, idx) => (
               <div key={idx} className="flex justify-between py-1">
-                <span>{Number(i.quantity)} x {i.productName}</span>
+                <span>{Number(i.quantity)}{' '}{tx('x')}{' '}{i.productName}</span>
                 <span className="font-medium">{fmt(i.subtotal)}</span>
               </div>
             ))}
             <div className="flex justify-between pt-2 mt-2 border-t border-purple-100 font-bold text-purple-800">
-              <span>Total</span><span>{fmt(success.total)}</span>
+              <span>{tx('Total')}</span><span>{fmt(success.total)}</span>
             </div>
           </div>
           <p className="text-xs text-gray-400 mb-3">
-            Guarda tu folio — con él y tu teléfono puedes consultar el estado de tu apartado cuando quieras, sin tener que llamar.
+           {tx('Guarda tu folio — con él y tu teléfono puedes consultar el estado de tu apartado cuando quieras, sin tener que llamar.')}
           </p>
-          <button className="btn-primary w-full mb-2" onClick={() => { setSuccess(null); setView('catalog') }}>Hacer otro apartado</button>
-          <button className="btn-secondary w-full" onClick={() => { setSuccess(null); setView('lookup') }}>Consultar mi apartado</button>
+          <button className="btn-primary w-full mb-2" onClick={() => { setSuccess(null); setView('catalog') }}>{tx('Hacer otro apartado')}</button>
+          <button className="btn-secondary w-full" onClick={() => { setSuccess(null); setView('lookup') }}>{tx('Consultar mi apartado')}</button>
         </div>
       </div>
     )
@@ -539,10 +540,10 @@ export default function PublicApartar() {
         {/* Mismo fallback que el sidebar/Datos de la tienda (Layout.jsx/StoreInfo.jsx): si
             la tienda no subió un logo propio, se usa el de Nexora en vez de dejar el
             encabezado sin nada. */}
-        <img src={resolveMediaUrl(tienda?.logoPath) || defaultLogo} alt={tienda?.name ?? 'Logo'} className="w-11 h-11 rounded-full object-cover border-2 border-white/40" />
+        <img src={resolveMediaUrl(tienda?.logoPath) || defaultLogo} alt={tienda?.name ?? tx('Logo')} className="w-11 h-11 rounded-full object-cover border-2 border-white/40" />
         <div className="flex-1 min-w-0">
-          <h1 className="font-bold text-white truncate">{tienda?.name ?? 'Cargando...'}</h1>
-          <p className="text-xs text-purple-100">Aparta tus productos favoritos</p>
+          <h1 className="font-bold text-white truncate">{tienda?.name ?? tx('Cargando...')}</h1>
+          <p className="text-xs text-purple-100">{tx('Aparta tus productos favoritos')}</p>
         </div>
         {/* "¿Ya tienes un apartado?" — entrada a la vista 'lookup', para quien ya mandó una
             solicitud en otra visita y solo quiere ver en qué va, sin tener que llamar. */}
@@ -551,7 +552,7 @@ export default function PublicApartar() {
           className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg px-3 py-2 text-sm font-medium transition-colors shrink-0"
           onClick={() => setView('lookup')}
         >
-          📦 <span className="hidden sm:inline">Consultar apartado</span>
+          📦 <span className="hidden sm:inline">{tx('Consultar apartado')}</span>
         </button>
         {/* Botón de carrito flotante (estilo e-commerce): "+ Apartar" nunca navega por sí
             solo (ver JSDoc del componente) — este botón, con el contador de piezas, es la
@@ -561,7 +562,7 @@ export default function PublicApartar() {
           className="relative flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg px-3 py-2 text-sm font-medium transition-colors shrink-0"
           onClick={() => setView('cart')}
         >
-          🛍️ <span className="hidden sm:inline">Mi apartado</span>
+          🛍️ <span className="hidden sm:inline">{tx('Mi apartado')}</span>
           {cartCount > 0 && (
             <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
               {cartCount}
@@ -573,14 +574,14 @@ export default function PublicApartar() {
       {view === 'cart' ? (
         <div className="max-w-5xl mx-auto p-4">
           <button type="button" className="btn-secondary text-sm mb-4" onClick={() => setView('catalog')}>
-            ← Seguir comprando
+           {tx('← Seguir comprando')}
           </button>
 
           {cart.length === 0 ? (
             <div className="card text-center py-12 border-t-2 border-t-purple-400">
               <p className="text-4xl mb-3">🛍️</p>
-              <p className="text-gray-500 text-sm mb-4">Todavía no has agregado nada a tu apartado.</p>
-              <button className="btn-primary" onClick={() => setView('catalog')}>Ver catálogo</button>
+              <p className="text-gray-500 text-sm mb-4">{tx('Todavía no has agregado nada a tu apartado.')}</p>
+              <button className="btn-primary" onClick={() => setView('catalog')}>{tx('Ver catálogo')}</button>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -588,7 +589,7 @@ export default function PublicApartar() {
                   un carrito de e-commerce real), no amontonado en la misma tarjeta chica de
                   antes. */}
               <div className="lg:col-span-2 card border-t-2 border-t-purple-400">
-                <h3 className="font-bold text-purple-800 mb-4 text-lg">🛍️ Tu apartado</h3>
+                <h3 className="font-bold text-purple-800 mb-4 text-lg">{tx('🛍️ Tu apartado')}</h3>
                 <div className="space-y-3">
                   {cart.map((i) => (
                     // En celular no caben foto + texto + cantidad + subtotal en una sola fila
@@ -611,9 +612,9 @@ export default function PublicApartar() {
                           )}
                           <p className="text-sm text-gray-400 mt-0.5">
                             {i.originalPrice > i.price && <span className="line-through mr-1">{fmt(i.originalPrice)}</span>}
-                            <span className="whitespace-nowrap">{fmt(i.price)} c/u</span>
+                            <span className="whitespace-nowrap">{fmt(i.price)}{' '}{tx('c/u')}</span>
                           </p>
-                          <button type="button" className="text-xs text-red-500 hover:underline mt-1" onClick={() => updateQty(i.productId, 0)}>Quitar</button>
+                          <button type="button" className="text-xs text-red-500 hover:underline mt-1" onClick={() => updateQty(i.productId, 0)}>{tx('Quitar')}</button>
                         </div>
                         <div className="flex items-center justify-between gap-3 sm:contents">
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -628,19 +629,19 @@ export default function PublicApartar() {
                   ))}
                 </div>
                 <div className="flex justify-between pt-4 mt-4 border-t border-gray-100 font-bold text-gray-900 text-lg">
-                  <span>Total</span><span>{fmt(total)}</span>
+                  <span>{tx('Total')}</span><span>{fmt(total)}</span>
                 </div>
               </div>
 
               {/* Formulario de contacto — aparte, para enviarlo. */}
               <div className="lg:col-span-1 card h-fit lg:sticky lg:top-24 border-t-2 border-t-purple-400">
-                <h3 className="font-bold text-purple-800 mb-3">Tus datos</h3>
+                <h3 className="font-bold text-purple-800 mb-3">{tx('Tus datos')}</h3>
                 {/* Sin `required`/`type="email"` nativos a propósito (ver validateApartarForm):
                     esta es la única pantalla sin sesión — el globo del navegador aquí es aún más
                     importante evitarlo, es lo único con lo que un visitante se topa. */}
                 <form onSubmit={handleSubmit} className="space-y-3">
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Tu nombre <span className={fieldErrors.customerName && (touched.customerName || customerName !== '') ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Tu nombre')}{' '}<span className={fieldErrors.customerName && (touched.customerName || customerName !== '') ? 'text-red-600' : ''}>*</span></label>
                     <input
                       className="input" value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
@@ -651,9 +652,9 @@ export default function PublicApartar() {
                     )}
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Teléfono <span className={fieldErrors.customerPhone && (touched.customerPhone || customerPhone !== '') ? 'text-red-600' : ''}>*</span></label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Teléfono')}{' '}<span className={fieldErrors.customerPhone && (touched.customerPhone || customerPhone !== '') ? 'text-red-600' : ''}>*</span></label>
                     <input
-                      className="input" value={customerPhone} placeholder="Para avisarte cuando esté listo"
+                      className="input" value={customerPhone} placeholder={tx('Para avisarte cuando esté listo')}
                       inputMode="numeric"
                       onChange={(e) => setCustomerPhone(onlyDigits(e.target.value, PHONE_DIGITS))}
                       onBlur={() => setTouched((t) => ({ ...t, customerPhone: true }))}
@@ -663,21 +664,21 @@ export default function PublicApartar() {
                     )}
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Correo (opcional)</label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Correo (opcional)')}</label>
                     <input className="input" type="text" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} />
-                    <p className="text-xs text-gray-400 mt-1">Ej. tucorreo@gmail.com, tucorreo@outlook.com</p>
+                    <p className="text-xs text-gray-400 mt-1">{tx('Ej. tucorreo@gmail.com, tucorreo@outlook.com')}</p>
                     {fieldErrors.customerEmail && <p className="text-red-600 text-xs mt-1">{fieldErrors.customerEmail}</p>}
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-600">Notas (opcional)</label>
+                    <label className="text-xs font-medium text-gray-600">{tx('Notas (opcional)')}</label>
                     <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
                     {fieldErrors.notes && <p className="text-red-600 text-xs mt-1">{fieldErrors.notes}</p>}
                   </div>
                   {error && <p className="text-red-600 text-sm">{error}</p>}
                   <button type="submit" className="btn-primary w-full" disabled={submitting || cart.length === 0 || Object.keys(liveFieldErrors).length > 0}>
-                    {submitting ? 'Enviando...' : 'Enviar solicitud de apartado'}
+                    {submitting ? tx('Enviando...') : tx('Enviar solicitud de apartado')}
                   </button>
-                  <p className="text-xs text-gray-400 text-center">No se cobra nada en línea — pagas al recogerlo en la tienda.</p>
+                  <p className="text-xs text-gray-400 text-center">{tx('No se cobra nada en línea — pagas al recogerlo en la tienda.')}</p>
                 </form>
               </div>
             </div>
@@ -686,33 +687,33 @@ export default function PublicApartar() {
       ) : view === 'lookup' ? (
         <div className="max-w-md mx-auto p-4">
           <button type="button" className="btn-secondary text-sm mb-4" onClick={() => setView('catalog')}>
-            ← Volver al catálogo
+           {tx('← Volver al catálogo')}
           </button>
 
           {!lookupResult && lookupMode === 'folio' && (
             <div className="card border-t-2 border-t-purple-400">
-              <h3 className="font-bold text-purple-800 mb-1">Consultar mi apartado</h3>
+              <h3 className="font-bold text-purple-800 mb-1">{tx('Consultar mi apartado')}</h3>
               <p className="text-sm text-gray-500 mb-4">
-                Captura el folio que te dimos al solicitarlo, y el teléfono con el que lo registraste.
+               {tx('Captura el folio que te dimos al solicitarlo, y el teléfono con el que lo registraste.')}
               </p>
               <form onSubmit={handleLookup} className="space-y-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Folio *</label>
+                  <label className="text-xs font-medium text-gray-600">{tx('Folio *')}</label>
                   <input
-                    className="input" inputMode="numeric" placeholder="Ej. 123"
+                    className="input" inputMode="numeric" placeholder={tx('Ej. 123')}
                     value={lookupId} onChange={(e) => setLookupId(onlyDigits(e.target.value, 10))}
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Teléfono *</label>
+                  <label className="text-xs font-medium text-gray-600">{tx('Teléfono *')}</label>
                   <input
-                    className="input" placeholder="Con el que lo registraste" inputMode="numeric"
+                    className="input" placeholder={tx('Con el que lo registraste')} inputMode="numeric"
                     value={lookupPhone} onChange={(e) => setLookupPhone(onlyDigits(e.target.value, PHONE_DIGITS))}
                   />
                 </div>
                 {lookupError && <p className="text-red-600 text-sm">{lookupError}</p>}
                 <button type="submit" className="btn-primary w-full" disabled={lookupLoading}>
-                  {lookupLoading ? 'Buscando...' : 'Consultar'}
+                  {lookupLoading ? tx('Buscando...') : tx('Consultar')}
                 </button>
               </form>
               <button
@@ -720,34 +721,34 @@ export default function PublicApartar() {
                 className="text-xs text-purple-700 hover:underline mt-3 block mx-auto"
                 onClick={() => { setLookupMode('phone'); setLookupError('') }}
               >
-                ¿No tienes tu folio? Búscalo por tu teléfono
+               {tx('¿No tienes tu folio? Búscalo por tu teléfono')}
               </button>
             </div>
           )}
 
           {!lookupResult && lookupMode === 'phone' && (
             <div className="card border-t-2 border-t-purple-400">
-              <h3 className="font-bold text-purple-800 mb-1">Buscar por teléfono</h3>
+              <h3 className="font-bold text-purple-800 mb-1">{tx('Buscar por teléfono')}</h3>
               <p className="text-sm text-gray-500 mb-4">
-                Te mostramos tus apartados más recientes en esta tienda con ese teléfono.
+               {tx('Te mostramos tus apartados más recientes en esta tienda con ese teléfono.')}
               </p>
               <form onSubmit={handlePhoneOnlySearch} className="space-y-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-600">Teléfono *</label>
+                  <label className="text-xs font-medium text-gray-600">{tx('Teléfono *')}</label>
                   <input
-                    className="input" placeholder="Con el que apartaste" inputMode="numeric"
+                    className="input" placeholder={tx('Con el que apartaste')} inputMode="numeric"
                     value={phoneOnlyPhone} onChange={(e) => setPhoneOnlyPhone(onlyDigits(e.target.value, PHONE_DIGITS))}
                   />
                 </div>
                 {phoneOnlyError && <p className="text-red-600 text-sm">{phoneOnlyError}</p>}
                 <button type="submit" className="btn-primary w-full" disabled={phoneOnlyLoading}>
-                  {phoneOnlyLoading ? 'Buscando...' : 'Buscar'}
+                  {phoneOnlyLoading ? tx('Buscando...') : tx('Buscar')}
                 </button>
               </form>
 
               {phoneOnlyResults && (
                 phoneOnlyResults.length === 0 ? (
-                  <p className="text-sm text-gray-400 text-center mt-4">No encontramos apartados con ese teléfono en esta tienda.</p>
+                  <p className="text-sm text-gray-400 text-center mt-4">{tx('No encontramos apartados con ese teléfono en esta tienda.')}</p>
                 ) : (
                   // Solo fecha y estado: sin folio ni montos (ver PublicApartadoBrief en el
                   // backend). Para ver el detalle se necesita el folio, que da la tienda.
@@ -761,7 +762,7 @@ export default function PublicApartar() {
                       </div>
                     ))}
                     <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                      📞 Llama a la tienda{tienda?.telefono ? <> al <strong>{tienda.telefono}</strong></> : ''}, indica la fecha de tu apartado y solicita tu número de folio. Con el folio y tu teléfono podrás ver el detalle.
+                     {tx('📞 Llama a la tienda')}{tienda?.telefono ? <>{' '}{tx('al')}{' '}<strong>{tienda.telefono}</strong></> : ''}{tx(', indica la fecha de tu apartado y solicita tu número de folio. Con el folio y tu teléfono podrás ver el detalle.')}
                     </p>
                   </div>
                 )
@@ -772,7 +773,7 @@ export default function PublicApartar() {
                 className="text-xs text-purple-700 hover:underline mt-3 block mx-auto"
                 onClick={() => { setLookupMode('folio'); setPhoneOnlyError('') }}
               >
-                ← Ya tengo mi folio
+               {tx('← Ya tengo mi folio')}
               </button>
             </div>
           )}
@@ -780,56 +781,56 @@ export default function PublicApartar() {
           {lookupResult && (
             <div className="card border-t-2 border-t-purple-400">
               <div className="flex items-start justify-between gap-2 mb-1">
-                <h3 className="font-bold text-purple-800">Folio #{lookupResult.folio}</h3>
+                <h3 className="font-bold text-purple-800">{tx('Folio #')}{lookupResult.folio}</h3>
                 <span className={`text-xs font-semibold px-2 py-1 rounded-full whitespace-nowrap ${STATUS_INFO[lookupResult.status]?.color}`}>
                   {STATUS_INFO[lookupResult.status]?.icon} {STATUS_INFO[lookupResult.status]?.label}
                 </span>
               </div>
-              <p className="text-xs text-gray-400 mb-4">Solicitado el {fmtDateTime(lookupResult.requestedAt)}</p>
+              <p className="text-xs text-gray-400 mb-4">{tx('Solicitado el')}{' '}{fmtDateTime(lookupResult.requestedAt)}</p>
 
               {lookupResult.status === 'PENDING' && (
                 <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-sm text-amber-800 mb-4">
-                  Todavía está en revisión — te avisamos en cuanto la tienda la confirme.
+                 {tx('Todavía está en revisión — te avisamos en cuanto la tienda la confirme.')}
                 </div>
               )}
               {lookupResult.status === 'ACTIVE' && (
                 <div className="bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm text-green-800 mb-4">
-                  Pasa a recogerlo{lookupResult.expiresAt && <> — tienes hasta el <strong>{fmtDateTime(lookupResult.expiresAt)}</strong></>}.
+                 {tx('Pasa a recogerlo')}{lookupResult.expiresAt && <>{' '}{tx('— tienes hasta el')}{' '}<strong>{fmtDateTime(lookupResult.expiresAt)}</strong></>}.
                 </div>
               )}
               {(lookupResult.status === 'PAID' || lookupResult.status === 'PAID_PARTIAL') && (
                 <div className="bg-teal-50 border border-teal-200 rounded-lg px-3 py-2 text-sm text-teal-800 mb-4">
                   {lookupResult.status === 'PAID_PARTIAL'
-                    ? 'Ya está pagado y te entregamos una parte. Te esperamos en la tienda para entregarte lo que falta.'
-                    : 'Ya está pagado. Te esperamos en la tienda para entregártelo.'}
+                    ? tx('Ya está pagado y te entregamos una parte. Te esperamos en la tienda para entregarte lo que falta.')
+                    : tx('Ya está pagado. Te esperamos en la tienda para entregártelo.')}
                 </div>
               )}
               {lookupResult.status === 'COMPLETED' && (
                 <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-sm text-blue-800 mb-4">
-                  Ya se completó — gracias por tu compra.
+                 {tx('Ya se completó — gracias por tu compra.')}
                 </div>
               )}
               {lookupResult.status === 'CANCELLED' && (
                 <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-800 mb-4">
-                  Se canceló{lookupResult.cancelledAt && <> el {fmtDateTime(lookupResult.cancelledAt)}</>}.
-                  {lookupResult.cancelReason && <> Motivo: {lookupResult.cancelReason}</>}
+                 {tx('Se canceló')}{lookupResult.cancelledAt && <>{' '}{tx('el')}{' '}{fmtDateTime(lookupResult.cancelledAt)}</>}.
+                  {lookupResult.cancelReason && <>{' '}{tx('Motivo:')}{' '}{lookupResult.cancelReason}</>}
                 </div>
               )}
               {lookupResult.status === 'EXPIRED' && (
                 <div className="bg-gray-100 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-600 mb-4">
-                  Se venció el plazo para recogerlo sin que se completara.
+                 {tx('Se venció el plazo para recogerlo sin que se completara.')}
                 </div>
               )}
 
               <div className="space-y-1.5 mb-4">
                 {lookupResult.items.map((i, idx) => (
                   <div key={idx} className="flex justify-between text-sm">
-                    <span>{Number(i.quantity)} x {i.productName}</span>
+                    <span>{Number(i.quantity)}{' '}{tx('x')}{' '}{i.productName}</span>
                     <span className="font-medium">{fmt(i.subtotal)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between pt-2 mt-2 border-t border-gray-100 font-bold text-gray-900">
-                  <span>Total</span><span>{fmt(lookupResult.total)}</span>
+                  <span>{tx('Total')}</span><span>{fmt(lookupResult.total)}</span>
                 </div>
               </div>
 
@@ -843,23 +844,23 @@ export default function PublicApartar() {
               {lookupResult.depositAmount > 0 && (lookupResult.status === 'ACTIVE' || lookupResult.status === 'PENDING') && (
                 <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                   <p>
-                    Pagado a cuenta: <strong>{fmt(lookupResult.depositAmount)}</strong> · Saldo por pagar: <strong>{fmt(Number(lookupResult.total) - Number(lookupResult.depositAmount))}</strong>
+                   {tx('Pagado a cuenta:')}{' '}<strong>{fmt(lookupResult.depositAmount)}</strong>{' '}{tx('· Saldo por pagar:')}{' '}<strong>{fmt(Number(lookupResult.total) - Number(lookupResult.depositAmount))}</strong>
                   </p>
-                  <p className="mt-1">Este apartado tiene un anticipo pagado: para modificarlo o cancelarlo comunícate con la tienda.{lookupResult.retentionPercent == null && ' Lo pagado a cuenta (anticipo y abonos) no es reembolsable.'}</p>
+                  <p className="mt-1">{tx('Este apartado tiene un anticipo pagado: para modificarlo o cancelarlo comunícate con la tienda.')}{lookupResult.retentionPercent == null && tx(' Lo pagado a cuenta (anticipo y abonos) no es reembolsable.')}</p>
                 </div>
               )}
               {!(lookupResult.depositAmount > 0) && (lookupResult.status === 'PENDING' || lookupResult.status === 'ACTIVE') && (
                 <div className="flex gap-2 mb-3">
                   <button type="button" className="btn-secondary flex-1" disabled={selfActionLoading} onClick={handleSelfEdit}>
-                    Editar
+                   {tx('Editar')}
                   </button>
                   <button type="button" className="btn-danger flex-1" disabled={selfActionLoading} onClick={handleSelfCancel}>
-                    Cancelar
+                   {tx('Cancelar')}
                   </button>
                 </div>
               )}
 
-              <button type="button" className="btn-secondary w-full" onClick={resetLookup}>Consultar otro</button>
+              <button type="button" className="btn-secondary w-full" onClick={resetLookup}>{tx('Consultar otro')}</button>
             </div>
           )}
         </div>
@@ -881,7 +882,7 @@ export default function PublicApartar() {
               className="flex items-center gap-1.5 text-sm font-medium text-purple-700 hover:text-purple-900"
               onClick={() => setShowStoreInfo((v) => !v)}
             >
-              ℹ️ Información y contacto
+             {tx('ℹ️ Información y contacto')}
               <span className={`text-xs transition-transform ${showStoreInfo ? 'rotate-180' : ''}`}>▾</span>
             </button>
             {showStoreInfo && (
@@ -900,7 +901,7 @@ export default function PublicApartar() {
             encabezado y la vista 'cart' de arriba). */}
         <div>
           <input
-            className="input mb-3" placeholder="🔍 Buscar producto por nombre..."
+            className="input mb-3" placeholder={tx('🔍 Buscar producto por nombre...')}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0) }}
           />
@@ -908,7 +909,7 @@ export default function PublicApartar() {
             <button
               className={`px-3 py-1.5 rounded-full text-xs font-medium border ${!categoryId ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-purple-700 border-purple-200'}`}
               onClick={() => { setCategoryId(''); setPage(0) }}
-            >Todas</button>
+            >{tx('Todas')}</button>
             {categories.map((c) => (
               <button
                 key={c.id}
@@ -919,10 +920,10 @@ export default function PublicApartar() {
           </div>
 
           {loading ? (
-            <p className="text-gray-400 text-sm text-center py-12">Cargando productos...</p>
+            <p className="text-gray-400 text-sm text-center py-12">{tx('Cargando productos...')}</p>
           ) : pageData.content.length === 0 ? (
             <p className="text-gray-400 text-sm text-center py-12">
-              {search.trim() ? `No encontramos productos con "${search.trim()}".` : 'Todavía no hay productos disponibles para apartar.'}
+              {search.trim() ? tx('No encontramos productos con "{0}".', search.trim()) : tx('Todavía no hay productos disponibles para apartar.')}
             </p>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -952,7 +953,7 @@ export default function PublicApartar() {
                     <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{p.description}</p>
                   )}
                   <p className={`text-xs mt-0.5 ${p.stock > 0 ? 'text-gray-400' : 'text-red-500 font-medium'}`}>
-                    {p.stock} pieza{p.stock === 1 ? '' : 's'}
+                    {p.stock}{' '}{p.stock === 1 ? tx('pieza') : tx('piezas')}
                   </p>
                   {p.discountPercent > 0 ? (
                     <div className="mt-1 mb-2">
@@ -970,7 +971,7 @@ export default function PublicApartar() {
                       entre tarjetas con descripción larga/corta o con/sin descuento. El `mb-2`
                       de arriba, al ser margen fijo (no se "aplana" como el `mt-auto`), es lo
                       que sigue dejando un respiro mínimo incluso en la tarjeta más alta de la fila. */}
-                  <button className="btn-primary text-xs mt-auto py-1.5" onClick={() => addToCart(p)}>+ Apartar</button>
+                  <button className="btn-primary text-xs mt-auto py-1.5" onClick={() => addToCart(p)}>{tx('+ Apartar')}</button>
                 </div>
               ))}
             </div>
@@ -979,7 +980,7 @@ export default function PublicApartar() {
           {pageData.totalPages > 1 && (
             <div className="flex justify-center gap-2 mt-4">
               <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>‹</button>
-              <span className="text-xs text-purple-700 font-medium self-center">Página {page + 1} de {pageData.totalPages}</span>
+              <span className="text-xs text-purple-700 font-medium self-center">{tx('Página')}{' '}{page + 1}{' '}{tx('de')}{' '}{pageData.totalPages}</span>
               <button className="btn-secondary py-1 px-3 text-xs disabled:opacity-40" disabled={page + 1 >= pageData.totalPages} onClick={() => setPage((p) => p + 1)}>›</button>
             </div>
           )}
@@ -1012,12 +1013,12 @@ export default function PublicApartar() {
               {detailProduct.images?.length > 1 && (
                 <>
                   <button
-                    type="button" aria-label="Foto anterior"
+                    type="button" aria-label={tx('Foto anterior')}
                     className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white text-2xl leading-none flex items-center justify-center transition-colors"
                     onClick={() => setDetailImageIndex((i) => (i - 1 + detailProduct.images.length) % detailProduct.images.length)}
                   >‹</button>
                   <button
-                    type="button" aria-label="Foto siguiente"
+                    type="button" aria-label={tx('Foto siguiente')}
                     className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/60 text-white text-2xl leading-none flex items-center justify-center transition-colors"
                     onClick={() => setDetailImageIndex((i) => (i + 1) % detailProduct.images.length)}
                   >›</button>
@@ -1047,7 +1048,7 @@ export default function PublicApartar() {
             )}
 
             <p className={`text-sm mb-2 ${detailProduct.stock > 0 ? 'text-gray-400' : 'text-red-500 font-medium'}`}>
-              {detailProduct.stock} pieza{detailProduct.stock === 1 ? '' : 's'} disponible{detailProduct.stock === 1 ? '' : 's'}
+              {detailProduct.stock}{' '}{detailProduct.stock === 1 ? tx('pieza') : tx('piezas')}{' '}{detailProduct.stock === 1 ? tx('disponible') : tx('disponibles')}
             </p>
 
             {detailProduct.discountPercent > 0 ? (
@@ -1060,7 +1061,7 @@ export default function PublicApartar() {
               <p className="text-2xl font-bold text-purple-700 mb-4">{fmt(detailProduct.price)}</p>
             )}
 
-            <button className="btn-primary w-full" onClick={() => { addToCart(detailProduct); setDetailProduct(null) }}>+ Apartar</button>
+            <button className="btn-primary w-full" onClick={() => { addToCart(detailProduct); setDetailProduct(null) }}>{tx('+ Apartar')}</button>
           </div>
         </div>
       )}

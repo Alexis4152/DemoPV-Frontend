@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { getApartadoPayments } from '../api/apartados'
+import { tx, LOCALE } from '../i18n'
 
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
-const fmtDate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+const fmtDate = (d) => d ? new Date(d).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }) : '—'
 
-const METHOD = { CASH: 'Efectivo', CARD: 'Tarjeta', TRANSFER: 'Transferencia' }
-const KIND = { DEPOSIT: 'Anticipo', BALANCE: 'Liquidación', REGULAR: 'Liquidación' }
+const METHOD = { CASH: tx('Efectivo'), CARD: tx('Tarjeta'), TRANSFER: tx('Transferencia') }
+const KIND = { DEPOSIT: tx('Anticipo'), BALANCE: tx('Liquidación'), REGULAR: tx('Liquidación') }
 
 // Pagos ya leídos, por apartado y su estado: si el apartado cambia, la clave cambia y no se
 // reusan. Al abrir la subtabla se muestran de inmediato y siempre se vuelven a pedir.
@@ -37,9 +38,9 @@ export function prefetchApartadoPayments(apartado) {
 const isPaid = (p) => p.status === 'COMPLETED' && !p.refundedAt
 
 function PaymentStatus({ p }) {
-  if (p.status === 'CANCELLED') return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-600">Cancelado</span>
-  if (p.refundedAt) return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{p.refundAmount != null ? `Devuelto ${fmt(p.refundAmount)}` : 'Devuelto'}</span>
-  return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Pagado</span>
+  if (p.status === 'CANCELLED') return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-600">{tx('Cancelado')}</span>
+  if (p.refundedAt) return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{p.refundAmount != null ? tx('Devuelto {0}', fmt(p.refundAmount)) : tx('Devuelto')}</span>
+  return <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">{tx('Pagado')}</span>
 }
 
 /**
@@ -59,8 +60,8 @@ export default function ApartadoPayments({ apartado }) {
     return () => { active = false }
   }, [key])
 
-  if (rows === null) return <p className="text-xs text-gray-400 px-4 py-3">Cargando pagos…</p>
-  if (rows.length === 0) return <p className="text-xs text-gray-400 px-4 py-3">Sin pagos registrados todavía.</p>
+  if (rows === null) return <p className="text-xs text-gray-400 px-4 py-3">{tx('Cargando pagos…')}</p>
+  if (rows.length === 0) return <p className="text-xs text-gray-400 px-4 py-3">{tx('Sin pagos registrados todavía.')}</p>
 
   // Lo devuelto solo en parte (la tienda retuvo el resto) también cuenta lo que se quedó.
   const paid = rows.filter(isPaid).reduce((sum, p) => sum + Number(p.total ?? 0), 0)
@@ -72,17 +73,17 @@ export default function ApartadoPayments({ apartado }) {
 
   return (
     <div className="px-4 py-3">
-      <p className="text-xs font-semibold text-gray-600 mb-2">Pagos del apartado #{apartado.folio}</p>
+      <p className="text-xs font-semibold text-gray-600 mb-2">{tx('Pagos del apartado #')}{apartado.folio}</p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs bg-white rounded-lg border border-gray-100">
           <thead className="bg-gray-50 text-gray-500">
             <tr>
-              <th className="text-left px-3 py-2 font-medium">Venta</th>
-              <th className="text-left px-3 py-2 font-medium">Fecha</th>
-              <th className="text-left px-3 py-2 font-medium">Método</th>
-              <th className="text-left px-3 py-2 font-medium">Cobró</th>
-              <th className="text-left px-3 py-2 font-medium">Estado</th>
-              <th className="text-right px-3 py-2 font-medium">Monto</th>
+              <th className="text-left px-3 py-2 font-medium">{tx('Venta')}</th>
+              <th className="text-left px-3 py-2 font-medium">{tx('Fecha')}</th>
+              <th className="text-left px-3 py-2 font-medium">{tx('Método')}</th>
+              <th className="text-left px-3 py-2 font-medium">{tx('Cobró')}</th>
+              <th className="text-left px-3 py-2 font-medium">{tx('Estado')}</th>
+              <th className="text-right px-3 py-2 font-medium">{tx('Monto')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50">
@@ -90,7 +91,7 @@ export default function ApartadoPayments({ apartado }) {
               <tr key={p.saleId} className={isPaid(p) ? '' : 'text-gray-400'}>
                 <td className="px-3 py-2 whitespace-nowrap">
                   <Link to={`/sales?sale=${p.saleId}`} className="font-medium text-blue-600 hover:text-blue-800 hover:underline">
-                    {p.installment ? 'Abono' : KIND[p.kind] ?? p.kind} · Venta #{p.folio}
+                    {p.installment ? tx('Abono') : KIND[p.kind] ?? p.kind}{' '}{tx('· Venta #')}{p.folio}
                   </Link>
                 </td>
                 <td className="px-3 py-2">{fmtDate(p.createdAt)}</td>
@@ -106,26 +107,26 @@ export default function ApartadoPayments({ apartado }) {
               // Cancelado, vencido o devuelto: ya no se va a cobrar, así que el total no aplica;
               // lo que importa es si la tienda se quedó con algo o se le devolvió todo.
               <tr>
-                <td colSpan={5} className="px-3 py-2 text-right text-gray-500">{paid > 0 ? 'Se quedó la tienda' : 'Devuelto al cliente'}</td>
+                <td colSpan={5} className="px-3 py-2 text-right text-gray-500">{paid > 0 ? tx('Se quedó la tienda') : tx('Devuelto al cliente')}</td>
                 <td className={`px-3 py-2 text-right font-semibold ${paid > 0 ? 'text-green-700' : 'text-gray-500'}`}>
-                  {paid > 0 ? fmt(paid) : 'Todo'}
+                  {paid > 0 ? fmt(paid) : tx('Todo')}
                 </td>
               </tr>
             ) : (
               <>
                 <tr>
-                  <td colSpan={5} className="px-3 py-2 text-right text-gray-500">Total del apartado</td>
+                  <td colSpan={5} className="px-3 py-2 text-right text-gray-500">{tx('Total del apartado')}</td>
                   <td className="px-3 py-2 text-right font-semibold text-gray-800">{fmt(apartado.total)}</td>
                 </tr>
                 <tr>
-                  <td colSpan={5} className="px-3 py-2 text-right text-gray-500">Pagado</td>
+                  <td colSpan={5} className="px-3 py-2 text-right text-gray-500">{tx('Pagado')}</td>
                   <td className="px-3 py-2 text-right font-semibold text-green-700">{fmt(paid)}</td>
                 </tr>
               </>
             )}
             {open && (
               <tr>
-                <td colSpan={5} className="px-3 py-2 text-right text-gray-500">Falta por cobrar</td>
+                <td colSpan={5} className="px-3 py-2 text-right text-gray-500">{tx('Falta por cobrar')}</td>
                 <td className="px-3 py-2 text-right font-bold text-purple-700">{fmt(Math.max(pending, 0))}</td>
               </tr>
             )}

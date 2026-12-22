@@ -1,3 +1,5 @@
+import { tx } from '../i18n'
+
 /**
  * Catálogo de módulos/secciones de la aplicación disponibles para RBAC.
  *
@@ -21,15 +23,15 @@
  * actualizarse en conjunto para mantener el RBAC del frontend sincronizado.
  */
 export const SECTIONS = [
-  { code: 'DASHBOARD', label: 'Inicio', icon: '📊', to: '/' },
-  { code: 'POS', label: 'Punto de Venta', icon: '🛒', to: '/pos' },
-  { code: 'INVENTORY', label: 'Inventario', icon: '📦', to: '/inventory' },
-  { code: 'RAW_MATERIALS', label: 'Materia prima', icon: '🧰', to: '/raw-materials' },
-  { code: 'SALES', label: 'Historial de ventas', icon: '📋', to: '/sales' },
-  { code: 'CASH_CUTS', label: 'Cortes de Caja', icon: '💰', to: '/cash-cuts' },
-  { code: 'APARTADOS', label: 'Apartados', icon: '🛍️', to: '/apartados' },
-  { code: 'REPORTS', label: 'Reportes', icon: '📈', to: '/reports' },
-  { code: 'USERS', label: 'Usuarios', icon: '👥', to: '/users' },
-  { code: 'ROLES', label: 'Roles y Permisos', icon: '🔑', to: '/roles' },
-  { code: 'OFFERS', label: 'Ofertas', icon: '🏷️', to: '/offers' },
+  { code: 'DASHBOARD', label: tx('Inicio'), icon: '📊', to: '/' },
+  { code: 'POS', label: tx('Punto de Venta'), icon: '🛒', to: '/pos' },
+  { code: 'INVENTORY', label: tx('Inventario'), icon: '📦', to: '/inventory' },
+  { code: 'RAW_MATERIALS', label: tx('Materia prima'), icon: '🧰', to: '/raw-materials' },
+  { code: 'SALES', label: tx('Historial de ventas'), icon: '📋', to: '/sales' },
+  { code: 'CASH_CUTS', label: tx('Cortes de Caja'), icon: '💰', to: '/cash-cuts' },
+  { code: 'APARTADOS', label: tx('Apartados'), icon: '🛍️', to: '/apartados' },
+  { code: 'REPORTS', label: tx('Reportes'), icon: '📈', to: '/reports' },
+  { code: 'USERS', label: tx('Usuarios'), icon: '👥', to: '/users' },
+  { code: 'ROLES', label: tx('Roles y Permisos'), icon: '🔑', to: '/roles' },
+  { code: 'OFFERS', label: tx('Ofertas'), icon: '🏷️', to: '/offers' },
 ]

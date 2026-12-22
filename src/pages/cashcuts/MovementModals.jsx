@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { addCashCutMovement } from '../../api/cashCuts'
 import { useAuth } from '../../context/AuthContext'
 import { useNotify } from '../../context/NotifyContext'
+import { tx } from '../../i18n'
 import {
   AmountField, DestinationSelect, Modal, PersonSelect, ReceiptInput, RegisterSelect, fmt, fmtDate, toAmount, useOtherRegisters, MAX_AMOUNT,
 } from './common'
@@ -35,20 +36,20 @@ export function EntryModal({ cut, people, preset, onClose, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (amountNum == null || amountNum <= 0) errs.amount = 'Captura un monto mayor a cero'
+    if (amountNum == null || amountNum <= 0) errs.amount = tx('Captura un monto mayor a cero')
     if (amountNum != null && amountNum > MAX_AMOUNT) errs.amount = ''
-    if (type === 'CONTRIBUTION' && !personId) errs.person = 'Indica quién puso el dinero'
-    if (type === 'CONTRIBUTION' && !concept.trim()) errs.concept = 'Escribe el motivo'
-    if (type === 'LOAN_IN' && !counterpartId) errs.counterpart = 'Elige la caja que te prestó'
-    if (concept.length > 150) errs.concept = 'El motivo no puede tener más de 150 caracteres'
+    if (type === 'CONTRIBUTION' && !personId) errs.person = tx('Indica quién puso el dinero')
+    if (type === 'CONTRIBUTION' && !concept.trim()) errs.concept = tx('Escribe el motivo')
+    if (type === 'LOAN_IN' && !counterpartId) errs.counterpart = tx('Elige la caja que te prestó')
+    if (concept.length > 150) errs.concept = tx('El motivo no puede tener más de 150 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     const msg = type === 'CONTRIBUTION'
-      ? `¿Registrar el aporte de ${fmt(amountNum)}${personName ? ` de ${personName}` : ''}? Quedará como reembolso pendiente.`
+      ? tx('¿Registrar el aporte de {0}{1}? Quedará como reembolso pendiente.', fmt(amountNum), personName ? tx(' de {0}', personName) : '')
       : type === 'LOAN_IN'
-        ? `¿Registrar el préstamo de ${fmt(amountNum)} recibido de ${counterpartName}?`
-        : `¿Registrar una entrada de ${fmt(amountNum)} a la caja?`
-    if (!(await confirmDialog(msg, { confirmText: 'Entrada de efectivo', danger: false }))) return
+        ? tx('¿Registrar el préstamo de {0} recibido de {1}?', fmt(amountNum), counterpartName)
+        : tx('¿Registrar una entrada de {0} a la caja?', fmt(amountNum))
+    if (!(await confirmDialog(msg, { confirmText: tx('Entrada de efectivo'), danger: false }))) return
     setLoading(true)
     try {
       await addCashCutMovement(cut.id, {
@@ -56,24 +57,24 @@ export function EntryModal({ cut, people, preset, onClose, onSaved }) {
         personId: type === 'CONTRIBUTION' ? personId : null,
         counterpartRegisterId: type === 'LOAN_IN' ? counterpartId : null,
       })
-      notify('Entrada registrada', 'success')
+      notify(tx('Entrada registrada'), 'success')
       onSaved()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo registrar la entrada', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo registrar la entrada'), 'error')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Modal title="Entrada de efectivo" onClose={onClose} wide>
+    <Modal title={tx('Entrada de efectivo')} onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-xs font-medium text-gray-600 mb-1">Tipo de entrada</legend>
+          <legend className="text-xs font-medium text-gray-600 mb-1">{tx('Tipo de entrada')}</legend>
           {[
-            { value: 'CONTRIBUTION', title: 'Aporte de una persona', desc: 'Alguien puso dinero de su bolsa; la tienda se lo debe regresar.' },
-            { value: 'FLOAT', title: 'Cambio o fondo extra', desc: 'Dinero que se agrega a la caja y no se reembolsa.' },
-            { value: 'LOAN_IN', title: 'De otra caja', desc: 'Préstamo de efectivo que te pasa otra caja de la tienda.' },
+            { value: 'CONTRIBUTION', title: tx('Aporte de una persona'), desc: tx('Alguien puso dinero de su bolsa; la tienda se lo debe regresar.') },
+            { value: 'FLOAT', title: tx('Cambio o fondo extra'), desc: tx('Dinero que se agrega a la caja y no se reembolsa.') },
+            { value: 'LOAN_IN', title: tx('De otra caja'), desc: tx('Préstamo de efectivo que te pasa otra caja de la tienda.') },
           ].map((o) => (
             <label key={o.value} className={`flex gap-3 items-start p-3 rounded-xl cursor-pointer ${type === o.value ? 'border-2 border-purple-600 bg-purple-50' : 'border border-gray-200'}`}>
               <input type="radio" name="entry-type" className="mt-1 w-4 h-4" checked={type === o.value} onChange={() => setType(o.value)} />
@@ -83,24 +84,24 @@ export function EntryModal({ cut, people, preset, onClose, onSaved }) {
         </fieldset>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <AmountField id="entry-amount" label="Monto ($)" value={amount} onChange={setAmount} error={errors.amount} />
+          <AmountField id="entry-amount" label={tx('Monto ($)')} value={amount} onChange={setAmount} error={errors.amount} />
           {type === 'CONTRIBUTION' && (
             <div>
-              <PersonSelect id="entry-person" label="¿Quién puso el dinero?" people={people} value={personId} onChange={setPersonId} />
+              <PersonSelect id="entry-person" label={tx('¿Quién puso el dinero?')} people={people} value={personId} onChange={setPersonId} />
               {errors.person && <p className="text-red-600 text-xs mt-1">{errors.person}</p>}
             </div>
           )}
           {type === 'LOAN_IN' && (
             <RegisterSelect
-              id="entry-counterpart" label="¿De qué caja?" registers={otherRegisters} value={counterpartId} error={errors.counterpart}
-              onChange={(id) => { setCounterpartId(id); setConcept((c) => loanNote('Préstamo de ', c, otherRegisters, id)) }}
+              id="entry-counterpart" label={tx('¿De qué caja?')} registers={otherRegisters} value={counterpartId} error={errors.counterpart}
+              onChange={(id) => { setCounterpartId(id); setConcept((c) => loanNote(tx('Préstamo de '), c, otherRegisters, id)) }}
             />
           )}
         </div>
 
         <div>
           <label htmlFor="entry-concept" className="text-xs font-medium text-gray-600 block mb-1">
-            {type === 'LOAN_IN' ? 'Nota' : 'Motivo'} {type === 'CONTRIBUTION' ? <span className="text-red-500">*</span> : '(opcional)'}
+            {type === 'LOAN_IN' ? tx('Nota') : tx('Motivo')} {type === 'CONTRIBUTION' ? <span className="text-red-500">*</span> : tx('(opcional)')}
           </label>
           <input id="entry-concept" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} />
           {errors.concept && <p className="text-red-600 text-xs mt-1">{errors.concept}</p>}
@@ -108,19 +109,19 @@ export function EntryModal({ cut, people, preset, onClose, onSaved }) {
 
         {type === 'CONTRIBUTION' && (
           <p className="text-sm text-amber-900 bg-amber-50 rounded-lg p-3">
-            Quedará como <strong>reembolso pendiente</strong>{personName ? ` a nombre de ${personName}` : ''} hasta que se le pague.
+           {tx('Quedará como')}{' '}<strong>{tx('reembolso pendiente')}</strong>{personName ? tx(' a nombre de {0}', personName) : ''}{' '}{tx('hasta que se le pague.')}
           </p>
         )}
         {type === 'LOAN_IN' && (
           <p className="text-sm text-blue-900 bg-blue-50 rounded-lg p-3">
-            Suma al efectivo de tu caja. La caja que te prestó registra su parte en <strong>Salida de efectivo → A otra caja</strong>.
+           {tx('Suma al efectivo de tu caja. La caja que te prestó registra su parte en')}{' '}<strong>{tx('Salida de efectivo → A otra caja')}</strong>.
           </p>
         )}
 
         <div className="flex gap-2 justify-end pt-1">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
           <button type="submit" className="bg-green-700 hover:bg-green-800 text-white font-medium px-4 py-2 rounded-lg disabled:opacity-50" disabled={loading}>
-            {loading ? '...' : 'Entrada de efectivo'}
+            {loading ? '...' : tx('Entrada de efectivo')}
           </button>
         </div>
       </form>
@@ -138,10 +139,10 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
   const { user } = useAuth()
   const { notify, confirmDialog } = useNotify()
   const tabs = [
-    { key: 'EXPENSE', label: 'Gasto' },
-    ...(isAdmin ? [{ key: 'WITHDRAWAL', label: 'Retiro' }] : []),
-    { key: 'LOAN_OUT', label: 'A otra caja' },
-    ...(reimbursements.length > 0 ? [{ key: 'REIMBURSEMENT', label: 'Reembolso', count: reimbursements.length }] : []),
+    { key: 'EXPENSE', label: tx('Gasto') },
+    ...(isAdmin ? [{ key: 'WITHDRAWAL', label: tx('Retiro') }] : []),
+    { key: 'LOAN_OUT', label: tx('A otra caja') },
+    ...(reimbursements.length > 0 ? [{ key: 'REIMBURSEMENT', label: tx('Reembolso'), count: reimbursements.length }] : []),
   ]
   const [tab, setTab] = useState('EXPENSE')
   const [amount, setAmount] = useState('')
@@ -175,25 +176,25 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (tab !== 'REIMBURSEMENT' && (amountNum == null || amountNum <= 0)) errs.amount = 'Captura un monto mayor a cero'
+    if (tab !== 'REIMBURSEMENT' && (amountNum == null || amountNum <= 0)) errs.amount = tx('Captura un monto mayor a cero')
     if (tab !== 'REIMBURSEMENT' && amountNum != null && amountNum > MAX_AMOUNT) errs.amount = ''
-    if (tab === 'EXPENSE' && !concept.trim()) errs.concept = 'Escribe el concepto del gasto'
-    if (concept.length > 150) errs.concept = 'El concepto no puede tener más de 150 caracteres'
-    if (tab === 'WITHDRAWAL' && !destination) errs.destination = 'Indica el destino del dinero'
-    if (tab === 'WITHDRAWAL' && destination === 'OTHER' && !destinationOther.trim()) errs.destinationOther = 'Escribe el destino'
-    if (tab === 'LOAN_OUT' && !counterpartId) errs.counterpart = 'Elige la caja a la que prestas'
-    if (tab === 'REIMBURSEMENT' && !selectedReimbursement) errs.reimbursement = 'Elige el reembolso a pagar'
-    if (reference.length > 100) errs.reference = 'La referencia no puede tener más de 100 caracteres'
+    if (tab === 'EXPENSE' && !concept.trim()) errs.concept = tx('Escribe el concepto del gasto')
+    if (concept.length > 150) errs.concept = tx('El concepto no puede tener más de 150 caracteres')
+    if (tab === 'WITHDRAWAL' && !destination) errs.destination = tx('Indica el destino del dinero')
+    if (tab === 'WITHDRAWAL' && destination === 'OTHER' && !destinationOther.trim()) errs.destinationOther = tx('Escribe el destino')
+    if (tab === 'LOAN_OUT' && !counterpartId) errs.counterpart = tx('Elige la caja a la que prestas')
+    if (tab === 'REIMBURSEMENT' && !selectedReimbursement) errs.reimbursement = tx('Elige el reembolso a pagar')
+    if (reference.length > 100) errs.reference = tx('La referencia no puede tener más de 100 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0 || exceeds) return
     const msg = tab === 'REIMBURSEMENT'
-      ? `¿Pagar el reembolso de ${fmt(amountNum)} a ${selectedReimbursement?.person?.name} con efectivo de la caja?`
+      ? tx('¿Pagar el reembolso de {0} a {1} con efectivo de la caja?', fmt(amountNum), selectedReimbursement?.person?.name)
       : tab === 'WITHDRAWAL'
-        ? `¿Registrar un retiro de ${fmt(amountNum)}?`
+        ? tx('¿Registrar un retiro de {0}?', fmt(amountNum))
         : tab === 'LOAN_OUT'
-          ? `¿Prestar ${fmt(amountNum)} a ${counterpartName}? Sale de esta caja, pero no cuenta como gasto.`
-          : `¿Registrar el gasto «${concept.trim()}» por ${fmt(amountNum)}?`
-    if (!(await confirmDialog(msg, { confirmText: tab === 'REIMBURSEMENT' ? 'Pagar reembolso' : 'Salida de efectivo' }))) return
+          ? tx('¿Prestar {0} a {1}? Sale de esta caja, pero no cuenta como gasto.', fmt(amountNum), counterpartName)
+          : tx('¿Registrar el gasto «{0}» por {1}?', concept.trim(), fmt(amountNum))
+    if (!(await confirmDialog(msg, { confirmText: tab === 'REIMBURSEMENT' ? tx('Pagar reembolso') : tx('Salida de efectivo') }))) return
     setLoading(true)
     try {
       const payload = tab === 'REIMBURSEMENT'
@@ -207,20 +208,20 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
             reference: reference.trim() || null, receiptPath: tab === 'LOAN_OUT' ? null : receiptPath || null,
           }
       await addCashCutMovement(cut.id, payload)
-      notify(tab === 'REIMBURSEMENT' ? 'Reembolso pagado' : tab === 'LOAN_OUT' ? 'Préstamo registrado' : 'Salida registrada', 'success')
+      notify(tab === 'REIMBURSEMENT' ? tx('Reembolso pagado') : tab === 'LOAN_OUT' ? tx('Préstamo registrado') : tx('Salida registrada'), 'success')
       onSaved()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo registrar la salida', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo registrar la salida'), 'error')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Modal title="Salida de efectivo" onClose={onClose} wide>
+    <Modal title={tx('Salida de efectivo')} onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         {tabs.length > 1 && (
-          <div role="tablist" aria-label="Tipo de salida" className="grid gap-1 p-1 bg-gray-100 rounded-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+          <div role="tablist" aria-label={tx('Tipo de salida')} className="grid gap-1 p-1 bg-gray-100 rounded-xl" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
             {tabs.map((t) => (
               <button
                 key={t.key} type="button" role="tab" aria-selected={tab === t.key}
@@ -236,62 +237,62 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
 
         {!blind && (
           <div className="flex justify-between items-center bg-gray-50 rounded-lg p-3">
-            <span className="text-sm text-gray-600">Disponible en caja ahora</span>
+            <span className="text-sm text-gray-600">{tx('Disponible en caja ahora')}</span>
             <span className="font-bold">{fmt(availableNum)}</span>
           </div>
         )}
         {blind && tab === 'EXPENSE' && (
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-amber-900">¿Alguien pagó con su propio dinero? Registra primero su aporte.</p>
-            <button type="button" className="btn-secondary text-sm" onClick={() => onNeedEntry({ concept: concept.trim() ? `Para ${concept.trim()}` : '' })}>Registrar aporte</button>
+            <p className="text-sm text-amber-900">{tx('¿Alguien pagó con su propio dinero? Registra primero su aporte.')}</p>
+            <button type="button" className="btn-secondary text-sm" onClick={() => onNeedEntry({ concept: concept.trim() ? tx('Para {0}', concept.trim()) : '' })}>{tx('Registrar aporte')}</button>
           </div>
         )}
 
         {tab === 'REIMBURSEMENT' ? (
           <>
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium text-gray-600 mb-1">Reembolsos pendientes</legend>
+              <legend className="text-xs font-medium text-gray-600 mb-1">{tx('Reembolsos pendientes')}</legend>
               {reimbursements.map((r) => (
                 <label key={r.id} className={`flex gap-3 items-start p-3 rounded-xl cursor-pointer ${r.id === reimbursementId ? 'border-2 border-purple-600 bg-purple-50' : 'border border-gray-200'}`}>
                   <input type="radio" name="reimbursement" className="mt-1 w-4 h-4" checked={r.id === reimbursementId} onChange={() => setReimbursementId(r.id)} />
                   <span className="flex-1">
                     <span className="flex justify-between gap-2 font-semibold text-sm"><span>{r.person?.name}</span><span>{fmt(r.amount)}</span></span>
                     {r.reason && <span className="block text-sm text-gray-600">{r.reason}</span>}
-                    <span className="block text-xs text-gray-500">{r.sourceCutId ? `Corte #${r.sourceCutId} · ` : ''}{fmtDate(r.createdAt)}</span>
+                    <span className="block text-xs text-gray-500">{r.sourceCutId ? tx('Corte #{0} · ', r.sourceCutId) : ''}{fmtDate(r.createdAt)}</span>
                   </span>
                 </label>
               ))}
               {errors.reimbursement && <p className="text-red-600 text-xs">{errors.reimbursement}</p>}
             </fieldset>
             <p className="text-sm text-purple-900 bg-purple-50 rounded-lg p-3">
-              Se paga completo ({fmt(selectedReimbursement?.amount)}) a {selectedReimbursement?.person?.name}. Al registrar, el reembolso pasa a <strong>Pagado</strong> y queda ligado a esta salida.
+             {tx('Se paga completo (')}{fmt(selectedReimbursement?.amount)}{tx(') a')}{' '}{selectedReimbursement?.person?.name}{tx('. Al registrar, el reembolso pasa a')}{' '}<strong>{tx('Pagado')}</strong>{' '}{tx('y queda ligado a esta salida.')}
             </p>
           </>
         ) : (
           <>
             {tab === 'EXPENSE' && (
               <div>
-                <label htmlFor="exit-concept" className="text-xs font-medium text-gray-600 block mb-1">Concepto <span className="text-red-500">*</span></label>
-                <input id="exit-concept" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder="Ej. Pago a proveedor de hielo" />
+                <label htmlFor="exit-concept" className="text-xs font-medium text-gray-600 block mb-1">{tx('Concepto')}{' '}<span className="text-red-500">*</span></label>
+                <input id="exit-concept" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={tx('Ej. Pago a proveedor de hielo')} />
                 {errors.concept && <p className="text-red-600 text-xs mt-1">{errors.concept}</p>}
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <AmountField id="exit-amount" label={tab === 'WITHDRAWAL' ? 'Monto a retirar ($)' : tab === 'LOAN_OUT' ? 'Monto a prestar ($)' : 'Monto ($)'} value={amount} onChange={setAmount} error={errors.amount} />
+              <AmountField id="exit-amount" label={tab === 'WITHDRAWAL' ? tx('Monto a retirar ($)') : tab === 'LOAN_OUT' ? tx('Monto a prestar ($)') : tx('Monto ($)')} value={amount} onChange={setAmount} error={errors.amount} />
               {tab === 'WITHDRAWAL' && (
-                <PersonSelect id="exit-person" label="¿Quién retira?" people={people} value={personId} onChange={setPersonId} />
+                <PersonSelect id="exit-person" label={tx('¿Quién retira?')} people={people} value={personId} onChange={setPersonId} />
               )}
               {tab === 'LOAN_OUT' && (
                 <RegisterSelect
-                  id="exit-counterpart" label="¿A qué caja?" registers={otherRegisters} value={counterpartId} error={errors.counterpart}
-                  onChange={(id) => { setCounterpartId(id); setConcept((c) => loanNote('Préstamo a ', c, otherRegisters, id)) }}
+                  id="exit-counterpart" label={tx('¿A qué caja?')} registers={otherRegisters} value={counterpartId} error={errors.counterpart}
+                  onChange={(id) => { setCounterpartId(id); setConcept((c) => loanNote(tx('Préstamo a '), c, otherRegisters, id)) }}
                 />
               )}
             </div>
             {tab === 'LOAN_OUT' && (
               <div>
-                <label htmlFor="exit-note" className="text-xs font-medium text-gray-600 block mb-1">Nota (opcional)</label>
-                <input id="exit-note" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder="Préstamo a Caja 2" />
+                <label htmlFor="exit-note" className="text-xs font-medium text-gray-600 block mb-1">{tx('Nota (opcional)')}</label>
+                <input id="exit-note" className="input" value={concept} onChange={(e) => setConcept(e.target.value)} placeholder={tx('Préstamo a Caja 2')} />
                 {errors.concept && <p className="text-red-600 text-xs mt-1">{errors.concept}</p>}
               </div>
             )}
@@ -303,8 +304,8 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
             )}
             {tab === 'WITHDRAWAL' && (
               <div>
-                <label htmlFor="exit-reference" className="text-xs font-medium text-gray-600 block mb-1">Referencia (opcional)</label>
-                <input id="exit-reference" className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Folio del depósito, número de sobre, etc." />
+                <label htmlFor="exit-reference" className="text-xs font-medium text-gray-600 block mb-1">{tx('Referencia (opcional)')}</label>
+                <input id="exit-reference" className="input" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={tx('Folio del depósito, número de sobre, etc.')} />
                 {errors.reference && <p className="text-red-600 text-xs mt-1">{errors.reference}</p>}
               </div>
             )}
@@ -313,16 +314,16 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
 
         {exceeds && (
           <div className="space-y-3">
-            <p className="text-sm text-red-700">Solo hay {fmt(availableNum)} en caja. No se puede sacar más efectivo del que hay.</p>
+            <p className="text-sm text-red-700">{tx('Solo hay')}{' '}{fmt(availableNum)}{' '}{tx('en caja. No se puede sacar más efectivo del que hay.')}</p>
             {tab === 'EXPENSE' && (
               <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
-                <p className="text-sm font-semibold text-amber-900">¿Alguien pagó con su propio dinero?</p>
-                <p className="text-sm text-amber-900">Registra primero la entrada de la diferencia; después podrás registrar esta salida completa.</p>
+                <p className="text-sm font-semibold text-amber-900">{tx('¿Alguien pagó con su propio dinero?')}</p>
+                <p className="text-sm text-amber-900">{tx('Registra primero la entrada de la diferencia; después podrás registrar esta salida completa.')}</p>
                 <button
                   type="button" className="btn-secondary text-sm"
-                  onClick={() => onNeedEntry({ amount: shortfall, concept: concept.trim() ? `Para ${concept.trim()}` : '' })}
+                  onClick={() => onNeedEntry({ amount: shortfall, concept: concept.trim() ? tx('Para {0}', concept.trim()) : '' })}
                 >
-                  Entrada de efectivo de {fmt(shortfall)}
+                 {tx('Entrada de efectivo de')}{' '}{fmt(shortfall)}
                 </button>
               </div>
             )}
@@ -331,24 +332,24 @@ export function ExitModal({ cut, available, blind = false, reimbursements, peopl
 
         {tab === 'WITHDRAWAL' && !blind && !exceeds && amountNum > 0 && (
           <p className="text-sm text-blue-900 bg-blue-50 rounded-lg p-3">
-            <strong>Un retiro no es un gasto:</strong> no baja la utilidad, solo saca efectivo de la caja. Quedarán {fmt(availableNum - amountNum)} en caja.
+            <strong>{tx('Un retiro no es un gasto:')}</strong>{' '}{tx('no baja la utilidad, solo saca efectivo de la caja. Quedarán')}{' '}{fmt(availableNum - amountNum)}{' '}{tx('en caja.')}
           </p>
         )}
 
         {tab === 'LOAN_OUT' && !exceeds && (
           <p className="text-sm text-blue-900 bg-blue-50 rounded-lg p-3">
-            <strong>Un préstamo no es un gasto:</strong> sale de esta caja pero el dinero sigue en la tienda.
-            {!blind && amountNum > 0 && ` Quedarán ${fmt(availableNum - amountNum)} en caja.`}
-            {' '}La otra caja registra su parte en <strong>Entrada de efectivo → De otra caja</strong>.
+            <strong>{tx('Un préstamo no es un gasto:')}</strong>{' '}{tx('sale de esta caja pero el dinero sigue en la tienda.')}
+            {!blind && amountNum > 0 && tx(' Quedarán {0} en caja.', fmt(availableNum - amountNum))}
+            {' '}{tx('La otra caja registra su parte en')}{' '}<strong>{tx('Entrada de efectivo → De otra caja')}</strong>.
           </p>
         )}
 
         {tab !== 'WITHDRAWAL' && tab !== 'LOAN_OUT' && <ReceiptInput value={receiptPath} onChange={setReceiptPath} />}
 
         <div className="flex gap-2 justify-end pt-1">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
           <button type="submit" className="btn-danger disabled:opacity-50 disabled:cursor-not-allowed" disabled={loading || exceeds}>
-            {loading ? '...' : tab === 'REIMBURSEMENT' ? `Pagar reembolso ${fmt(amountNum)}` : tab === 'WITHDRAWAL' ? 'Registrar retiro' : tab === 'LOAN_OUT' ? 'Prestar' : 'Salida de efectivo'}
+            {loading ? '...' : tab === 'REIMBURSEMENT' ? tx('Pagar reembolso {0}', fmt(amountNum)) : tab === 'WITHDRAWAL' ? tx('Registrar retiro') : tab === 'LOAN_OUT' ? tx('Prestar') : tx('Salida de efectivo')}
           </button>
         </div>
       </form>

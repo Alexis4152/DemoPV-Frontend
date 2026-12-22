@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getCashCutCancelledSales } from '../../api/cashCuts'
+import { tx } from '../../i18n'
 
-const METHOD = { CASH: 'Efectivo', CARD: 'Tarjeta', TRANSFER: 'Transferencia' }
+const METHOD = { CASH: tx('Efectivo'), CARD: tx('Tarjeta'), TRANSFER: tx('Transferencia') }
 
 /**
  * Ventas canceladas de un turno, con quién las canceló. `reloadKey` vuelve a pedirlas
@@ -30,11 +31,11 @@ export function cancelledToMovements(rows) {
     type: 'CANCELLED_SALE',
     createdAt: r.cancelledAt,
     concept: r.kind === 'DEPOSIT'
-      ? `Anticipo cancelado folio ${r.folio} · apartado #${r.apartadoFolio} · ${METHOD[r.paymentMethod] ?? r.paymentMethod}`
-      : `Venta cancelada folio ${r.folio} · ${METHOD[r.paymentMethod] ?? r.paymentMethod}`,
+      ? tx('Anticipo cancelado folio {0} · apartado #{1} · {2}', r.folio, r.apartadoFolio, METHOD[r.paymentMethod] ?? r.paymentMethod)
+      : tx('Venta cancelada folio {0} · {1}', r.folio, METHOD[r.paymentMethod] ?? r.paymentMethod),
     detail: r.paymentMethod === 'CASH'
-      ? 'Ya no cuenta en las ventas en efectivo del turno'
-      : 'No era efectivo: no cambia el efectivo esperado',
+      ? tx('Ya no cuenta en las ventas en efectivo del turno')
+      : tx('No era efectivo: no cambia el efectivo esperado'),
     registeredBy: r.cancelledByName ? { name: r.cancelledByName } : null,
     amount: Math.abs(Number(r.total ?? 0)),
     cashEffect: r.paymentMethod === 'CASH' ? -Number(r.total ?? 0) : 0,
@@ -50,11 +51,11 @@ export function CancelledByOtherNotice({ rows }) {
   const others = rows.filter((r) => r.byOther)
   if (others.length === 0) return null
   const byName = {}
-  others.forEach((r) => { byName[r.cancelledByName ?? 'Alguien más'] = (byName[r.cancelledByName ?? 'Alguien más'] ?? 0) + 1 })
-  const who = Object.entries(byName).map(([name, n]) => `${name} canceló ${n === 1 ? 'una venta' : `${n} ventas`}`).join('; ')
+  others.forEach((r) => { byName[r.cancelledByName ?? tx('Alguien más')] = (byName[r.cancelledByName ?? tx('Alguien más')] ?? 0) + 1 })
+  const who = Object.entries(byName).map(([name, n]) => tx('{0} canceló {1}', name, n === 1 ? tx('una venta') : tx('{0} ventas', n))).join('; ')
   return (
     <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-      {who} de este turno: aparecen en los movimientos como «Venta cancelada».
+      {who}{' '}{tx('de este turno: aparecen en los movimientos como «Venta cancelada».')}
     </p>
   )
 }

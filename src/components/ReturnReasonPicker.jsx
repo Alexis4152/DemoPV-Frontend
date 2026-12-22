@@ -1,4 +1,6 @@
-const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n ?? 0)
+import { tx, LOCALE } from '../i18n'
+
+const fmt = (n) => new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'MXN' }).format(n ?? 0)
 const round2 = (n) => Math.round(n * 100) / 100
 
 /**
@@ -51,18 +53,18 @@ export default function ReturnReasonPicker({ apartado, paid, paidOnAccount, canO
   )
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm space-y-2">
-      <p className="text-xs font-medium text-gray-600">¿Por qué lo regresa?</p>
-      {option('CHANGE_OF_MIND', 'Cambió de opinión',
+      <p className="text-xs font-medium text-gray-600">{tx('¿Por qué lo regresa?')}</p>
+      {option('CHANGE_OF_MIND', tx('Cambió de opinión'),
         pct == null
-          ? 'La tienda se queda con lo pagado a cuenta (anticipo y abonos): así lo decía el ticket de este apartado.'
-          : `La tienda retiene el ${Number(pct)} % del total del apartado (${fmt(Number(apartado.total) * Number(pct) / 100)}), sin pasar de lo pagado.`)}
+          ? tx('La tienda se queda con lo pagado a cuenta (anticipo y abonos): así lo decía el ticket de este apartado.')
+          : tx('La tienda retiene el {0} % del total del apartado ({1}), sin pasar de lo pagado.', Number(pct), fmt(Number(apartado.total) * Number(pct) / 100)))}
       {option('DEFECTIVE', 'Defectuoso o en mal estado',
-        `Se devuelve todo, sin retención. Solo administrador o supervisor, con motivo obligatorio.${canOverride ? '' : ' Pídele a uno que lo registre.'}`,
+        tx('Se devuelve todo, sin retención. Solo administrador o supervisor, con motivo obligatorio.{0}', canOverride ? '' : tx(' Pídele a uno que lo registre.')),
         !canOverride)}
       <p className="text-gray-800 border-t border-gray-200 pt-2">
-        Pagado: <strong>{fmt(paid)}</strong>
-        {!defective && <> · La tienda retiene <strong>{fmt(retained)}</strong></>}
-        {' '}· Se devuelven <strong>{fmt(back)}</strong>
+       {tx('Pagado:')}{' '}<strong>{fmt(paid)}</strong>
+        {!defective && <>{' '}{tx('· La tienda retiene')}{' '}<strong>{fmt(retained)}</strong></>}
+        {' '}{tx('· Se devuelven')}{' '}<strong>{fmt(back)}</strong>
       </p>
       {help && <p className="text-xs text-gray-500">{help}</p>}
     </div>

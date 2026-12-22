@@ -6,12 +6,13 @@ import { resolveMediaUrl } from '../../utils/media'
 import { AmountField, Modal, Pagination, ReceiptInput, SummaryRow, fmt, fmtDate, toAmount, MAX_AMOUNT } from './common'
 import useTableSort from '../../hooks/useTableSort'
 import SortableTh from '../../components/SortableTh'
+import { tx } from '../../i18n'
 
 export const SHORTAGE_METHOD_LABELS = {
-  CASH_REGISTER: 'Efectivo a la caja',
-  TRANSFER: 'Transferencia',
-  EXTERNAL_CASH: 'Efectivo al administrador',
-  PAYROLL: 'Descuento de nómina',
+  CASH_REGISTER: tx('Efectivo a la caja'),
+  TRANSFER: tx('Transferencia'),
+  EXTERNAL_CASH: tx('Efectivo al administrador'),
+  PAYROLL: tx('Descuento de nómina'),
 }
 
 /**
@@ -47,7 +48,7 @@ export default function ShortagesTab({ onChanged }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div role="tablist" className="flex gap-2">
-          {[{ key: false, label: 'Pendientes' }, { key: true, label: 'Pagados' }].map((t) => (
+          {[{ key: false, label: tx('Pendientes') }, { key: true, label: tx('Pagados') }].map((t) => (
             <button
               key={String(t.key)} role="tab" aria-selected={paid === t.key}
               className={`min-h-[40px] px-4 rounded-full text-sm font-semibold ${paid === t.key ? 'bg-purple-600 text-white' : 'bg-white border border-gray-300 text-gray-700'}`}
@@ -56,7 +57,7 @@ export default function ShortagesTab({ onChanged }) {
           ))}
         </div>
         <div className="card !py-3 !px-5">
-          <p className="text-sm text-gray-500">Total por cubrir</p>
+          <p className="text-sm text-gray-500">{tx('Total por cubrir')}</p>
           <p className="text-2xl font-bold text-red-700">{fmt(pendingTotal)}</p>
         </div>
       </div>
@@ -66,12 +67,12 @@ export default function ShortagesTab({ onChanged }) {
           <table className="w-full text-sm min-w-[960px]">
             <thead className="bg-gray-50">
               <tr>
-                <SortableTh label="Responsable" sortKey="person" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" align="left" />
-                <SortableTh label="Origen" sortKey="origin" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" align="left" />
-                <th className="px-4 py-2 font-medium text-gray-600 text-left">Motivo</th>
-                <SortableTh label="Faltante" sortKey="amount" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
-                <SortableTh label="Abonado" sortKey="paid" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
-                <th className="px-4 py-2 font-medium text-gray-600 text-right">Resta</th>
+                <SortableTh label={tx('Responsable')} sortKey="person" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" align="left" />
+                <SortableTh label={tx('Origen')} sortKey="origin" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-left" align="left" />
+                <th className="px-4 py-2 font-medium text-gray-600 text-left">{tx('Motivo')}</th>
+                <SortableTh label={tx('Faltante')} sortKey="amount" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
+                <SortableTh label={tx('Abonado')} sortKey="paid" sort={tableSort.sort} onSort={onSort} className="px-4 py-2 font-medium text-gray-600 text-right" align="right" />
+                <th className="px-4 py-2 font-medium text-gray-600 text-right">{tx('Resta')}</th>
                 <th className="px-4 py-2 font-medium text-gray-600 text-left"></th>
               </tr>
             </thead>
@@ -80,12 +81,12 @@ export default function ShortagesTab({ onChanged }) {
                 <tr key={s.id} className="align-top">
                   <td className="px-4 py-2 font-medium">
                     {s.person?.name}
-                    {s.status === 'PARTIAL' && <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">Con abonos</span>}
+                    {s.status === 'PARTIAL' && <span className="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">{tx('Con abonos')}</span>}
                   </td>
                   <td className="px-4 py-2">
-                    <span className="block text-xs font-semibold text-gray-600">{s.origin === 'CLOSE' ? 'Arqueo al cerrar' : 'Al recibir la caja'}</span>
-                    {s.registerName ?? 'Caja'}{s.sourceCutId ? ` · corte #${s.sourceCutId}` : ''}
-                    <div className="text-xs text-gray-500">{fmtDate(s.createdAt)} · registró {s.createdBy?.name ?? '—'}</div>
+                    <span className="block text-xs font-semibold text-gray-600">{s.origin === 'CLOSE' ? tx('Arqueo al cerrar') : tx('Al recibir la caja')}</span>
+                    {s.registerName ?? tx('Caja')}{s.sourceCutId ? tx(' · corte #{0}', s.sourceCutId) : ''}
+                    <div className="text-xs text-gray-500">{fmtDate(s.createdAt)}{' '}{tx('· registró')}{' '}{s.createdBy?.name ?? '—'}</div>
                   </td>
                   <td className="px-4 py-2 max-w-[220px]">{s.reason ?? '—'}</td>
                   <td className="px-4 py-2 text-right">{fmt(s.amount)}</td>
@@ -95,19 +96,19 @@ export default function ShortagesTab({ onChanged }) {
                     <div className="flex flex-wrap justify-end gap-2">
                       {s.status !== 'PAID' && (
                         <>
-                          <button className="btn-primary !py-1 !px-3 text-xs whitespace-nowrap" onClick={() => setPaying({ shortage: s, full: true })}>Pagar faltante</button>
-                          <button className="btn-secondary !py-1 !px-3 text-xs" onClick={() => setPaying({ shortage: s, full: false })}>Abonar</button>
+                          <button className="btn-primary !py-1 !px-3 text-xs whitespace-nowrap" onClick={() => setPaying({ shortage: s, full: true })}>{tx('Pagar faltante')}</button>
+                          <button className="btn-secondary !py-1 !px-3 text-xs" onClick={() => setPaying({ shortage: s, full: false })}>{tx('Abonar')}</button>
                         </>
                       )}
                       {Number(s.paidAmount) > 0 && (
-                        <button className="text-xs text-purple-700 hover:underline whitespace-nowrap" onClick={() => setHistory(s)}>Ver pagos</button>
+                        <button className="text-xs text-purple-700 hover:underline whitespace-nowrap" onClick={() => setHistory(s)}>{tx('Ver pagos')}</button>
                       )}
                     </div>
                   </td>
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">{paid ? 'Sin faltantes pagados' : 'No hay faltantes pendientes'}</td></tr>
+                <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">{paid ? tx('Sin faltantes pagados') : tx('No hay faltantes pendientes')}</td></tr>
               )}
             </tbody>
           </table>
@@ -118,7 +119,7 @@ export default function ShortagesTab({ onChanged }) {
         />
       </div>
       <p className="text-sm text-gray-500">
-        Los faltantes se generan al resolver una diferencia de entrega como «faltante confirmado» (pestaña Cajas). El pago puede entrar a una caja abierta — queda como entrada en ese corte — o cubrirse por fuera.
+       {tx('Los faltantes se generan al resolver una diferencia de entrega como «faltante confirmado» (pestaña Cajas). El pago puede entrar a una caja abierta — queda como entrada en ese corte — o cubrirse por fuera.')}
       </p>
 
       {paying && (
@@ -166,16 +167,16 @@ function PayShortageModal({ shortage, full, onClose, onPaid }) {
   async function handleSubmit(e) {
     e.preventDefault()
     const errs = {}
-    if (amountNum == null || amountNum <= 0) errs.amount = 'Captura un monto mayor a cero'
+    if (amountNum == null || amountNum <= 0) errs.amount = tx('Captura un monto mayor a cero')
     else if (amountNum > MAX_AMOUNT) errs.amount = ''
-    else if (amountNum > remaining) errs.amount = `No puede ser mayor a lo que resta (${fmt(remaining)})`
-    if (method === 'CASH_REGISTER' && !selectedCut) errs.cut = 'Elige la caja a la que entra el dinero'
-    if (reference.length > 100) errs.reference = 'La referencia no puede tener más de 100 caracteres'
+    else if (amountNum > remaining) errs.amount = tx('No puede ser mayor a lo que resta ({0})', fmt(remaining))
+    if (method === 'CASH_REGISTER' && !selectedCut) errs.cut = tx('Elige la caja a la que entra el dinero')
+    if (reference.length > 100) errs.reference = tx('La referencia no puede tener más de 100 caracteres')
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
-    const what = amountNum === remaining ? `el pago de ${fmt(amountNum)} (salda el faltante)` : `un abono de ${fmt(amountNum)}`
-    const where = method === 'CASH_REGISTER' ? ` que entra a ${selectedCut.registerName} (corte #${selectedCut.id})` : ` por ${SHORTAGE_METHOD_LABELS[method].toLowerCase()}`
-    if (!(await confirmDialog(`¿Registrar ${what} de ${shortage.person?.name}${where}?`, { confirmText: 'Registrar pago', danger: false }))) return
+    const what = amountNum === remaining ? tx('el pago de {0} (salda el faltante)', fmt(amountNum)) : tx('un abono de {0}', fmt(amountNum))
+    const where = method === 'CASH_REGISTER' ? tx(' que entra a {0} (corte #{1})', selectedCut.registerName, selectedCut.id) : tx(' por {0}', SHORTAGE_METHOD_LABELS[method].toLowerCase())
+    if (!(await confirmDialog(tx('¿Registrar {0} de {1}{2}?', what, shortage.person?.name, where), { confirmText: tx('Registrar pago'), danger: false }))) return
     setLoading(true)
     try {
       await payShortage(shortage.id, {
@@ -183,55 +184,55 @@ function PayShortageModal({ shortage, full, onClose, onPaid }) {
         cashCutId: method === 'CASH_REGISTER' ? selectedCut.id : null,
         reference: reference.trim() || null, receiptPath: receiptPath || null,
       })
-      notify(amountNum === remaining ? 'Faltante pagado' : 'Abono registrado', 'success')
+      notify(amountNum === remaining ? tx('Faltante pagado') : tx('Abono registrado'), 'success')
       onPaid()
     } catch (err) {
-      notify(err.response?.data?.message ?? 'No se pudo registrar el pago', 'error')
+      notify(err.response?.data?.message ?? tx('No se pudo registrar el pago'), 'error')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Modal title={full ? 'Pagar faltante' : 'Abonar al faltante'} subtitle={`${shortage.person?.name} · ${shortage.registerName ?? 'Caja'}${shortage.sourceCutId ? ` · corte #${shortage.sourceCutId}` : ''}`} onClose={onClose} wide>
+    <Modal title={full ? tx('Pagar faltante') : tx('Abonar al faltante')} subtitle={`${shortage.person?.name} · ${shortage.registerName ?? tx('Caja')}${shortage.sourceCutId ? tx(' · corte #{0}', shortage.sourceCutId) : ''}`} onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 text-sm">
-          <SummaryRow label="Faltante">{fmt(shortage.amount)}</SummaryRow>
-          <SummaryRow label="Ya abonado"><span className="text-green-700">{fmt(shortage.paidAmount)}</span></SummaryRow>
-          <div className="border-t border-gray-200 pt-1.5"><SummaryRow label="Resta" strong><span className="text-red-700">{fmt(remaining)}</span></SummaryRow></div>
+          <SummaryRow label={tx('Faltante')}>{fmt(shortage.amount)}</SummaryRow>
+          <SummaryRow label={tx('Ya abonado')}><span className="text-green-700">{fmt(shortage.paidAmount)}</span></SummaryRow>
+          <div className="border-t border-gray-200 pt-1.5"><SummaryRow label={tx('Resta')} strong><span className="text-red-700">{fmt(remaining)}</span></SummaryRow></div>
         </div>
 
-        <AmountField id="shortage-amount" label={full ? 'Monto a pagar ($)' : 'Monto del abono ($)'} value={amount} onChange={setAmount} error={errors.amount} readOnly={full} autoFocus={!full} />
+        <AmountField id="shortage-amount" label={full ? tx('Monto a pagar ($)') : tx('Monto del abono ($)')} value={amount} onChange={setAmount} error={errors.amount} readOnly={full} autoFocus={!full} />
         {!full && amountNum != null && amountNum > 0 && amountNum <= remaining && (
-          <p className="text-xs text-gray-500 -mt-2">Después de este abono restarán {fmt(remaining - amountNum)}.</p>
+          <p className="text-xs text-gray-500 -mt-2">{tx('Después de este abono restarán')}{' '}{fmt(remaining - amountNum)}.</p>
         )}
 
         <div>
-          <label htmlFor="shortage-method" className="text-xs font-medium text-gray-600 block mb-1">¿Cómo paga?</label>
+          <label htmlFor="shortage-method" className="text-xs font-medium text-gray-600 block mb-1">{tx('¿Cómo paga?')}</label>
           <select id="shortage-method" className="input" value={method} onChange={(e) => setMethod(e.target.value)}>
             {Object.entries(SHORTAGE_METHOD_LABELS).map(([k, v]) => (
-              <option key={k} value={k} disabled={k === 'CASH_REGISTER' && noOpenCuts}>{v}{k === 'CASH_REGISTER' && noOpenCuts ? ' (no hay cajas abiertas)' : ''}</option>
+              <option key={k} value={k} disabled={k === 'CASH_REGISTER' && noOpenCuts}>{v}{k === 'CASH_REGISTER' && noOpenCuts ? tx(' (no hay cajas abiertas)') : ''}</option>
             ))}
           </select>
         </div>
 
         {method === 'CASH_REGISTER' && (
           <div>
-            <label htmlFor="shortage-cut" className="text-xs font-medium text-gray-600 block mb-1">Caja a la que entra el dinero</label>
+            <label htmlFor="shortage-cut" className="text-xs font-medium text-gray-600 block mb-1">{tx('Caja a la que entra el dinero')}</label>
             <select id="shortage-cut" className="input" value={cutId ?? ''} onChange={(e) => setCutId(Number(e.target.value))}>
-              {(openCuts ?? []).map((c) => <option key={c.id} value={c.id}>{c.registerName} · corte #{c.id} de {c.userName}</option>)}
+              {(openCuts ?? []).map((c) => <option key={c.id} value={c.id}>{c.registerName}{' '}{tx('· corte #')}{c.id}{' '}{tx('de')}{' '}{c.userName}</option>)}
             </select>
             {errors.cut && <p className="text-red-600 text-xs mt-1">{errors.cut}</p>}
-            <p className="text-xs text-gray-500 mt-1">Se registra como entrada en ese corte y sube su efectivo esperado.</p>
+            <p className="text-xs text-gray-500 mt-1">{tx('Se registra como entrada en ese corte y sube su efectivo esperado.')}</p>
           </div>
         )}
 
         {method !== 'CASH_REGISTER' && (
           <>
             <div>
-              <label htmlFor="shortage-reference" className="text-xs font-medium text-gray-600 block mb-1">Referencia (opcional)</label>
+              <label htmlFor="shortage-reference" className="text-xs font-medium text-gray-600 block mb-1">{tx('Referencia (opcional)')}</label>
               <input id="shortage-reference" className="input" value={reference} onChange={(e) => setReference(e.target.value)}
-                placeholder={method === 'PAYROLL' ? 'Ej. Nómina 2ª quincena de octubre' : 'Folio, clave de rastreo, etc.'} />
+                placeholder={method === 'PAYROLL' ? tx('Ej. Nómina 2ª quincena de octubre') : tx('Folio, clave de rastreo, etc.')} />
               {errors.reference && <p className="text-red-600 text-xs mt-1">{errors.reference}</p>}
             </div>
             <ReceiptInput value={receiptPath} onChange={setReceiptPath} />
@@ -239,8 +240,8 @@ function PayShortageModal({ shortage, full, onClose, onPaid }) {
         )}
 
         <div className="flex gap-2 justify-end">
-          <button type="button" className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn-primary" disabled={loading || openCuts == null}>{loading ? '...' : 'Registrar pago'}</button>
+          <button type="button" className="btn-secondary" onClick={onClose}>{tx('Cancelar')}</button>
+          <button type="submit" className="btn-primary" disabled={loading || openCuts == null}>{loading ? '...' : tx('Registrar pago')}</button>
         </div>
       </form>
     </Modal>
@@ -255,20 +256,20 @@ function ShortagePaymentsModal({ shortage, onClose }) {
   }, [shortage.id])
 
   return (
-    <Modal title="Pagos del faltante" subtitle={`${shortage.person?.name} · faltante de ${fmt(shortage.amount)}`} onClose={onClose}>
-      {payments == null ? <p className="text-sm text-gray-400">Cargando…</p> : (
+    <Modal title={tx('Pagos del faltante')} subtitle={tx('{0} · faltante de {1}', shortage.person?.name, fmt(shortage.amount))} onClose={onClose}>
+      {payments == null ? <p className="text-sm text-gray-400">{tx('Cargando…')}</p> : (
         <ul className="divide-y divide-gray-100 text-sm">
           {payments.map((p) => (
             <li key={p.id} className="py-2 flex justify-between gap-3">
               <span>
-                <span className="block font-medium">{SHORTAGE_METHOD_LABELS[p.method]}{p.cashCutId ? ` · corte #${p.cashCutId}` : ''}</span>
-                <span className="block text-xs text-gray-500">{fmtDate(p.createdAt)} · registró {p.registeredBy?.name ?? '—'}{p.reference ? ` · ref. ${p.reference}` : ''}</span>
-                {p.receiptPath && <a className="text-xs text-purple-700 hover:underline" href={resolveMediaUrl(p.receiptPath)} target="_blank" rel="noopener noreferrer">Ver comprobante</a>}
+                <span className="block font-medium">{SHORTAGE_METHOD_LABELS[p.method]}{p.cashCutId ? tx(' · corte #{0}', p.cashCutId) : ''}</span>
+                <span className="block text-xs text-gray-500">{fmtDate(p.createdAt)}{' '}{tx('· registró')}{' '}{p.registeredBy?.name ?? '—'}{p.reference ? tx(' · ref. {0}', p.reference) : ''}</span>
+                {p.receiptPath && <a className="text-xs text-purple-700 hover:underline" href={resolveMediaUrl(p.receiptPath)} target="_blank" rel="noopener noreferrer">{tx('Ver comprobante')}</a>}
               </span>
               <span className="font-semibold text-green-700">{fmt(p.amount)}</span>
             </li>
           ))}
-          {payments.length === 0 && <li className="py-2 text-gray-400">Sin pagos</li>}
+          {payments.length === 0 && <li className="py-2 text-gray-400">{tx('Sin pagos')}</li>}
         </ul>
       )}
     </Modal>

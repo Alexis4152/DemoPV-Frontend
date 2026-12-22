@@ -1,3 +1,5 @@
+import { tx } from '../i18n'
+
 /**
  * Temas de temporada del Login (uno por mes, siempre sobre la identidad azul Nexora).
  *
@@ -76,40 +78,40 @@ export const PLAIN_THEME = { month: 0, plain: true, ink: '#1d4ed8' }
 export function getMonthTheme(month, year) {
   const S = SHAPES
   const themes = {
-    1: { tag: 'DÍA DE REYES', title: 'Feliz Día de Reyes', sub: '6 de enero', ink: '#b45309', glow: 'rgba(251,191,36,.16)',
+    1: { tag: tx('DÍA DE REYES'), title: tx('Feliz Día de Reyes'), sub: tx('6 de enero'), ink: '#b45309', glow: 'rgba(251,191,36,.16)',
       particles: { shapes: [S.star], colors: ['#fcd34d', '#fde68a', '#ffffff'], min: 6, max: 12, count: 32 },
       hang: { shapes: [S.crown, S.star, S.star], colors: ['#fbbf24', '#fde68a', '#f59e0b'] }, icon: ICONS.crown },
-    2: { tag: 'AMOR Y AMISTAD', title: 'Feliz Día del Amor y la Amistad', sub: '14 de febrero', ink: '#be185d', glow: 'rgba(236,72,153,.18)',
+    2: { tag: tx('AMOR Y AMISTAD'), title: tx('Feliz Día del Amor y la Amistad'), sub: tx('14 de febrero'), ink: '#be185d', glow: 'rgba(236,72,153,.18)',
       particles: { shapes: [S.heart], colors: ['#f472b6', '#fb7185', '#fbcfe8'], min: 8, max: 15, count: 30 },
       hang: { shapes: [S.heart], colors: ['#ec4899', '#f472b6', '#fda4af'], shine: true }, icon: ICONS.heart },
-    3: { tag: 'PRIMAVERA', title: '¡Llegó la primavera!', sub: '20 de marzo', ink: '#6d28d9', glow: 'rgba(139,92,246,.2)',
+    3: { tag: tx('PRIMAVERA'), title: tx('¡Llegó la primavera!'), sub: tx('20 de marzo'), ink: '#6d28d9', glow: 'rgba(139,92,246,.2)',
       particles: { shapes: [S.petal], colors: ['#a78bfa', '#c4b5fd', '#ddd6fe'], min: 8, max: 14, count: 36 },
       hang: { shapes: [S.flower], colors: ['#8b5cf6', '#c4b5fd', '#a78bfa'] }, icon: ICONS.flower },
-    4: { tag: 'DÍA DEL NIÑO', title: '¡Feliz Día del Niño!', sub: '30 de abril', ink: '#0e7490', glow: 'rgba(6,182,212,.18)',
+    4: { tag: tx('DÍA DEL NIÑO'), title: tx('¡Feliz Día del Niño!'), sub: tx('30 de abril'), ink: '#0e7490', glow: 'rgba(6,182,212,.18)',
       particles: { shapes: [S.bit], colors: ['#f472b6', '#facc15', '#34d399', '#60a5fa', '#f97316'], min: 6, max: 11, count: 40 },
       hang: { shapes: [S.balloon], colors: ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#f97316'], shine: true }, icon: ICONS.kite },
-    5: { tag: 'DÍA DE LAS MADRES', title: 'Feliz Día de las Madres', sub: '10 de mayo', ink: '#be123c', glow: 'rgba(244,63,94,.18)',
+    5: { tag: tx('DÍA DE LAS MADRES'), title: tx('Feliz Día de las Madres'), sub: tx('10 de mayo'), ink: '#be123c', glow: 'rgba(244,63,94,.18)',
       particles: { shapes: [S.petal], colors: ['#fb7185', '#fda4af', '#ffe4e6'], min: 8, max: 14, count: 36 },
       hang: { shapes: [S.flower, S.heart], colors: ['#fb7185', '#f43f5e', '#fecdd3'] }, icon: ICONS.heart },
-    6: { tag: 'DÍA DEL PADRE', title: 'Feliz Día del Padre', sub: `${fathersDay(year)} de junio`, ink: '#1e40af', glow: 'rgba(96,165,250,.18)',
+    6: { tag: tx('DÍA DEL PADRE'), title: tx('Feliz Día del Padre'), sub: tx('{0} de junio', fathersDay(year)), ink: '#1e40af', glow: 'rgba(96,165,250,.18)',
       particles: { shapes: [S.star, S.bit], colors: ['#93c5fd', '#cbd5e1', '#60a5fa'], min: 5, max: 10, count: 32 },
       hang: { shapes: [S.tie, S.star, S.tie], colors: ['#3b82f6', '#cbd5e1', '#1d4ed8'] }, icon: ICONS.tie },
-    7: { tag: 'VACACIONES', title: '¡Felices vacaciones!', sub: 'Temporada de verano', ink: '#0369a1', glow: 'rgba(56,189,248,.2)',
+    7: { tag: tx('VACACIONES'), title: tx('¡Felices vacaciones!'), sub: tx('Temporada de verano'), ink: '#0369a1', glow: 'rgba(56,189,248,.2)',
       particles: { shapes: [S.circle], colors: ['#bae6fd', '#e0f2fe', '#ffffff'], min: 4, max: 9, count: 36 },
       hang: { shapes: [S.star], colors: ['#fb923c', '#fdba74', '#fbbf24'] }, icon: ICONS.sun },
-    8: { tag: 'REGRESO A CLASES', title: 'Regreso a clases', sub: 'Temporada escolar', ink: '#a16207', glow: 'rgba(250,204,21,.14)',
+    8: { tag: tx('REGRESO A CLASES'), title: tx('Regreso a clases'), sub: tx('Temporada escolar'), ink: '#a16207', glow: 'rgba(250,204,21,.14)',
       particles: { shapes: [S.bit], colors: ['#fde047', '#ffffff', '#93c5fd'], min: 5, max: 9, count: 36 },
       hang: { shapes: [S.pencil], colors: ['#facc15', '#f97316', '#60a5fa'] }, icon: ICONS.book },
-    9: { tag: 'FIESTAS PATRIAS', title: '¡Viva México!', sub: '15 y 16 de septiembre', ink: '#15803d', glow: 'rgba(34,197,94,.15)',
+    9: { tag: tx('FIESTAS PATRIAS'), title: tx('¡Viva México!'), sub: tx('15 y 16 de septiembre'), ink: '#15803d', glow: 'rgba(34,197,94,.15)',
       particles: { shapes: [S.bit], colors: ['#22c55e', '#ffffff', '#ef4444'], min: 6, max: 10, count: 36 },
       picado: ['#16a34a', '#f8fafc', '#dc2626'], icon: ICONS.bell },
-    10: { tag: 'HALLOWEEN', title: 'Feliz Halloween', sub: '31 de octubre', ink: '#c2410c', glow: 'rgba(249,115,22,.16)',
+    10: { tag: tx('HALLOWEEN'), title: tx('Feliz Halloween'), sub: tx('31 de octubre'), ink: '#c2410c', glow: 'rgba(249,115,22,.16)',
       particles: { shapes: [S.bat], colors: ['#a78bfa', '#94a3b8', '#c4b5fd'], min: 12, max: 22, count: 18 },
       hang: { shapes: [S.pumpkin], colors: ['#f97316', '#fb923c', '#ea580c'] }, icon: ICONS.moon },
-    11: { tag: 'DÍA DE MUERTOS', title: 'Día de Muertos', sub: '1 y 2 de noviembre', ink: '#c2410c', glow: 'rgba(249,115,22,.16)',
+    11: { tag: tx('DÍA DE MUERTOS'), title: tx('Día de Muertos'), sub: tx('1 y 2 de noviembre'), ink: '#c2410c', glow: 'rgba(249,115,22,.16)',
       particles: { shapes: [S.petal], colors: ['#f97316', '#fb923c', '#facc15'], min: 7, max: 13, count: 36 },
       picado: ['#f97316', '#ec4899', '#a855f7', '#facc15', '#22c55e'], icon: ICONS.flame },
-    12: { tag: 'NAVIDAD', title: 'Felices fiestas', sub: `Temporada navideña ${year}`, ink: '#1d4ed8', glow: 'rgba(29,99,240,.18)',
+    12: { tag: tx('NAVIDAD'), title: tx('Felices fiestas'), sub: tx('Temporada navideña {0}', year), ink: '#1d4ed8', glow: 'rgba(29,99,240,.18)',
       particles: { shapes: [S.circle], colors: ['#ffffff'], min: 2, max: 6, count: 50 },
       hang: { shapes: [S.circle], colors: ['#1d63f0', '#cbd5e1', '#fbbf24', '#cbd5e1', '#3b82f6', '#fbbf24'], shine: true }, icon: ICONS.gift },
   }

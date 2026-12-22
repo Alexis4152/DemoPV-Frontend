@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useNotify } from '../context/NotifyContext'
 import { EyeIcon, EyeOffIcon } from '../components/icons'
 import logo from '../assets/logo.png'
+import { tx } from '../i18n'
 
 /**
  * Pantalla obligatoria "Cambia tu contraseña" — a diferencia de `ResetPassword.jsx`
@@ -41,17 +42,17 @@ export default function ChangePasswordRequired() {
     // único que valida antes de mandar la solicitud. Mismo límite que ChangePasswordRequest
     // en el backend (6-72 caracteres, 72 por el truncado silencioso de BCrypt).
     const errors = {}
-    if (!currentPassword) errors.currentPassword = 'La contraseña temporal es obligatoria'
-    if (!newPassword) errors.newPassword = 'La contraseña es obligatoria'
-    else if (newPassword.length < 6) errors.newPassword = 'La contraseña debe tener al menos 6 caracteres'
-    else if (newPassword.length > 72) errors.newPassword = 'La contraseña no puede tener más de 72 caracteres'
-    else if (newPassword === currentPassword) errors.newPassword = 'La nueva contraseña debe ser distinta a la temporal'
-    if (!confirmPassword) errors.confirmPassword = 'Confirma la contraseña'
-    else if (newPassword && !errors.newPassword && confirmPassword !== newPassword) errors.confirmPassword = 'Las contraseñas no coinciden'
+    if (!currentPassword) errors.currentPassword = tx('La contraseña temporal es obligatoria')
+    if (!newPassword) errors.newPassword = tx('La contraseña es obligatoria')
+    else if (newPassword.length < 6) errors.newPassword = tx('La contraseña debe tener al menos 6 caracteres')
+    else if (newPassword.length > 72) errors.newPassword = tx('La contraseña no puede tener más de 72 caracteres')
+    else if (newPassword === currentPassword) errors.newPassword = tx('La nueva contraseña debe ser distinta a la temporal')
+    if (!confirmPassword) errors.confirmPassword = tx('Confirma la contraseña')
+    else if (newPassword && !errors.newPassword && confirmPassword !== newPassword) errors.confirmPassword = tx('Las contraseñas no coinciden')
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
       setError('')
-      notify('Revisa los campos marcados en rojo', 'error')
+      notify(tx('Revisa los campos marcados en rojo'), 'error')
       return
     }
     setFieldErrors({})
@@ -62,7 +63,7 @@ export default function ChangePasswordRequired() {
       clearMustChangePassword()
       navigate('/')
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo cambiar la contraseña')
+      setError(err.response?.data?.message || tx('No se pudo cambiar la contraseña'))
     } finally {
       setLoading(false)
     }
@@ -78,22 +79,22 @@ export default function ChangePasswordRequired() {
       />
       <div className="bg-white rounded-2xl shadow-2xl shadow-[#155dea]/30 w-full max-w-md p-6 sm:p-8 relative z-10">
         <div className="text-center mb-8">
-          <img src={logo} alt="Nexora Systems" className="w-24 h-24 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
-          <h1 className="text-2xl font-bold text-gray-900">Cambia tu contraseña</h1>
+          <img src={logo} alt={tx('Nexora Systems')} className="w-24 h-24 rounded-full mx-auto mb-3 shadow-[0_0_24px_rgba(43,132,245,0.5)]" />
+          <h1 className="text-2xl font-bold text-gray-900">{tx('Cambia tu contraseña')}</h1>
           <p className="text-gray-500 text-sm mt-1">
-            {user?.name ? `Hola ${user.name}, por` : 'Por'} seguridad, antes de continuar elige una contraseña propia distinta a la temporal que recibiste por correo.
+            {user?.name ? tx('Hola {0}, por', user.name) : tx('Por')}{' '}{tx('seguridad, antes de continuar elige una contraseña propia distinta a la temporal que recibiste por correo.')}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Contraseña temporal</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Contraseña temporal')}</label>
             {/* Sin required/minLength nativos a propósito (ver handleSubmit). */}
             <div className="relative">
               <input
                 type={showCurrent ? 'text' : 'password'}
                 className="input pr-10"
-                placeholder="La que recibiste por correo"
+                placeholder={tx('La que recibiste por correo')}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
               />
@@ -102,7 +103,7 @@ export default function ChangePasswordRequired() {
                 tabIndex={-1}
                 onClick={() => setShowCurrent((v) => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                aria-label={showCurrent ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-label={showCurrent ? tx('Ocultar contraseña') : tx('Mostrar contraseña')}
               >
                 {showCurrent ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
               </button>
@@ -110,7 +111,7 @@ export default function ChangePasswordRequired() {
             {fieldErrors.currentPassword && <p className="text-red-600 text-xs mt-1">{fieldErrors.currentPassword}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Nueva contraseña</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Nueva contraseña')}</label>
             <div className="relative">
               <input
                 type={showNew ? 'text' : 'password'}
@@ -124,7 +125,7 @@ export default function ChangePasswordRequired() {
                 tabIndex={-1}
                 onClick={() => setShowNew((v) => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                aria-label={showNew ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-label={showNew ? tx('Ocultar contraseña') : tx('Mostrar contraseña')}
               >
                 {showNew ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
               </button>
@@ -132,7 +133,7 @@ export default function ChangePasswordRequired() {
             {fieldErrors.newPassword && <p className="text-red-600 text-xs mt-1">{fieldErrors.newPassword}</p>}
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirmar contraseña</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{tx('Confirmar contraseña')}</label>
             <div className="relative">
               <input
                 type={showConfirm ? 'text' : 'password'}
@@ -146,7 +147,7 @@ export default function ChangePasswordRequired() {
                 tabIndex={-1}
                 onClick={() => setShowConfirm((v) => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                aria-label={showConfirm ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-label={showConfirm ? tx('Ocultar contraseña') : tx('Mostrar contraseña')}
               >
                 {showConfirm ? <EyeOffIcon className="w-5 h-5" /> : <EyeIcon className="w-5 h-5" />}
               </button>
@@ -161,10 +162,10 @@ export default function ChangePasswordRequired() {
           )}
 
           <button type="submit" className="btn-primary w-full py-3" disabled={loading}>
-            {loading ? 'Guardando...' : 'Cambiar contraseña y continuar'}
+            {loading ? tx('Guardando...') : tx('Cambiar contraseña y continuar')}
           </button>
           <button type="button" className="w-full text-sm text-gray-400 hover:text-gray-600" onClick={logout}>
-            Cerrar sesión
+           {tx('Cerrar sesión')}
           </button>
         </form>
       </div>

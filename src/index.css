@@ -18,6 +18,20 @@
   --brand-900: 8 36 99;
   --brand-sidebar: #050b18;
   --brand-sidebar-border: #0d1b3d;
+
+  /* Gris de Tailwind (mismos valores que el default): tailwind.config.js lo lee de aquí para
+     poder invertirlo en modo oscuro (bloque .dark al final del archivo). */
+  --gray-50: 249 250 251;
+  --gray-100: 243 244 246;
+  --gray-200: 229 231 235;
+  --gray-300: 209 213 219;
+  --gray-400: 156 163 175;
+  --gray-500: 107 114 128;
+  --gray-600: 75 85 99;
+  --gray-700: 55 65 81;
+  --gray-800: 31 41 55;
+  --gray-900: 17 24 39;
+  --gray-950: 3 7 18;
 }
 
 @keyframes toast-in {
@@ -133,3 +147,153 @@
 @media (prefers-reduced-motion: reduce) {
   .login-print, .login-fall, .login-swing, .login-float, .login-live { animation: none; }
 }
+
+/* ======================= Modo oscuro (igual que NexGym, con más contraste) =======================
+   La clase .dark la pone ThemeContext en <html> SOLO mientras se está dentro del sistema (Layout):
+   login, apartar en línea, ARCO y aviso de privacidad siempre se ven claros.
+   En vez de agregar dark: a cada clase, el gris se invierte por variables y aquí se ajustan las
+   superficies blancas y los chips de color (fondos -50/-100, textos -700...). El color de marca de
+   cada tienda (purple-* en tailwind.config.js) sigue siendo el suyo: solo se aclara para leerse. */
+.dark {
+  --tooltip-bg: 15 18 30;
+  color-scheme: dark;
+  /* Superficies un tono arriba del fondo y textos secundarios más claros que en el gym, para que
+     el gris de apoyo (text-gray-400/500) se lea bien sobre oscuro (contraste mayor a 5:1). */
+  --gray-50: 20 24 38;      /* zonas hundidas, encabezados de tabla */
+  --gray-100: 27 32 48;     /* hover, chips neutros */
+  --gray-200: 40 46 66;     /* bordes */
+  --gray-300: 58 66 90;     /* bordes de inputs */
+  --gray-400: 130 142 163;  /* texto terciario, placeholders */
+  --gray-500: 158 170 189;  /* texto secundario */
+  --gray-600: 184 194 210;
+  --gray-700: 207 215 227;
+  --gray-800: 226 232 240;
+  --gray-900: 241 245 249;
+  --gray-950: 248 250 252;
+}
+.dark body,
+.dark .bg-purple-50\/40 {
+  background-color: rgb(8 10 18);
+  color: rgb(var(--gray-900));
+}
+/* Tarjetas, modales y botones secundarios (las imágenes con fondo blanco, como logos, se quedan). */
+.dark .bg-white:not(img),
+.dark .card,
+.dark .btn-secondary {
+  background-color: rgb(15 18 30);
+}
+.dark .hover\:bg-white:hover:not(img) { background-color: rgb(27 32 48); }
+.dark .btn-secondary:hover { background-color: rgb(27 32 48); }
+.dark .bg-white\/80:not(img), .dark .bg-white\/90:not(img), .dark .bg-white\/95:not(img) {
+  background-color: rgb(15 18 30 / 0.92);
+}
+.dark .card { border-color: rgb(255 255 255 / 0.08); }
+.dark .input, .dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), .dark select, .dark textarea {
+  background-color: rgb(10 12 22);
+}
+.dark .input::placeholder, .dark input::placeholder, .dark textarea::placeholder { color: rgb(var(--gray-400)); }
+.dark .shadow-sm, .dark .shadow, .dark .shadow-md, .dark .shadow-lg, .dark .shadow-xl, .dark .shadow-2xl {
+  --tw-shadow-color: rgb(0 0 0 / 0.5);
+}
+.dark select option, .dark select optgroup { background-color: rgb(20 24 38); color: rgb(226 232 240); }
+/* Fondos oscuros con texto blanco (tooltips, etiquetas): con el gris invertido quedarían claros. */
+.dark .bg-gray-600, .dark .bg-gray-700, .dark .bg-gray-800, .dark .bg-gray-900 { background-color: rgb(48 55 78); }
+/* Velo de los modales un poco más denso para separar el modal del fondo oscuro. */
+.dark .bg-black\/40 { background-color: rgb(0 0 0 / 0.6); }
+/* Chips y avisos de color: fondo translúcido y texto claro para que se lean sobre oscuro. */
+.dark .bg-red-50, .dark .hover\:bg-red-50:hover { background-color: theme('colors.red.500 / 10%'); }
+.dark .bg-red-100, .dark .hover\:bg-red-100:hover { background-color: theme('colors.red.500 / 18%'); }
+.dark .bg-red-200 { background-color: theme('colors.red.500 / 28%'); }
+.dark .text-red-600, .dark .hover\:text-red-600:hover { color: theme('colors.red.400'); }
+.dark .text-red-700, .dark .text-red-800, .dark .text-red-900, .dark .hover\:text-red-700:hover, .dark .hover\:text-red-800:hover { color: theme('colors.red.300'); }
+.dark .border-red-100 { border-color: theme('colors.red.500 / 20%'); }
+.dark .border-red-200 { border-color: theme('colors.red.500 / 32%'); }
+.dark .border-red-300 { border-color: theme('colors.red.500 / 45%'); }
+.dark .bg-green-50, .dark .hover\:bg-green-50:hover { background-color: theme('colors.green.500 / 10%'); }
+.dark .bg-green-100, .dark .hover\:bg-green-100:hover { background-color: theme('colors.green.500 / 18%'); }
+.dark .bg-green-200 { background-color: theme('colors.green.500 / 28%'); }
+.dark .text-green-600, .dark .hover\:text-green-600:hover { color: theme('colors.green.400'); }
+.dark .text-green-700, .dark .text-green-800, .dark .text-green-900, .dark .hover\:text-green-700:hover, .dark .hover\:text-green-800:hover { color: theme('colors.green.300'); }
+.dark .border-green-100 { border-color: theme('colors.green.500 / 20%'); }
+.dark .border-green-200 { border-color: theme('colors.green.500 / 32%'); }
+.dark .border-green-300 { border-color: theme('colors.green.500 / 45%'); }
+.dark .bg-emerald-50, .dark .hover\:bg-emerald-50:hover { background-color: theme('colors.emerald.500 / 10%'); }
+.dark .bg-emerald-100, .dark .hover\:bg-emerald-100:hover { background-color: theme('colors.emerald.500 / 18%'); }
+.dark .bg-emerald-200 { background-color: theme('colors.emerald.500 / 28%'); }
+.dark .text-emerald-600, .dark .hover\:text-emerald-600:hover { color: theme('colors.emerald.400'); }
+.dark .text-emerald-700, .dark .text-emerald-800, .dark .text-emerald-900, .dark .hover\:text-emerald-700:hover, .dark .hover\:text-emerald-800:hover { color: theme('colors.emerald.300'); }
+.dark .border-emerald-100 { border-color: theme('colors.emerald.500 / 20%'); }
+.dark .border-emerald-200 { border-color: theme('colors.emerald.500 / 32%'); }
+.dark .border-emerald-300 { border-color: theme('colors.emerald.500 / 45%'); }
+.dark .bg-amber-50, .dark .hover\:bg-amber-50:hover { background-color: theme('colors.amber.500 / 10%'); }
+.dark .bg-amber-100, .dark .hover\:bg-amber-100:hover { background-color: theme('colors.amber.500 / 18%'); }
+.dark .bg-amber-200 { background-color: theme('colors.amber.500 / 28%'); }
+.dark .text-amber-600, .dark .hover\:text-amber-600:hover { color: theme('colors.amber.400'); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900, .dark .hover\:text-amber-700:hover, .dark .hover\:text-amber-800:hover { color: theme('colors.amber.300'); }
+.dark .border-amber-100 { border-color: theme('colors.amber.500 / 20%'); }
+.dark .border-amber-200 { border-color: theme('colors.amber.500 / 32%'); }
+.dark .border-amber-300 { border-color: theme('colors.amber.500 / 45%'); }
+.dark .bg-yellow-50, .dark .hover\:bg-yellow-50:hover { background-color: theme('colors.yellow.500 / 10%'); }
+.dark .bg-yellow-100, .dark .hover\:bg-yellow-100:hover { background-color: theme('colors.yellow.500 / 18%'); }
+.dark .bg-yellow-200 { background-color: theme('colors.yellow.500 / 28%'); }
+.dark .text-yellow-600, .dark .hover\:text-yellow-600:hover { color: theme('colors.yellow.400'); }
+.dark .text-yellow-700, .dark .text-yellow-800, .dark .text-yellow-900, .dark .hover\:text-yellow-700:hover, .dark .hover\:text-yellow-800:hover { color: theme('colors.yellow.300'); }
+.dark .border-yellow-100 { border-color: theme('colors.yellow.500 / 20%'); }
+.dark .border-yellow-200 { border-color: theme('colors.yellow.500 / 32%'); }
+.dark .border-yellow-300 { border-color: theme('colors.yellow.500 / 45%'); }
+.dark .bg-orange-50, .dark .hover\:bg-orange-50:hover { background-color: theme('colors.orange.500 / 10%'); }
+.dark .bg-orange-100, .dark .hover\:bg-orange-100:hover { background-color: theme('colors.orange.500 / 18%'); }
+.dark .bg-orange-200 { background-color: theme('colors.orange.500 / 28%'); }
+.dark .text-orange-600, .dark .hover\:text-orange-600:hover { color: theme('colors.orange.400'); }
+.dark .text-orange-700, .dark .text-orange-800, .dark .text-orange-900, .dark .hover\:text-orange-700:hover, .dark .hover\:text-orange-800:hover { color: theme('colors.orange.300'); }
+.dark .border-orange-100 { border-color: theme('colors.orange.500 / 20%'); }
+.dark .border-orange-200 { border-color: theme('colors.orange.500 / 32%'); }
+.dark .border-orange-300 { border-color: theme('colors.orange.500 / 45%'); }
+.dark .bg-blue-50, .dark .hover\:bg-blue-50:hover { background-color: theme('colors.blue.500 / 10%'); }
+.dark .bg-blue-100, .dark .hover\:bg-blue-100:hover { background-color: theme('colors.blue.500 / 18%'); }
+.dark .bg-blue-200 { background-color: theme('colors.blue.500 / 28%'); }
+.dark .text-blue-600, .dark .hover\:text-blue-600:hover { color: theme('colors.blue.400'); }
+.dark .text-blue-700, .dark .text-blue-800, .dark .text-blue-900, .dark .hover\:text-blue-700:hover, .dark .hover\:text-blue-800:hover { color: theme('colors.blue.300'); }
+.dark .border-blue-100 { border-color: theme('colors.blue.500 / 20%'); }
+.dark .border-blue-200 { border-color: theme('colors.blue.500 / 32%'); }
+.dark .border-blue-300 { border-color: theme('colors.blue.500 / 45%'); }
+.dark .bg-sky-50, .dark .hover\:bg-sky-50:hover { background-color: theme('colors.sky.500 / 10%'); }
+.dark .bg-sky-100, .dark .hover\:bg-sky-100:hover { background-color: theme('colors.sky.500 / 18%'); }
+.dark .bg-sky-200 { background-color: theme('colors.sky.500 / 28%'); }
+.dark .text-sky-600, .dark .hover\:text-sky-600:hover { color: theme('colors.sky.400'); }
+.dark .text-sky-700, .dark .text-sky-800, .dark .text-sky-900, .dark .hover\:text-sky-700:hover, .dark .hover\:text-sky-800:hover { color: theme('colors.sky.300'); }
+.dark .border-sky-100 { border-color: theme('colors.sky.500 / 20%'); }
+.dark .border-sky-200 { border-color: theme('colors.sky.500 / 32%'); }
+.dark .border-sky-300 { border-color: theme('colors.sky.500 / 45%'); }
+.dark .bg-teal-50, .dark .hover\:bg-teal-50:hover { background-color: theme('colors.teal.500 / 10%'); }
+.dark .bg-teal-100, .dark .hover\:bg-teal-100:hover { background-color: theme('colors.teal.500 / 18%'); }
+.dark .bg-teal-200 { background-color: theme('colors.teal.500 / 28%'); }
+.dark .text-teal-600, .dark .hover\:text-teal-600:hover { color: theme('colors.teal.400'); }
+.dark .text-teal-700, .dark .text-teal-800, .dark .text-teal-900, .dark .hover\:text-teal-700:hover, .dark .hover\:text-teal-800:hover { color: theme('colors.teal.300'); }
+.dark .border-teal-100 { border-color: theme('colors.teal.500 / 20%'); }
+.dark .border-teal-200 { border-color: theme('colors.teal.500 / 32%'); }
+.dark .border-teal-300 { border-color: theme('colors.teal.500 / 45%'); }
+.dark .bg-purple-50, .dark .hover\:bg-purple-50:hover { background-color: rgb(var(--brand-500) / 0.1); }
+.dark .bg-purple-100, .dark .hover\:bg-purple-100:hover { background-color: rgb(var(--brand-500) / 0.18); }
+.dark .bg-purple-200 { background-color: rgb(var(--brand-500) / 0.28); }
+.dark .text-purple-600, .dark .hover\:text-purple-600:hover { color: rgb(var(--brand-400)); }
+.dark .text-purple-700, .dark .text-purple-800, .dark .text-purple-900, .dark .hover\:text-purple-700:hover, .dark .hover\:text-purple-800:hover { color: rgb(var(--brand-300)); }
+.dark .border-purple-100 { border-color: rgb(var(--brand-500) / 0.2); }
+.dark .border-purple-200 { border-color: rgb(var(--brand-500) / 0.32); }
+.dark .border-purple-300 { border-color: rgb(var(--brand-500) / 0.45); }
+.dark .bg-primary-50, .dark .hover\:bg-primary-50:hover { background-color: rgb(var(--brand-500) / 0.1); }
+.dark .bg-primary-100, .dark .hover\:bg-primary-100:hover { background-color: rgb(var(--brand-500) / 0.18); }
+.dark .bg-primary-200 { background-color: rgb(var(--brand-500) / 0.28); }
+.dark .text-primary-600, .dark .hover\:text-primary-600:hover { color: rgb(var(--brand-400)); }
+.dark .text-primary-700, .dark .text-primary-800, .dark .text-primary-900, .dark .hover\:text-primary-700:hover, .dark .hover\:text-primary-800:hover { color: rgb(var(--brand-300)); }
+.dark .border-primary-100 { border-color: rgb(var(--brand-500) / 0.2); }
+.dark .border-primary-200 { border-color: rgb(var(--brand-500) / 0.32); }
+.dark .border-primary-300 { border-color: rgb(var(--brand-500) / 0.45); }
+
+/* Tintes suaves con opacidad (columnas resaltadas, filas seleccionadas) */
+.dark .bg-purple-50\/30 { background-color: rgb(var(--brand-500) / 0.05); }
+.dark .bg-purple-50\/50, .dark .bg-purple-50\/60 { background-color: rgb(var(--brand-500) / 0.09); }
+.dark .hover\:bg-purple-50\/40:hover { background-color: rgb(var(--brand-500) / 0.08); }
+.dark .bg-amber-50\/60 { background-color: theme('colors.amber.500 / 8%'); }
+.dark .bg-blue-50\/40, .dark .hover\:bg-blue-50\/40:hover { background-color: theme('colors.blue.500 / 8%'); }
+.dark .hover\:bg-red-50\/40:hover { background-color: theme('colors.red.500 / 8%'); }
